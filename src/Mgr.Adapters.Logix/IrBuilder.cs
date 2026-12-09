@@ -27,8 +27,44 @@ public sealed class IrBuilder
     {
         _src = src;
         _cat = cat;
-        _udts = src.DataTypes.GroupBy(d => d.Name, Cmp).ToDictionary(g => g.Key, g => g.First(), Cmp);
-        _aois = src.AddOnInstructions.GroupBy(a => a.Name, Cmp).ToDictionary(g => g.Key, g => g.First(), Cmp);
+        // Un nom défini plusieurs fois est ambigu : il n'est jamais résolu « au premier trouvé ».
+        _udts = Unique(src.DataTypes, d => d.Name, "type utilisateur (UDT)");
+        _aois = Unique(src.AddOnInstructions, a => a.Name, "AOI");
+        foreach (var n in _udts.Keys.Where(_aois.ContainsKey).Concat(_udts.Keys.Concat(_aois.Keys).Where(k => cat.Elementary.Contains(k) || cat.Structures.ContainsKey(k))).ToList())
+        {
+            Diag("ERREUR", "IR-DUP-02", $"le nom de type « {n} » est défini plusieurs fois (UDT, AOI ou type prédéfini)", null);
+            _ambiguousTypes.Add(n);
+        }
+        Unique(src.ControllerTags, t => t.Name, "tag de portée contrôleur");
+        Unique(src.Programs, p => p.Name, "programme");
+        Unique(src.Tasks, t => t.Name, "tâche");
+        foreach (var p in src.Programs)
+        {
+            Unique(p.Tags, t => t.Name, $"tag du programme {p.Name}");
+            Unique(p.Routines, r => r.Name, $"routine du programme {p.Name}");
+        }
+        foreach (var a in src.AddOnInstructions)
+        {
+            Unique(a.Parameters.Concat(a.LocalTags), t => t.Name, $"paramètre ou tag local de l'AOI {a.Name}");
+            Unique(a.Routines, r => r.Name, $"routine de l'AOI {a.Name}");
+        }
+    }
+
+    private readonly HashSet<string> _ambiguousTypes = new(StringComparer.OrdinalIgnoreCase);
+
+    private Dictionary<string, T> Unique<T>(IEnumerable<T> items, Func<T, string> name, string what)
+    {
+        var result = new Dictionary<string, T>(Cmp);
+        foreach (var g in items.GroupBy(name, Cmp))
+        {
+            if (g.Count() == 1) result[g.Key] = g.First();
+            else
+            {
+                Diag("ERREUR", "IR-DUP-01", $"{what} « {g.Key} » défini {g.Count()} fois (noms insensibles à la casse)", null);
+                _ambiguousTypes.Add(g.Key);
+            }
+        }
+        return result;
     }
 
     public static IrProject Build(SourceProject src, TypeCatalog? catalog = null) => new IrBuilder(src, catalog ?? TypeCatalog.Logix).Run();
@@ -82,6 +118,9 @@ public sealed class IrBuilder
 
     private IrType ResolveTypeName(string name)
     {
+        if (_ambiguousTypes.Contains(name) && (_cat.Elementary.Contains(name) || _cat.Structures.ContainsKey(name)
+            || _src.DataTypes.Any(d => Cmp.Equals(d.Name, name)) || _src.AddOnInstructions.Any(a => Cmp.Equals(a.Name, name))))
+            return IrType.Unknown($"type « {name} » ambigu (défini plusieurs fois)");
         if (_cat.Elementary.Contains(name)) return new IrType(name.ToUpperInvariant(), IrType.Elementary);
         if (_udts.ContainsKey(name)) return new IrType(_udts[name].Name, IrType.Structure);
         if (_aois.ContainsKey(name)) return new IrType(_aois[name].Name, IrType.Aoi);
@@ -93,10 +132,12 @@ public sealed class IrBuilder
 
     private sealed record Scope(Scope? Parent, IEnumerable<TagDef> Vars, string ScopeName)
     {
-        public (TagDef Tag, string ScopeName)? Find(string name)
+        /// <summary>Recherche du plus proche au plus lointain. Plusieurs déclarations au même niveau : ambiguïté signalée.</summary>
+        public (TagDef? Tag, Scope Scope, bool Ambiguous)? Find(string name)
         {
-            var t = Vars.FirstOrDefault(v => Cmp.Equals(v.Name, name));
-            if (t is not null) return (t, ScopeName);
+            var found = Vars.Where(v => Cmp.Equals(v.Name, name)).Take(2).ToList();
+            if (found.Count == 2) return (null, this, true);
+            if (found.Count == 1) return (found[0], this, false);
             return Parent?.Find(name);
         }
     }
@@ -110,11 +151,24 @@ public sealed class IrBuilder
             return new IrRoutine(r.Name, r.Type, "OPAQUE", $"langage {r.Type} non analysé en J1a (jalons J3–J6)", null);
         _container = r.Container;
         _routine = r.Name;
+        int diagsBefore = _diags.Count;
+        var first = new SrcRef(_container, _routine, r.StLines.Count > 0 ? r.StLines[0].Number : 0, 1);
+        if (r.StLines.Any(l => l.Number < 0))
+            Diag("ERREUR", "IR-ST-02", "numéro de ligne ST absent ou illisible : positions non fiables", first);
+        for (int i = 1; i < r.StLines.Count; i++)
+        {
+            if (r.StLines[i].Number <= r.StLines[i - 1].Number)
+            {
+                Diag("ERREUR", "IR-ST-03", $"numéros de ligne ST non strictement croissants ({r.StLines[i - 1].Number} puis {r.StLines[i].Number}) : ordre du texte non garanti", first);
+                break;
+            }
+        }
         var ast = StParser.Parse(r.StLines);
         var body = ast.Select(s => Stmt(s, scope)).ToList();
-        bool partial = ContainsUnknown(body);
+        var codes = _diags.Skip(diagsBefore).Select(d => d.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
+        bool partial = ContainsUnknown(body) || codes.Count > 0;
         return new IrRoutine(r.Name, "ST", partial ? "PARTIELLE" : "ANALYSEE",
-            partial ? "contient des instructions ou des types INCONNU" : null, body);
+            partial ? "éléments INCONNU ou diagnostics : " + (codes.Count > 0 ? string.Join(", ", codes) : "types inconnus") : null, body);
     }
 
     private static bool ContainsUnknown(IEnumerable<IrStmt> stmts) => stmts.Any(s => s switch
@@ -147,7 +201,7 @@ public sealed class IrBuilder
 
     private IrStmt Stmt(StStmt s, Scope sc) => s switch
     {
-        StAssign a => new IrAssign(Ref(a.Pos), Expr(a.Target, sc), Expr(a.Value, sc), a.NonRetentive),
+        StAssign a => Assign(a, sc),
         StCallStmt c => new IrCallStmt(Ref(c.Pos), Call(c.Call, sc)),
         StIf i => new IrIf(Ref(i.Pos), i.Branches.Select(b => new IrBranch(Cond(b.Cond, sc), b.Body.Select(x => Stmt(x, sc)).ToList())).ToList(),
             i.Else?.Select(x => Stmt(x, sc)).ToList()),
@@ -163,6 +217,26 @@ public sealed class IrBuilder
         StUnknown u => Unk(u),
         _ => new IrUnknownStmt(Ref(s.Pos), s.ToString() ?? "", "nœud syntaxique non traduit"),
     };
+
+    private IrAssign Assign(StAssign a, Scope sc)
+    {
+        var src = Ref(a.Pos);
+        var target = Expr(a.Target, sc);
+        var value = Expr(a.Value, sc);
+        if (target is not (IrVarRef or IrMember or IrBit or IrIndex))
+            Diag("ERREUR", "IR-AFF-01", "la cible de l'affectation n'est pas une variable", src);
+        else if (!target.Type.IsUnknown && !value.Type.IsUnknown && !AssignCompatible(target.Type, value))
+            Diag("AVERTISSEMENT", "IR-TYP-07",
+                $"affectation {value.Type.Name} → {target.Type.Name} : conversion implicite dont la sémantique n'est pas encore spécifiée", src);
+        return new IrAssign(src, target, value, a.NonRetentive);
+    }
+
+    /// <summary>Compatibilité stricte : même type, ou littéral représentable exactement dans le type cible.</summary>
+    private static bool AssignCompatible(IrType target, IrExpr value)
+    {
+        if (value.Type.Kind != IrType.Literal) return Cmp.Equals(target.Name, value.Type.Name) && target.Kind != IrType.Literal;
+        return Unify(target, value) is not null;
+    }
 
     private IrUnknownStmt Unk(StUnknown u)
     {
@@ -202,8 +276,15 @@ public sealed class IrBuilder
                     Diag("ERREUR", "IR-RES-01", $"référence « {n.Name} » non résolue dans la portée {sc.ScopeName}", src);
                     return new IrVarRef(IrType.Unknown($"« {n.Name} » non résolu"), src, n.Name, null, null);
                 }
-                var (tag, scopeName) = found.Value;
-                var type = tag.TagType == "Alias" ? ResolveAlias(tag, sc, 0)
+                if (found.Value.Ambiguous)
+                {
+                    Diag("ERREUR", "IR-RES-03", $"référence « {n.Name} » ambiguë : plusieurs déclarations dans {found.Value.Scope.ScopeName}", src);
+                    return new IrVarRef(IrType.Unknown($"« {n.Name} » ambigu"), src, n.Name, found.Value.Scope.ScopeName, null);
+                }
+                var tag = found.Value.Tag!;
+                var scopeName = found.Value.Scope.ScopeName;
+                // Un alias se résout dans la portée où il est déclaré, pas dans celle de l'utilisation.
+                var type = tag.TagType == "Alias" ? ResolveAlias(tag, found.Value.Scope)
                     : tag.DataType is null ? IrType.Unknown("DataType absent") : ResolveTypeName(tag.DataType);
                 if (!string.IsNullOrEmpty(tag.Dimensions) && tag.Dimensions != "0")
                     type = new IrType($"ARRAY[{string.Join(',', tag.Dimensions.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries))}] OF {type.Name}", IrType.Array, null, type);
@@ -254,7 +335,7 @@ public sealed class IrBuilder
             {
                 var l = Expr(bin.Left, sc);
                 var r = Expr(bin.Right, sc);
-                return new IrBinary(BinaryType(bin.Op, l.Type, r.Type, src), src, bin.Op, l, r);
+                return new IrBinary(BinaryType(bin.Op, l, r, src), src, bin.Op, l, r);
             }
 
             case StCall c:
@@ -304,20 +385,29 @@ public sealed class IrBuilder
         return new IrCall(IrType.Unknown($"appel « {c.Name} » non résolu"), src, c.Name, "INCONNU", args);
     }
 
-    private IrType ResolveAlias(TagDef alias, Scope sc, int depth)
+    private readonly HashSet<TagDef> _aliasesInProgress = new(ReferenceEqualityComparer.Instance);
+
+    private IrType ResolveAlias(TagDef alias, Scope declaringScope)
     {
-        if (depth > 16 || alias.AliasFor is null) return IrType.Unknown("alias non résolu (cycle ou cible absente)");
+        if (alias.AliasFor is null) return IrType.Unknown("alias sans cible (AliasFor absent)");
+        if (!_aliasesInProgress.Add(alias))
+        {
+            Diag("ERREUR", "IR-ALI-01", $"cycle d'alias passant par « {alias.Name} »", null);
+            return IrType.Unknown("cycle d'alias");
+        }
         try
         {
             var expr = StParser.ParseExpression(alias.AliasFor);
-            var saved = (_container, _routine);
-            var t = Expr(expr, sc).Type;
-            (_container, _routine) = saved;
-            return t;
+            return Expr(expr, declaringScope).Type;
         }
         catch (StSyntaxException ex)
         {
-            return IrType.Unknown($"cible d'alias « {alias.AliasFor} » illisible : {ex.Message}");
+            Diag("ERREUR", "IR-ALI-02", $"cible d'alias « {alias.AliasFor} » illisible : {ex.Message}", null);
+            return IrType.Unknown($"cible d'alias « {alias.AliasFor} » illisible");
+        }
+        finally
+        {
+            _aliasesInProgress.Remove(alias);
         }
     }
 
@@ -358,8 +448,9 @@ public sealed class IrBuilder
         return IrType.Unknown(err);
     }
 
-    private IrType BinaryType(string op, IrType l, IrType r, SrcRef src)
+    private IrType BinaryType(string op, IrExpr le, IrExpr re, SrcRef src)
     {
+        var (l, r) = (le.Type, re.Type);
         if (l.IsUnknown || r.IsUnknown) return IrType.Unknown("opérande non typé");
         switch (op)
         {
@@ -367,10 +458,17 @@ public sealed class IrBuilder
                 if (l.Name == "BOOL" && r.Name == "BOOL") return IrType.Bool;
                 break;
             case "=" or "<>" or "<" or ">" or "<=" or ">=":
-                if (Unify(l, r) is not null || (l.Name == "BOOL" && r.Name == "BOOL")) return IrType.Bool;
+                if (Unify(le, re) is not null && (IsNumeric(l) || IsNumeric(r))) return IrType.Bool;
+                if (l.Name == "BOOL" && r.Name == "BOOL") return IrType.Bool;
                 break;
             case "+" or "-" or "*" or "/" or "MOD" or "**":
-                if (IsNumeric(l) && IsNumeric(r) && Unify(l, r) is { } u) return u;
+                if (IsNumeric(l) && IsNumeric(r) && Unify(le, re) is { } u && u.Kind != IrType.Literal) return u;
+                if (l.Kind == IrType.Literal && r.Kind == IrType.Literal)
+                {
+                    var msg2 = $"opération {op} entre deux littéraux : évaluation constante non spécifiée en J1a";
+                    Diag("AVERTISSEMENT", "IR-TYP-08", msg2, src);
+                    return IrType.Unknown(msg2);
+                }
                 break;
         }
         var msg = $"opération {op} entre {l.Name} et {r.Name} : règle de conversion implicite non spécifiée en J1a";
@@ -378,16 +476,72 @@ public sealed class IrBuilder
         return IrType.Unknown(msg);
     }
 
-    /// <summary>Type commun sans conversion implicite : types identiques, ou littéral compatible avec un type concret.</summary>
-    private static IrType? Unify(IrType l, IrType r)
+    /// <summary>
+    /// Type commun SANS conversion implicite : types concrets identiques, ou littéral représentable exactement
+    /// dans le type concret de l'autre opérande (entier dans la plage du type entier ; réel fini pour REAL/LREAL ;
+    /// TRUE/FALSE pour BOOL). Un littéral entier n'est jamais promu en réel.
+    /// </summary>
+    private static IrType? Unify(IrExpr le, IrExpr re) => Unify(le.Type, re) ?? Unify(re.Type, le);
+
+    private static IrType? Unify(IrType concrete, IrExpr other)
     {
-        if (l.Name == r.Name && l.Kind != IrType.Literal) return l;
-        if (l.Kind == IrType.Literal && r.Kind == IrType.Literal) return l.Name == r.Name ? l : null;
-        var (lit, con) = l.Kind == IrType.Literal ? (l, r) : r.Kind == IrType.Literal ? (r, l) : (null!, null!);
-        if (lit is null) return null;
-        if (lit.Name == "ANY_INT" && IsNumeric(con)) return con;
-        if (lit.Name == "ANY_REAL" && con.Name is "REAL" or "LREAL") return con;
-        return null;
+        var o = other.Type;
+        if (concrete.Kind == IrType.Literal) return null; // l'appel symétrique traite ce cas
+        if (o.Kind != IrType.Literal) return Cmp.Equals(concrete.Name, o.Name) ? concrete : null;
+        switch (o.Name)
+        {
+            case "ANY_INT":
+                if (!IntRanges.TryGetValue(concrete.Name, out var range)) return null;
+                return TryIntLiteral(other, out var v) && v >= range.Min && v <= range.Max ? concrete : null;
+            case "ANY_REAL":
+                if (concrete.Name is not ("REAL" or "LREAL")) return null;
+                return TryRealLiteral(other, concrete.Name == "REAL") ? concrete : null;
+            default:
+                return null;
+        }
+    }
+
+    private static readonly Dictionary<string, (System.Numerics.BigInteger Min, System.Numerics.BigInteger Max)> IntRanges = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["SINT"] = (sbyte.MinValue, sbyte.MaxValue), ["USINT"] = (0, byte.MaxValue),
+        ["INT"] = (short.MinValue, short.MaxValue), ["UINT"] = (0, ushort.MaxValue),
+        ["DINT"] = (int.MinValue, int.MaxValue), ["UDINT"] = (0, uint.MaxValue),
+        ["LINT"] = (long.MinValue, long.MaxValue), ["ULINT"] = (0, ulong.MaxValue),
+    };
+
+    /// <summary>Valeur exacte d'un littéral entier (décimal ou 2#/8#/16#, « _ » autorisé), éventuellement précédé de « - ».</summary>
+    internal static bool TryIntLiteral(IrExpr e, out System.Numerics.BigInteger value)
+    {
+        value = default;
+        bool neg = false;
+        if (e is IrUnary { Op: "-", Operand: var inner }) { neg = true; e = inner; }
+        if (e is not IrLiteral { Type.Name: "ANY_INT" } lit) return false;
+        var text = lit.Text.Replace("_", "", StringComparison.Ordinal);
+        int radix = 10;
+        var hash = text.IndexOf('#');
+        if (hash >= 0)
+        {
+            if (!int.TryParse(text[..hash], System.Globalization.NumberStyles.None, CultureInfo.InvariantCulture, out radix) || radix is not (2 or 8 or 16)) return false;
+            text = text[(hash + 1)..];
+        }
+        if (text.Length == 0) return false;
+        System.Numerics.BigInteger acc = 0;
+        foreach (var ch in text)
+        {
+            int d = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'a' && ch <= 'f' ? ch - 'a' + 10 : ch >= 'A' && ch <= 'F' ? ch - 'A' + 10 : 99;
+            if (d >= radix) return false;
+            acc = acc * radix + d;
+        }
+        value = neg ? -acc : acc;
+        return true;
+    }
+
+    private static bool TryRealLiteral(IrExpr e, bool single)
+    {
+        if (e is IrUnary { Op: "-", Operand: var inner }) e = inner;
+        if (e is not IrLiteral { Type.Name: "ANY_REAL" } lit) return false;
+        if (!double.TryParse(lit.Text.Replace("_", "", StringComparison.Ordinal), NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return false;
+        return single ? float.IsFinite((float)d) : double.IsFinite(d);
     }
 
     private static readonly Dictionary<string, int> Widths = new(StringComparer.OrdinalIgnoreCase)

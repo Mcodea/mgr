@@ -127,4 +127,40 @@ public class StParserTests
         var u = Assert.IsType<StUnknown>(Assert.Single(P("(* ouvert", "x := 1;")));
         Assert.Contains("commentaire non terminé", u.Reason);
     }
+
+    [Fact]
+    public void Identifiant_non_ASCII_refuse()
+    {
+        var u = Assert.IsType<StUnknown>(Assert.Single(P("débit := 1;")));
+        Assert.Contains("erreur lexicale", u.Reason);
+    }
+
+    /// <summary>Robustesse : sur 2 000 textes dégradés (graine fixe), l'analyseur ne lève jamais d'exception et reste déterministe.</summary>
+    [Fact]
+    public void Textes_degrades_jamais_d_exception_et_resultat_deterministe()
+    {
+        var corpus = System.Xml.Linq.XDocument.Load(TestData.CorpusSt).Descendants("Line").Select(l => l.Value).ToArray();
+        var full = string.Join("\n", corpus);
+        var rng = new Random(20261209);
+        for (int k = 0; k < 2000; k++)
+        {
+            var chars = full.ToCharArray().ToList();
+            int edits = rng.Next(1, 8);
+            for (int e = 0; e < edits && chars.Count > 0; e++)
+            {
+                int pos = rng.Next(chars.Count);
+                switch (rng.Next(3))
+                {
+                    case 0: chars.RemoveAt(pos); break;
+                    case 1: { const string pool = "();:=.[],'\"*(/#-_AZ09"; chars.Insert(pos, pool[rng.Next(pool.Length)]); break; }
+                    default: chars[pos] = (char)rng.Next(32, 127); break;
+                }
+            }
+            var lines = new string(chars.ToArray()).Split('\n').Select((l, i) => new StLine(i, l)).ToList();
+            var a = StParser.Parse(lines);
+            var b = StParser.Parse(lines);
+            Assert.Equal(a.Count, b.Count);
+            Assert.Equal(a.Select(x => x.ToString()), b.Select(x => x.ToString()));
+        }
+    }
 }

@@ -1,7 +1,8 @@
-# HANDOFF — 2026-12-09 21:30 UTC
+# HANDOFF — 2026-12-09 21:35 UTC
 De : Claude (Opus, famille Claude 5 ; palier non déterminé car `MODELES.md` vide — tâches traitées comme P1)   Vers : prochain agent disponible
 Jalon courant : J1a (critère atteint sous Linux, en attente de relecture)   Branche : claude/mgr-github-u5ejck   Dernier commit : voir `git log -1`
-État réel des tests : `dotnet test` → 40 verts / 0 rouge / 0 non exécuté ; `python3 tools/check_repo.py` → OK (journaux : `docs/journaux/2026-12-09-J1a-*.log`)
+État réel des tests : `dotnet test` → 62 verts / 0 rouge / 0 non exécuté ; `python3 tools/check_repo.py` → OK (journaux : `docs/journaux/2026-12-09-J1a-fiabilite-*.log`)
+**Consigne de l'utilisateur : « un outil fiable, pas d'approximation ».** Lire `docs/LIMITATIONS.md` avant toute modification : ne jamais affaiblir une garantie listée, ne jamais accepter silencieusement ce qui n'est pas spécifié.
 Fait depuis le dernier relais :
 - Solution .NET 10 : `Mgr.Core` (noyau sans constructeur), `Mgr.Adapters.Logix` (L5X + ST), `Mgr.Cli` (`migrate import`), `tests/Mgr.Core.Tests`.
 - `migrate import <L5X> [--sortie dir]` → `inventaire.json`, `ir.json`, `manifeste.json` (SHA-256 de l'original et des sorties), sorties déterministes.
@@ -14,7 +15,7 @@ Pièges découverts :
 - Le critère J1a cite « 1 TON » : en ST Logix le temporisateur s'écrit `TONR(FBD_TIMER)` ; TON/TIMER est l'instruction ladder. Le corpus utilise donc TONR. **À confirmer par l'utilisateur** (ou ajouter une routine RLL avec TON en J4).
 - Le L5X du corpus est écrit à la main d'après la documentation publique : sa conformité à un export réel Studio 5000 n'est pas démontrée (EX-NOR-03).
 - Les membres BOOL d'un UDT sont des `BIT` adossés à un `SINT` caché (`ZZZZZZZZZZ…`) : conservés et liés dans l'IR (`bitOf`, `bitHost`).
-- Aucune règle de conversion implicite n'est encodée : opérations entre types différents (ex. DINT + REAL) → type INCONNU + diagnostic IR-TYP-05. L'affectation n'est pas contrôlée en type. À spécifier en P2 avec relecture.
+- Aucune règle de conversion implicite n'est encodée : opérations ou affectations entre types différents → INCONNU ou diagnostic (IR-TYP-05/07). Le corpus contient `P101.Marche := 1;` : c'est volontairement signalé (ne pas modifier le corpus pour « verdir », R-03).
 - Les commentaires ST ne sont pas encore portés dans l'IR (ils restent dans le modèle source via les lignes brutes).
 - RLL/FBD/SFC : routines marquées OPAQUE (contenu conservé dans le fichier source, non analysé).
 Décisions en attente de l'utilisateur : D-01…D-09 (toujours sans réponse) ; approbation d'ADR-0001 ; interprétation TON/TONR ; fourniture d'un export L5X fictif réel (D-05).

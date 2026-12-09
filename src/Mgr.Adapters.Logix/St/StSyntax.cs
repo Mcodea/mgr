@@ -69,45 +69,46 @@ public static class StLexer
 
             var pos = Pos();
             int start = i;
-            if (char.IsLetter(c) || c == '_')
+            if (char.IsAsciiLetter(c) || c == '_')
             {
-                while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] == '_')) Advance(1);
+                // Identifiants Logix : lettres ASCII, chiffres, « _ ». Tout autre caractère → erreur lexicale (jamais toléré).
+                while (i < text.Length && (char.IsAsciiLetterOrDigit(text[i]) || text[i] == '_')) Advance(1);
                 var word = text[start..i];
                 // Littéral typé ou en base : 16#FF, 2#1010, T#5s (conservé brut)
                 if (i < text.Length && text[i] == '#')
                 {
                     Advance(1);
-                    while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] is '_' or '.')) Advance(1);
+                    while (i < text.Length && (char.IsAsciiLetterOrDigit(text[i]) || text[i] is '_' or '.')) Advance(1);
                     tokens.Add(new Token(TokKind.Int, text[start..i], pos, start));
                 }
                 else tokens.Add(new Token(TokKind.Ident, word, pos, start));
                 continue;
             }
-            if (char.IsDigit(c))
+            if (char.IsAsciiDigit(c))
             {
                 var kind = TokKind.Int;
-                while (i < text.Length && (char.IsDigit(text[i]) || text[i] == '_')) Advance(1);
+                while (i < text.Length && (char.IsAsciiDigit(text[i]) || text[i] == '_')) Advance(1);
                 if (i < text.Length && text[i] == '#')
                 {
                     Advance(1);
-                    while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] == '_')) Advance(1);
+                    while (i < text.Length && (char.IsAsciiLetterOrDigit(text[i]) || text[i] == '_')) Advance(1);
                 }
                 else
                 {
-                    if (i + 1 < text.Length && text[i] == '.' && char.IsDigit(text[i + 1]))
+                    if (i + 1 < text.Length && text[i] == '.' && char.IsAsciiDigit(text[i + 1]))
                     {
                         kind = TokKind.Real; Advance(1);
-                        while (i < text.Length && (char.IsDigit(text[i]) || text[i] == '_')) Advance(1);
+                        while (i < text.Length && (char.IsAsciiDigit(text[i]) || text[i] == '_')) Advance(1);
                     }
                     if (i < text.Length && (text[i] is 'e' or 'E'))
                     {
                         int save = i;
                         int j = i + 1;
                         if (j < text.Length && text[j] is '+' or '-') j++;
-                        if (j < text.Length && char.IsDigit(text[j]))
+                        if (j < text.Length && char.IsAsciiDigit(text[j]))
                         {
                             kind = TokKind.Real; Advance(j - i);
-                            while (i < text.Length && char.IsDigit(text[i])) Advance(1);
+                            while (i < text.Length && char.IsAsciiDigit(text[i])) Advance(1);
                         }
                         else i = save;
                     }

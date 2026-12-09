@@ -1,0 +1,32 @@
+# Limitations et garanties — état au 2026-12-09 (J1a)
+
+Principe fixé par l'utilisateur (2026-12-09) : **« un outil fiable, pas d'approximation »**. Il précise R-01, R-02 et R-08 :
+l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqué INCONNU, PARTIEL ou OPAQUE, avec un diagnostic.
+
+## Ce qui est garanti et vérifié par des tests (`dotnet test`, 62 tests)
+| Garantie | Comment c'est vérifié |
+|---|---|
+| Aucun élément XML du fichier source n'est perdu silencieusement : chaque élément est lu, ou conservé brut, ou inventorié INCONNU | filet de sécurité dans l'importeur + test d'injection d'un élément inconnu sous **chacun** des éléments du corpus |
+| Valeurs initiales, valeurs par défaut et commentaires d'opérandes des tags conservés bruts (non interprétés) | test dédié |
+| Contenu RLL/FBD/SFC et éléments opaques conservés bruts | test d'injection |
+| Aucun nom n'est résolu « au premier trouvé » : doublons → erreur IR-DUP-01/02, référence ambiguë → IR-RES-03 | test dédié |
+| Aucune conversion implicite n'est supposée : types différents → INCONNU + diagnostic (IR-TYP-05/07) ; un littéral entier n'est jamais promu en réel ; un littéral hors de la plage exacte du type est refusé | 15 cas de test sur les plages SINT…LREAL |
+| Alias résolu dans sa portée de déclaration ; cycle d'alias détecté (pas de boucle infinie) | test dédié |
+| Numéros de ligne ST absents, illisibles ou non croissants → erreur (positions non fiables signalées) | test dédié |
+| L'analyseur ST ne lève jamais d'exception et est déterministe | 2 000 textes dégradés aléatoirement (graine fixe) |
+| Identifiants non ASCII refusés (pas de tolérance au-delà de la syntaxe Logix) | test dédié |
+| Toute routine portant un diagnostic est PARTIELLE, jamais ANALYSEE | tests IR |
+| XML durci : DTD, entités, taille excessive refusées | tests dédiés |
+| Empreinte SHA-256 de l'original avant toute interprétation ; sorties déterministes | vecteur FIPS 180 + double exécution comparée octet à octet |
+| Les tests détectent effectivement une régression | 3 mutations manuelles introduites puis retirées : toutes détectées |
+
+## Ce qui n'est PAS encore garanti (et ne doit pas être présenté comme tel)
+| Limite | Conséquence | Ce qui lèverait la limite |
+|---|---|---|
+| Le seul L5X testé a été **écrit à la main** d'après la documentation publique | rien ne prouve que l'outil lit correctement un export réel de Studio 5000 | exports L5X fictifs produits par un vrai Studio 5000 (D-05), ou corpus public sous licence compatible |
+| Le catalogue des types prédéfinis (TIMER, FBD_TIMER, COUNTER, STRING) et des instructions est **référencé, non vérifié** contre la documentation Rockwell versionnée | un membre manquant ou erroné fausse le typage | relecture contre le manuel de référence de la version visée (D-01) |
+| La sémantique des instructions (TONR, AOI, conversions) n'est **pas** modélisée | l'IR décrit la structure et les types, pas le comportement | fiches EX-CNV-01 (P2) + relecture indépendante |
+| Les commentaires ST ne sont pas portés dans l'IR (ils restent dans le texte source conservé) | non bloquant pour l'import ; requis pour la génération | J2 (source maps) |
+| L'ordonnancement des tâches n'est pas modélisé (tâches marquées PARTIELLES) | — | couche (c), J2/J7 |
+| Pas de relecture indépendante (R-12) : un seul agent a écrit le code et les tests | le travail reste « EN ATTENTE DE RELECTURE INDÉPENDANTE » | relecture par un autre agent ou modèle, avec ses propres tests |
+| Aucune génération, compilation ni exécution côté cible | aucune migration n'est qualifiée | J1b (Control Expert, D-03/D-06) |

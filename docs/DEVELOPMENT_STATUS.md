@@ -1,5 +1,22 @@
 # État du développement
 
+## Session 2026-12-09 (3) — Claude (Opus, palier non déterminé) — durcissement « aucune approximation »
+Jalon courant : **J1a — critère atteint sous Linux, EN ATTENTE DE RELECTURE INDÉPENDANTE** (R-12)
+Consigne de l'utilisateur : « Il faut un outil fiable, pas d'approximation. » Consignée dans `docs/LIMITATIONS.md`.
+Modifications :
+- Importeur L5X exhaustif par construction (filet de sécurité : tout élément non traité → INCONNU, conservé brut) ; valeurs initiales, valeurs par défaut, commentaires d'opérandes, descriptions localisées et contenu RLL/FBD/SFC conservés bruts ; un seul Controller accepté.
+- IR : doublons de noms détectés (IR-DUP-01/02), références ambiguës (IR-RES-03), alias résolus dans leur portée de déclaration et cycles détectés (IR-ALI-01/02), numéros de ligne ST vérifiés (IR-ST-02/03), typage strict des littéraux (plages exactes, pas de promotion entier → réel), contrôle des affectations (IR-AFF-01, IR-TYP-07), toute routine avec diagnostic → PARTIELLE ; tâches → PARTIELLES (ordonnancement non modélisé).
+- Analyseur ST : identifiants ASCII seulement.
+- Défauts trouvés dans le code J1a de la session précédente et corrigés : perte silencieuse des sous-éléments de tags (`Data`, `Comments`), résolution « au premier trouvé » des doublons, alias résolu dans la mauvaise portée, récursion infinie possible sur un cycle d'alias, littéral entier promu en REAL sans le dire, affectation entier → BOOL acceptée sans diagnostic.
+Tests exécutés :
+- `dotnet test` → 62 réussis / 0 échoué / 0 non exécuté (journal : `docs/journaux/2026-12-09-J1a-fiabilite-dotnet-test.log`)
+- `migrate import` du corpus → code 0, 12 ANALYSE, 3 ANALYSE_PARTIELLE, 2 avertissements IR-TYP-07 (journal : `docs/journaux/2026-12-09-J1a-fiabilite-migrate-import.log`). Ce résultat est **plus défavorable** que celui de la session (2) et il est exact : la session (2) acceptait à tort `P101.Marche := 1;`.
+- Mutations manuelles (3) : absorption de sous-éléments de `<Line>`, oubli des `Comments`, précédence AND/OR → chacune détectée par au moins un test, code restauré.
+Exigences avancées : EX-IMP-02, EX-IR-02, EX-IR-03, EX-SEC-01, R-08, EX-VAL-06.
+Blocages : inchangés (D-03, D-05, D-06).
+Décisions (ADR) : aucune nouvelle.
+Prochaine tâche concrète : relecture indépendante de J1a (R-12) ; puis J2.
+
 ## Session 2026-12-09 (2) — Claude (Opus, palier non déterminé ; tâches de type P1)
 Jalon courant : **J1a — critère de sortie atteint sous Linux, EN ATTENTE DE RELECTURE INDÉPENDANTE** (R-12)
 Modifications : `Mgr.slnx`, `global.json`, `Directory.Build.props`, `src/Mgr.Core` (IR, contrat d'adaptateur, inventaire, SHA-256, XML durci, service d'import, écriture JSON + manifeste), `src/Mgr.Adapters.Logix` (modèle source L5X, importeur, analyseur ST, catalogue de types en JSON, constructeur d'IR), `src/Mgr.Cli` (exécutable `migrate`), `tests/Mgr.Core.Tests`, `corpus/synthetique/j1a-st/Projet_ST_Fictif.L5X`, CI `dotnet-linux`, ADR-0001 (proposée).

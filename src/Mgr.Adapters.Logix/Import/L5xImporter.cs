@@ -7,10 +7,11 @@ namespace Mgr.Adapters.Logix.Import;
 
 /// <summary>
 /// Lecture d'un fichier L5X vers le modèle source (couche a).
-/// Tout élément non reconnu est conservé dans <see cref="SourceProject.OtherElements"/> (R-08) ;
-/// aucun élément n'est ignoré silencieusement.
+/// Exhaustivité par construction (R-08) : chaque élément XML est soit lu et marqué « traité », soit conservé
+/// dans <see cref="SourceProject.OtherElements"/>. Un filet final parcourt tout le document et inventorie
+/// comme INCONNU tout élément qu'aucune règle n'a traité : aucun élément ne peut être ignoré silencieusement.
 /// </summary>
-public static class L5xImporter
+public sealed class L5xImporter
 {
     public const string CategoryOpaque = "OPAQUE";
     public const string CategoryOutOfScope = "HORS_PERIMETRE";
@@ -32,19 +33,32 @@ public static class L5xImporter
         ["AlarmDefinitions"] = "définitions d'alarmes non analysées en J1a",
     };
 
+    private readonly string _path;
+    private readonly HashSet<XElement> _handled = new(ReferenceEqualityComparer.Instance);
+    private readonly List<OtherElement> _others = [];
+
+    private L5xImporter(string path) => _path = path;
+
     public static SourceProject Load(byte[] content, string path, long maxBytes = SecureXml.DefaultMaxBytes)
     {
         var doc = SecureXml.Load(content, maxBytes);
+        return new L5xImporter(path).Read(doc);
+    }
+
+    private SourceProject Read(XDocument doc)
+    {
         var root = doc.Root ?? throw new ImportException("document vide");
         if (root.Name.LocalName != "RSLogix5000Content")
             throw new ImportException($"racine inattendue « {root.Name.LocalName} » : RSLogix5000Content attendu");
+        if (root.Name.NamespaceName != "")
+            throw new ImportException($"espace de noms inattendu « {root.Name.NamespaceName} » sur la racine");
+        Mark(root);
 
-        var others = new List<OtherElement>();
-        var controller = root.Element("Controller")
-            ?? throw new ImportException("élément Controller absent (export partiel non pris en charge en J1a)");
-
-        foreach (var child in root.Elements().Where(e => e.Name.LocalName != "Controller"))
-            others.Add(Other(path, child, CategoryUnknown, "élément racine non reconnu"));
+        var controllers = root.Elements("Controller").ToList();
+        if (controllers.Count == 0) throw new ImportException("élément Controller absent (export partiel non pris en charge en J1a)");
+        if (controllers.Count > 1) throw new ImportException($"{controllers.Count} éléments Controller : un seul attendu");
+        var controller = controllers[0];
+        Mark(controller);
 
         var dataTypes = new List<DataTypeDef>();
         var aois = new List<AoiDef>();
@@ -58,53 +72,47 @@ public static class L5xImporter
             switch (n)
             {
                 case "Description":
-                    break;
+                    break; // lu par Desc(controller)
                 case "DataTypes":
-                    foreach (var dt in child.Elements())
-                    {
-                        if (dt.Name.LocalName != "DataType") { others.Add(Other(path, dt, CategoryUnknown, "élément inattendu dans DataTypes")); continue; }
-                        dataTypes.Add(ReadDataType(path, dt, others));
-                    }
+                    Mark(child);
+                    foreach (var dt in child.Elements("DataType")) dataTypes.Add(ReadDataType(dt));
                     break;
                 case "AddOnInstructionDefinitions":
+                    Mark(child);
                     foreach (var a in child.Elements())
                     {
-                        if (a.Name.LocalName == "AddOnInstructionDefinition" && !IsProtected(a))
-                            aois.Add(ReadAoi(path, a, others));
-                        else if (a.Name.LocalName == "EncodedData" || IsProtected(a))
-                            others.Add(Other(path, a, CategoryOpaque, "AOI protégée ou encodée : contenu inaccessible, jamais contourné (R-07)"));
-                        else
-                            others.Add(Other(path, a, CategoryUnknown, "élément inattendu dans AddOnInstructionDefinitions"));
+                        if (a.Name.LocalName == "EncodedData" || (a.Name.LocalName == "AddOnInstructionDefinition" && IsProtected(a)))
+                            Other(a, CategoryOpaque, "AOI protégée ou encodée : contenu inaccessible, jamais contourné (R-07)");
+                        else if (a.Name.LocalName == "AddOnInstructionDefinition")
+                            aois.Add(ReadAoi(a));
                     }
                     break;
                 case "Tags":
-                    tags.AddRange(ReadTags(path, child, "Controller", others));
+                    Mark(child);
+                    foreach (var t in child.Elements("Tag")) tags.Add(ReadTag(t, "Controller"));
                     break;
                 case "Programs":
-                    foreach (var p in child.Elements())
+                    Mark(child);
+                    foreach (var p in child.Elements("Program"))
                     {
-                        if (p.Name.LocalName != "Program") { others.Add(Other(path, p, CategoryUnknown, "élément inattendu dans Programs")); continue; }
-                        if (IsSafety(p)) { others.Add(Other(path, p, CategoryOutOfScope, "programme Safety : inventorié, jamais migré en V1 (R-07)")); continue; }
-                        programs.Add(ReadProgram(path, p, others));
+                        if (IsSafety(p)) Other(p, CategoryOutOfScope, "programme Safety : inventorié, jamais migré en V1 (R-07)");
+                        else programs.Add(ReadProgram(p));
                     }
                     break;
                 case "Tasks":
-                    foreach (var t in child.Elements())
+                    Mark(child);
+                    foreach (var t in child.Elements("Task"))
                     {
-                        if (t.Name.LocalName != "Task") { others.Add(Other(path, t, CategoryUnknown, "élément inattendu dans Tasks")); continue; }
-                        if (IsSafety(t)) { others.Add(Other(path, t, CategoryOutOfScope, "tâche Safety : inventoriée, jamais migrée en V1 (R-07)")); continue; }
-                        tasks.Add(ReadTask(path, t, others));
+                        if (IsSafety(t)) Other(t, CategoryOutOfScope, "tâche Safety : inventoriée, jamais migrée en V1 (R-07)");
+                        else tasks.Add(ReadTask(t));
                     }
                     break;
                 case "SafetyInfo":
-                    others.Add(Other(path, child, CategoryOutOfScope, "informations Safety : hors périmètre V1 (R-07)"));
+                    Other(child, CategoryOutOfScope, "informations Safety : hors périmètre V1 (R-07)");
                     break;
                 default:
-                    if (OpaqueControllerChildren.TryGetValue(n, out var reason))
-                        others.Add(Other(path, child, CategoryOpaque, reason));
-                    else
-                        others.Add(Other(path, child, CategoryUnknown, "élément de Controller non reconnu"));
-                    break;
+                    if (OpaqueControllerChildren.TryGetValue(n, out var reason)) Other(child, CategoryOpaque, reason);
+                    break; // sinon : le filet final l'inventorie comme INCONNU
             }
         }
 
@@ -114,81 +122,103 @@ public static class L5xImporter
             Attr(root, "SoftwareRevision"),
             Desc(controller),
             Attrs(controller),
-            Origin(path, controller));
+            Origin(controller));
+
+        SafetyNet(root);
 
         return new SourceProject(
-            Attr(root, "SchemaRevision"), Attr(root, "SoftwareRevision"), Attr(root, "TargetType"),
-            info, dataTypes, aois, tags, programs, tasks, others);
+            Attrs(root), Attr(root, "SchemaRevision"), Attr(root, "SoftwareRevision"), Attr(root, "TargetType"),
+            info, dataTypes, aois, tags, programs, tasks, _others);
     }
 
-    private static DataTypeDef ReadDataType(string path, XElement dt, List<OtherElement> others)
+    /// <summary>Inventorie comme INCONNU chaque élément le plus haut qu'aucune règle n'a traité.</summary>
+    private void SafetyNet(XElement root)
     {
-        var members = new List<MemberDef>();
-        foreach (var child in dt.Elements())
+        foreach (var e in root.Descendants())
         {
-            switch (child.Name.LocalName)
+            if (_handled.Contains(e)) continue;
+            if (e.Ancestors().Any(a => _handled.Contains(a) && IsSubtreeOwner(a))) continue;
+            if (e.Ancestors().Any(a => !_handled.Contains(a))) continue; // un ancêtre est déjà signalé
+            _others.Add(new OtherElement(e.Name.LocalName, Attr(e, "Name"), CategoryUnknown,
+                $"élément non traité par l'importeur (parent : <{e.Parent?.Name.LocalName}>)", Origin(e), Raw(e)));
+        }
+    }
+
+    // Éléments dont tout le sous-arbre a été consommé d'un bloc (texte brut ou contenu opaque conservé).
+    private readonly HashSet<XElement> _subtreeOwners = new(ReferenceEqualityComparer.Instance);
+    private bool IsSubtreeOwner(XElement e) => _subtreeOwners.Contains(e);
+
+    private void Mark(XElement e) => _handled.Add(e);
+
+    private void MarkSubtree(XElement e)
+    {
+        _handled.Add(e);
+        _subtreeOwners.Add(e);
+    }
+
+    private void Other(XElement e, string category, string reason)
+    {
+        MarkSubtree(e);
+        _others.Add(new OtherElement(e.Name.LocalName, Attr(e, "Name"), category, reason, Origin(e), Raw(e)));
+    }
+
+    private DataTypeDef ReadDataType(XElement dt)
+    {
+        Mark(dt);
+        var members = new List<MemberDef>();
+        foreach (var ms in dt.Elements("Members"))
+        {
+            Mark(ms);
+            foreach (var m in ms.Elements("Member"))
             {
-                case "Description": break;
-                case "Members":
-                    foreach (var m in child.Elements())
-                    {
-                        if (m.Name.LocalName != "Member") { others.Add(Other(path, m, CategoryUnknown, "élément inattendu dans Members")); continue; }
-                        members.Add(new MemberDef(
-                            Req(m, "Name"), Req(m, "DataType"), Attr(m, "Dimension") ?? "0",
-                            Bool(m, "Hidden"), Attr(m, "Target"),
-                            int.TryParse(Attr(m, "BitNumber"), out var b) ? b : null,
-                            Desc(m), Attrs(m), Origin(path, m)));
-                    }
-                    break;
-                default:
-                    others.Add(Other(path, child, CategoryUnknown, $"élément non reconnu dans DataType {Attr(dt, "Name")}"));
-                    break;
+                Mark(m);
+                members.Add(new MemberDef(
+                    Req(m, "Name"), Req(m, "DataType"), Attr(m, "Dimension") ?? "0",
+                    Bool(m, "Hidden"), Attr(m, "Target"),
+                    ParseIntAttr(m, "BitNumber"),
+                    Desc(m), Attrs(m), Origin(m)));
             }
         }
-        return new DataTypeDef(Req(dt, "Name"), Attr(dt, "Class"), Desc(dt), members, Attrs(dt), Origin(path, dt));
+        return new DataTypeDef(Req(dt, "Name"), Attr(dt, "Class"), Desc(dt), members, Attrs(dt), Origin(dt));
     }
 
-    private static AoiDef ReadAoi(string path, XElement a, List<OtherElement> others)
+    private AoiDef ReadAoi(XElement a)
     {
+        Mark(a);
         var name = Req(a, "Name");
         var parameters = new List<TagDef>();
         var locals = new List<TagDef>();
         var routines = new List<RoutineDef>();
+        var texts = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var child in a.Elements())
         {
             switch (child.Name.LocalName)
             {
-                case "Description":
+                case "Description": break;
                 case "RevisionNote":
                 case "AdditionalHelpText":
+                    texts[child.Name.LocalName] = Text(child);
                     break;
                 case "Parameters":
-                    foreach (var p in child.Elements())
-                    {
-                        if (p.Name.LocalName != "Parameter") { others.Add(Other(path, p, CategoryUnknown, "élément inattendu dans Parameters")); continue; }
-                        parameters.Add(ReadTag(path, p, $"AOI:{name}"));
-                    }
+                    Mark(child);
+                    foreach (var p in child.Elements("Parameter")) parameters.Add(ReadTag(p, $"AOI:{name}"));
                     break;
                 case "LocalTags":
-                    foreach (var t in child.Elements())
-                    {
-                        if (t.Name.LocalName != "LocalTag") { others.Add(Other(path, t, CategoryUnknown, "élément inattendu dans LocalTags")); continue; }
-                        locals.Add(ReadTag(path, t, $"AOI:{name}"));
-                    }
+                    Mark(child);
+                    foreach (var t in child.Elements("LocalTag")) locals.Add(ReadTag(t, $"AOI:{name}"));
                     break;
                 case "Routines":
-                    routines.AddRange(ReadRoutines(path, child, $"AOI:{name}", others));
-                    break;
-                default:
-                    others.Add(Other(path, child, CategoryUnknown, $"élément non reconnu dans l'AOI {name}"));
+                    Mark(child);
+                    routines.AddRange(ReadRoutines(child, $"AOI:{name}"));
                     break;
             }
         }
-        return new AoiDef(name, Attr(a, "Revision"), Desc(a), parameters, locals, routines, Attrs(a), Origin(path, a));
+        return new AoiDef(name, Attr(a, "Revision"), Desc(a), texts, parameters, locals, routines, Attrs(a), Origin(a));
     }
 
-    private static ProgramDef ReadProgram(string path, XElement p, List<OtherElement> others)
+    private ProgramDef ReadProgram(XElement p)
     {
+        Mark(p);
         var name = Req(p, "Name");
         var tags = new List<TagDef>();
         var routines = new List<RoutineDef>();
@@ -196,76 +226,120 @@ public static class L5xImporter
         {
             switch (child.Name.LocalName)
             {
-                case "Description": break;
-                case "Tags": tags.AddRange(ReadTags(path, child, $"Program:{name}", others)); break;
-                case "Routines": routines.AddRange(ReadRoutines(path, child, $"Program:{name}", others)); break;
-                default: others.Add(Other(path, child, CategoryUnknown, $"élément non reconnu dans le programme {name}")); break;
+                case "Tags":
+                    Mark(child);
+                    foreach (var t in child.Elements("Tag")) tags.Add(ReadTag(t, $"Program:{name}"));
+                    break;
+                case "Routines":
+                    Mark(child);
+                    routines.AddRange(ReadRoutines(child, $"Program:{name}"));
+                    break;
             }
         }
-        return new ProgramDef(name, Attr(p, "MainRoutineName"), Attr(p, "Class"), Desc(p), tags, routines, Attrs(p), Origin(path, p));
+        return new ProgramDef(name, Attr(p, "MainRoutineName"), Attr(p, "Class"), Desc(p), tags, routines, Attrs(p), Origin(p));
     }
 
-    private static TaskDef ReadTask(string path, XElement t, List<OtherElement> others)
+    private TaskDef ReadTask(XElement t)
     {
+        Mark(t);
         var scheduled = new List<string>();
         foreach (var child in t.Elements())
         {
             switch (child.Name.LocalName)
             {
-                case "Description": break;
                 case "EventInfo":
-                    others.Add(Other(path, child, CategoryOpaque, "déclencheur d'événement non analysé en J1a"));
+                    Other(child, CategoryOpaque, "déclencheur d'événement non analysé en J1a");
                     break;
                 case "ScheduledPrograms":
-                    foreach (var s in child.Elements())
+                    Mark(child);
+                    foreach (var s in child.Elements("ScheduledProgram"))
                     {
-                        if (s.Name.LocalName != "ScheduledProgram") { others.Add(Other(path, s, CategoryUnknown, "élément inattendu dans ScheduledPrograms")); continue; }
+                        Mark(s);
                         scheduled.Add(Req(s, "Name"));
                     }
                     break;
-                default:
-                    others.Add(Other(path, child, CategoryUnknown, $"élément non reconnu dans la tâche {Attr(t, "Name")}"));
+            }
+        }
+        return new TaskDef(Req(t, "Name"), Attr(t, "Type"), Attr(t, "Class"), Desc(t), scheduled, Attrs(t), Origin(t));
+    }
+
+    private TagDef ReadTag(XElement t, string scope)
+    {
+        Mark(t);
+        var data = new List<TagData>();
+        var comments = new List<OperandComment>();
+        foreach (var child in t.Elements())
+        {
+            switch (child.Name.LocalName)
+            {
+                case "Data":
+                case "DefaultData":
+                    MarkSubtree(child);
+                    // Conservé brut : l'interprétation des valeurs initiales est une tâche sémantique ultérieure.
+                    data.Add(new TagData(child.Name.LocalName, Attr(child, "Format"),
+                        child.HasElements ? string.Concat(child.Nodes().Select(n => n.ToString(SaveOptions.DisableFormatting))) : child.Value));
+                    break;
+                case "Comments":
+                    Mark(child);
+                    foreach (var c in child.Elements("Comment"))
+                    {
+                        comments.Add(new OperandComment(Req(c, "Operand"), Text(c)));
+                    }
                     break;
             }
         }
-        return new TaskDef(Req(t, "Name"), Attr(t, "Type"), Attr(t, "Class"), scheduled, Attrs(t), Origin(path, t));
+        return new TagDef(
+            Req(t, "Name"), scope,
+            Attr(t, "TagType") ?? "Base",
+            Attr(t, "DataType"),
+            Attr(t, "Dimensions"),
+            Attr(t, "AliasFor"),
+            Attr(t, "Usage"),
+            Bool(t, "Required"),
+            Attr(t, "Visible") is null || Bool(t, "Visible"),
+            Desc(t), data, comments, Attrs(t), Origin(t));
     }
 
-    private static IEnumerable<TagDef> ReadTags(string path, XElement tagsElement, string scope, List<OtherElement> others)
+    private static readonly Dictionary<string, string> ContentElement = new(StringComparer.Ordinal)
     {
-        foreach (var t in tagsElement.Elements())
-        {
-            if (t.Name.LocalName != "Tag") { others.Add(Other(path, t, CategoryUnknown, "élément inattendu dans Tags")); continue; }
-            yield return ReadTag(path, t, scope);
-        }
-    }
+        ["ST"] = "STContent", ["RLL"] = "RLLContent", ["FBD"] = "FBDContent", ["SFC"] = "SFCContent",
+    };
 
-    private static TagDef ReadTag(string path, XElement t, string scope) => new(
-        Req(t, "Name"), scope,
-        Attr(t, "TagType") ?? "Base",
-        Attr(t, "DataType"),
-        Attr(t, "Dimensions"),
-        Attr(t, "AliasFor"),
-        Attr(t, "Usage"),
-        Bool(t, "Required"),
-        Attr(t, "Visible") is null || Bool(t, "Visible"),
-        Desc(t), Attrs(t), Origin(path, t));
-
-    private static IEnumerable<RoutineDef> ReadRoutines(string path, XElement routinesElement, string container, List<OtherElement> others)
+    private IEnumerable<RoutineDef> ReadRoutines(XElement routinesElement, string container)
     {
-        foreach (var r in routinesElement.Elements())
+        foreach (var r in routinesElement.Elements("Routine"))
         {
-            if (r.Name.LocalName != "Routine") { others.Add(Other(path, r, CategoryUnknown, "élément inattendu dans Routines")); continue; }
+            Mark(r);
             var type = Attr(r, "Type") ?? "";
             List<StLine>? lines = null;
+            string? raw = null;
             if (type == "ST")
             {
-                var st = r.Element("STContent");
-                lines = st is null
-                    ? new List<StLine>()
-                    : st.Elements("Line").Select(l => new StLine(int.TryParse(Attr(l, "Number"), out var n) ? n : -1, l.Value)).ToList();
+                lines = [];
+                foreach (var st in r.Elements("STContent"))
+                {
+                    Mark(st);
+                    foreach (var l in st.Elements("Line"))
+                    {
+                        Mark(l); // un sous-élément inattendu dans <Line> est signalé par le filet, pas absorbé
+                        // Numéro illisible : conservé avec la valeur sentinelle -1 et signalé par l'IR (IR-ST-02).
+                        lines.Add(new StLine(int.TryParse(Attr(l, "Number"), System.Globalization.NumberStyles.None,
+                            System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : -1,
+                            string.Concat(l.Nodes().OfType<XText>().Select(x => x.Value))));
+                    }
+                }
             }
-            yield return new RoutineDef(Req(r, "Name"), type, container, Desc(r), lines, Attrs(r), Origin(path, r));
+            else if (ContentElement.TryGetValue(type, out var ce))
+            {
+                // Contenu non analysé en J1a mais conservé intégralement (opaque, pas perdu).
+                var content = r.Element(ce);
+                if (content is not null)
+                {
+                    MarkSubtree(content);
+                    raw = content.ToString(SaveOptions.DisableFormatting);
+                }
+            }
+            yield return new RoutineDef(Req(r, "Name"), type, container, Desc(r), lines, raw, Attrs(r), Origin(r));
         }
     }
 
@@ -274,8 +348,7 @@ public static class L5xImporter
 
     private static bool IsSafety(XElement e) => string.Equals(Attr(e, "Class"), "Safety", StringComparison.OrdinalIgnoreCase);
 
-    private static OtherElement Other(string path, XElement e, string category, string reason) =>
-        new(e.Name.LocalName, Attr(e, "Name"), category, reason, Origin(path, e));
+    private static string Raw(XElement e) => e.ToString(SaveOptions.DisableFormatting);
 
     private static string? Attr(XElement e, string name) => e.Attribute(name)?.Value;
 
@@ -284,14 +357,40 @@ public static class L5xImporter
 
     private static bool Bool(XElement e, string name) => string.Equals(Attr(e, name), "true", StringComparison.OrdinalIgnoreCase);
 
-    private static string? Desc(XElement e) => e.Element("Description")?.Value.Trim();
+    private static int? ParseIntAttr(XElement e, string name)
+    {
+        var v = Attr(e, name);
+        if (v is null) return null;
+        if (int.TryParse(v, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var i)) return i;
+        throw new ImportException($"attribut {name}=\"{v}\" non entier sur <{e.Name.LocalName}> ligne {((IXmlLineInfo)e).LineNumber}");
+    }
+
+    /// <summary>Description : texte simple, ou descriptions localisées « [langue] texte ». Sous-éléments inconnus → filet.</summary>
+    private string? Desc(XElement e)
+    {
+        var d = e.Element("Description");
+        return d is null ? null : Text(d);
+    }
+
+    private string Text(XElement e)
+    {
+        Mark(e);
+        if (!e.HasElements) return e.Value;
+        var parts = new List<string>();
+        foreach (var l in e.Elements("LocalizedDescription").Concat(e.Elements("LocalizedComment")))
+        {
+            Mark(l);
+            parts.Add($"[{Attr(l, "Lang") ?? "?"}] {string.Concat(l.Nodes().OfType<XText>().Select(x => x.Value))}");
+        }
+        return string.Join("\n", parts);
+    }
 
     private static IReadOnlyDictionary<string, string> Attrs(XElement e) =>
         e.Attributes().Where(a => !a.IsNamespaceDeclaration).ToDictionary(a => a.Name.LocalName, a => a.Value, StringComparer.Ordinal);
 
-    private static XmlOrigin Origin(string path, XElement e)
+    private XmlOrigin Origin(XElement e)
     {
         var li = (IXmlLineInfo)e;
-        return new XmlOrigin(path, li.LineNumber, li.LinePosition);
+        return new XmlOrigin(_path, li.LineNumber, li.LinePosition);
     }
 }

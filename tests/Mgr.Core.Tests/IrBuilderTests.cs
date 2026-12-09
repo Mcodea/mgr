@@ -120,6 +120,56 @@ public class IrBuilderTests
         Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-AOI-01");
     }
 
+    [Theory]
+    [InlineData("SINT", "s := 127;", true)]
+    [InlineData("SINT", "s := 128;", false)]
+    [InlineData("SINT", "s := -128;", true)]
+    [InlineData("SINT", "s := -129;", false)]
+    [InlineData("USINT", "s := 16#FF;", true)]
+    [InlineData("USINT", "s := 16#100;", false)]
+    [InlineData("DINT", "s := 2#1010_1010;", true)]
+    [InlineData("REAL", "s := 1;", false)]      // entier jamais promu implicitement en réel
+    [InlineData("REAL", "s := 1.0;", true)]
+    [InlineData("REAL", "s := 1.0e39;", false)] // hors plage de REAL (simple précision)
+    [InlineData("LREAL", "s := 1.0e39;", true)]
+    [InlineData("BOOL", "s := 1;", false)]      // entier → BOOL : conversion non spécifiée
+    [InlineData("BOOL", "s := TRUE;", true)]
+    [InlineData("DINT", "s := s + 1;", true)]
+    [InlineData("INT", "s := s + 40000;", false)]
+    public void Typage_strict_des_litteraux(string type, string line, bool clean)
+    {
+        var o = Imp(TestData.StProgram(TestData.Tag("s", type), line));
+        Assert.Equal(clean, o.Ir.Diagnostics.Count == 0);
+        Assert.Equal(clean ? "ANALYSEE" : "PARTIELLE", o.Ir.Programs.Single().Routines.Single().Status);
+    }
+
+    [Fact]
+    public void Alias_resolu_dans_sa_portee_de_declaration_et_cycle_detecte()
+    {
+        var bytes = TestData.L5x(
+            "<Tags>" + TestData.Tag("Cible", "REAL") +
+            "<Tag Name=\"A\" TagType=\"Alias\" AliasFor=\"Cible\"/>" +
+            "<Tag Name=\"C1\" TagType=\"Alias\" AliasFor=\"C2\"/><Tag Name=\"C2\" TagType=\"Alias\" AliasFor=\"C1\"/></Tags>" +
+            "<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Tags>" + TestData.Tag("Cible", "DINT") + TestData.Tag("r", "REAL") + "</Tags>" +
+            "<Routines><Routine Name=\"R\" Type=\"ST\"><STContent><Line Number=\"0\"><![CDATA[r := A;]]></Line><Line Number=\"1\"><![CDATA[r := C1;]]></Line></STContent></Routine></Routines></Program></Programs>");
+        var o = Imp(bytes);
+        // « A » est déclaré au niveau contrôleur : sa cible est le « Cible » REAL du contrôleur, pas le DINT du programme.
+        Assert.Equal("REAL", Assert.IsType<IrAssign>(Body(o)[0]).Value.Type.Name);
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-ALI-01");
+        Assert.True(Assert.IsType<IrAssign>(Body(o)[1]).Value.Type.IsUnknown);
+    }
+
+    [Fact]
+    public void Numeros_de_ligne_ST_incoherents_signales()
+    {
+        var bytes = TestData.L5x("<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Routines><Routine Name=\"R\" Type=\"ST\"><STContent>" +
+            "<Line Number=\"1\"><![CDATA[;]]></Line><Line Number=\"0\"><![CDATA[;]]></Line><Line Number=\"x\"><![CDATA[;]]></Line></STContent></Routine></Routines></Program></Programs>");
+        var o = Imp(bytes);
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-ST-02");
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-ST-03");
+        Assert.Equal("PARTIELLE", o.Ir.Programs.Single().Routines.Single().Status);
+    }
+
     [Fact]
     public void Routine_principale_absente_signalee()
     {

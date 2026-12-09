@@ -30,6 +30,12 @@ public sealed record DataTypeDef(
     IReadOnlyDictionary<string, string> Attributes,
     XmlOrigin Origin);
 
+/// <summary>Donnée brute d'un tag (valeur initiale, valeur par défaut) conservée telle quelle, sans interprétation.</summary>
+public sealed record TagData(string Element, string? Format, string Raw);
+
+/// <summary>Commentaire d'opérande (ex. « .Marche ») conservé tel quel.</summary>
+public sealed record OperandComment(string Operand, string Text);
+
 public sealed record TagDef(
     string Name,
     string Scope,
@@ -41,6 +47,8 @@ public sealed record TagDef(
     bool Required,
     bool Visible,
     string? Description,
+    IReadOnlyList<TagData> Data,
+    IReadOnlyList<OperandComment> Comments,
     IReadOnlyDictionary<string, string> Attributes,
     XmlOrigin Origin);
 
@@ -52,6 +60,7 @@ public sealed record RoutineDef(
     string Container,
     string? Description,
     IReadOnlyList<StLine>? StLines,
+    string? RawContent,
     IReadOnlyDictionary<string, string> Attributes,
     XmlOrigin Origin);
 
@@ -59,6 +68,7 @@ public sealed record AoiDef(
     string Name,
     string? Revision,
     string? Description,
+    IReadOnlyDictionary<string, string> Texts,
     IReadOnlyList<TagDef> Parameters,
     IReadOnlyList<TagDef> LocalTags,
     IReadOnlyList<RoutineDef> Routines,
@@ -79,14 +89,16 @@ public sealed record TaskDef(
     string Name,
     string? Type,
     string? Class,
+    string? Description,
     IReadOnlyList<string> ScheduledPrograms,
     IReadOnlyDictionary<string, string> Attributes,
     XmlOrigin Origin);
 
-/// <summary>Élément présent dans le fichier mais non analysé (opaque, hors périmètre ou inconnu). R-08 : jamais ignoré.</summary>
-public sealed record OtherElement(string ElementName, string? Name, string Category, string Reason, XmlOrigin Origin);
+/// <summary>Élément présent dans le fichier mais non analysé (opaque, hors périmètre ou inconnu), conservé brut (<c>Raw</c>). R-08 : jamais ignoré.</summary>
+public sealed record OtherElement(string ElementName, string? Name, string Category, string Reason, XmlOrigin Origin, string Raw);
 
 public sealed record SourceProject(
+    IReadOnlyDictionary<string, string> RootAttributes,
     string? SchemaRevision,
     string? SoftwareRevision,
     string? TargetType,

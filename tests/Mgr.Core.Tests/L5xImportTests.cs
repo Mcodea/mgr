@@ -39,15 +39,19 @@ public class L5xImportTests
     }
 
     [Fact]
-    public void Import_corpus_produit_IR_analysee_sans_diagnostic_et_empreinte_exacte()
+    public void Import_corpus_resultat_exact_et_empreinte_exacte()
     {
         var o = ImportCorpus();
         Assert.Equal(Sha256File.Of(TestData.CorpusSt), o.Source.Sha256);
         Assert.Equal(new FileInfo(TestData.CorpusSt).Length, o.Source.SizeBytes);
-        Assert.Empty(o.Ir.Diagnostics);
-        Assert.All(o.Inventory.Entries, e => Assert.Equal(InventoryStatus.Analysed, e.Status));
-        Assert.Equal("ANALYSEE", o.Ir.Programs[0].Routines[0].Status);
+        // « P101.Marche := 1; » (lignes 9 et 12) : conversion implicite entier → BOOL non spécifiée, signalée, jamais acceptée en silence.
+        Assert.Equal(2, o.Ir.Diagnostics.Count);
+        Assert.All(o.Ir.Diagnostics, d => Assert.Equal("IR-TYP-07", d.Code));
+        Assert.Equal([9, 12], o.Ir.Diagnostics.Select(d => d.Src!.Line).ToArray());
+        Assert.Equal("PARTIELLE", o.Ir.Programs[0].Routines[0].Status);
         Assert.Equal("ANALYSEE", o.Ir.Aois[0].Routines[0].Status);
+        var partial = o.Inventory.Entries.Where(e => e.Status != InventoryStatus.Analysed).Select(e => (e.Kind, e.Status)).OrderBy(x => x.Kind).ToList();
+        Assert.Equal([("Programme", InventoryStatus.Partial), ("Routine", InventoryStatus.Partial), ("Tache", InventoryStatus.Partial)], partial);
         Assert.Contains(o.Inventory.Instructions, i => i.Name == "TONR" && i.SemanticStatus == "NON_QUALIFIEE");
         Assert.Contains(o.Inventory.Instructions, i => i.Name == "AOI_Echelle" && i.Kind == "AOI");
         Assert.All(o.Inventory.Instructions, i => Assert.NotEqual("QUALIFIEE", i.SemanticStatus));
@@ -134,6 +138,61 @@ public class L5xImportTests
         Assert.Contains(inv, e => e.Name == "Std" && e.Status == InventoryStatus.Partial);
         Assert.Equal("OPAQUE", o.Ir.Programs.Single().Routines.Single().Status);
         Assert.Null(o.Ir.Programs.Single().Routines.Single().Body);
+    }
+
+    /// <summary>
+    /// Exhaustivité (R-08) : un élément inconnu injecté sous CHAQUE élément du corpus doit être soit inventorié
+    /// INCONNU, soit conservé dans un contenu brut (données de tag, contenu opaque). Jamais perdu.
+    /// </summary>
+    [Fact]
+    public void Un_element_injecte_a_n_importe_quelle_position_n_est_jamais_perdu()
+    {
+        var original = System.Xml.Linq.XDocument.Load(TestData.CorpusSt, System.Xml.Linq.LoadOptions.PreserveWhitespace);
+        int count = original.Root!.DescendantsAndSelf().Count();
+        Assert.True(count > 50);
+        for (int i = 0; i < count; i++)
+        {
+            var doc = new System.Xml.Linq.XDocument(original);
+            var target = doc.Root!.DescendantsAndSelf().ElementAt(i);
+            target.Add(new System.Xml.Linq.XElement("ZzInjecte", new System.Xml.Linq.XAttribute("Name", "inj")));
+            var bytes = Encoding.UTF8.GetBytes(doc.ToString(System.Xml.Linq.SaveOptions.DisableFormatting));
+            var src = L5xImporter.Load(bytes, "inj");
+            bool reported = src.OtherElements.Any(o => o.Raw.Contains("ZzInjecte", StringComparison.Ordinal));
+            bool preservedRaw = src.ControllerTags.Concat(src.Programs.SelectMany(p => p.Tags))
+                    .Concat(src.AddOnInstructions.SelectMany(a => a.Parameters.Concat(a.LocalTags)))
+                    .Any(t => t.Data.Any(d => d.Raw.Contains("ZzInjecte", StringComparison.Ordinal)))
+                || src.Programs.SelectMany(p => p.Routines).Concat(src.AddOnInstructions.SelectMany(a => a.Routines))
+                    .Any(r => r.RawContent?.Contains("ZzInjecte", StringComparison.Ordinal) == true);
+            Assert.True(reported || preservedRaw, $"élément injecté perdu sous <{target.Name.LocalName}> (position {i})");
+        }
+    }
+
+    [Fact]
+    public void Valeurs_initiales_et_commentaires_de_tags_conserves_bruts()
+    {
+        var src = L5xImporter.Load(File.ReadAllBytes(TestData.CorpusSt), "c");
+        var seuil = src.ControllerTags.Single(t => t.Name == "Seuil_Debit");
+        var data = Assert.Single(seuil.Data);
+        Assert.Equal("Decorated", data.Format);
+        Assert.Contains("Value=\"12.5\"", data.Raw);
+        var gain = src.AddOnInstructions.Single().LocalTags.Single();
+        Assert.Equal("DefaultData", Assert.Single(gain.Data).Element);
+
+        var bytes = TestData.L5x("<Tags><Tag Name=\"T\" TagType=\"Base\" DataType=\"DINT\"><Comments><Comment Operand=\".0\"><![CDATA[bit zéro]]></Comment></Comments></Tag></Tags>");
+        var t = L5xImporter.Load(bytes, "x").ControllerTags.Single();
+        Assert.Equal(new Mgr.Adapters.Logix.Source.OperandComment(".0", "bit zéro"), Assert.Single(t.Comments));
+    }
+
+    [Fact]
+    public void Doublons_de_noms_signales_et_jamais_resolus_au_premier_trouve()
+    {
+        var bytes = TestData.L5x(
+            "<Tags>" + TestData.Tag("x", "DINT") + TestData.Tag("X", "REAL") + "</Tags>" +
+            "<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Routines><Routine Name=\"R\" Type=\"ST\"><STContent><Line Number=\"0\"><![CDATA[x := 1;]]></Line></STContent></Routine></Routines></Program></Programs>");
+        var o = new ImportService([new LogixL5xAdapter()]).Import(bytes, "d.L5X");
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-DUP-01");
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-RES-03");
+        Assert.Equal("PARTIELLE", o.Ir.Programs.Single().Routines.Single().Status);
     }
 
     [Fact]
