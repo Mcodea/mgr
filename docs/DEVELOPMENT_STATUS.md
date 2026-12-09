@@ -1,21 +1,21 @@
 # État du développement
 
-## Session 2026-12-09 (Claude, palier non déterminé)
-Jalon courant : **J0 — partiellement réalisé**
-Modifications : création du squelette du dépôt, `PROMPT_MAITRE.md` v2.1, CLAUDE.md/AGENTS.md, ENVIRONNEMENT, RISQUES, SEUILS (brouillon), MODELES (vide), HANDOFF, CI de contrôle.
-Tests exécutés : `python3 tools/check_repo.py` → voir journal dans le HANDOFF.
-Exigences avancées : EX-ARC-01 (squelette), EX-VAL-05 (seuils proposés, non approuvés).
+## Session 2026-12-09 (Claude, P1)
+Jalon courant : **J1a — code écrit, non compilé ; en attente du premier build CI**
+Modifications : cœur .NET (`Mgr.Core`, `Mgr.Cli`), tests xUnit, échantillon L5X synthétique, CI Linux + Windows, ADR-0001 (proposée), docs/formats/L5X.md. Dépôt public `Mcodea/mgr` créé par l'utilisateur ; J0 poussé sur `main`.
+Tests exécutés : `python3 tools/check_repo.py` → OK. Lecture XML de l'échantillon en Python → bien formé, structure conforme aux attentes des tests. **Aucun test .NET exécuté** (pas de SDK dans l'environnement).
+Exigences avancées (en code, non vérifiées par exécution) : EX-IMP-01 (partiel), EX-IMP-02 (partiel), EX-IR-03, EX-SEC-01 (DTD interdit, taille limitée), R-07 (détection safety), R-08 (éléments inconnus).
 Blocages :
-- Dépôt GitHub public `Mcodea/mgr` créé par l'utilisateur ; push J0 effectué depuis cette session.
-- .NET SDK absent : J1a non démarrable ici.
-- Control Expert / SDK Rockwell absents : J1b bloqué (D-03, D-06).
-Décisions (ADR) : aucune encore ; ADR-0001 (pile .NET) à écrire quand D-01…D-09 sont répondues.
-Prochaine tâche concrète : l'utilisateur crée/pousse le dépôt et répond à D-01…D-09 ; puis lancer un agent sur un poste avec .NET pour J1a.
+- Aucun SDK .NET ici ; build et tests dépendent de GitHub Actions.
+- Control Expert / SDK Rockwell / Windows licencié : J1b bloqué (D-03, D-06).
+- L'utilisateur n'a pas de PC ; D-01…D-09 sans réponse.
+Décisions (ADR) : ADR-0001 proposée.
+Prochaine tâche concrète : lire le résultat de la CI de la branche `agent/claude/J1a-l5x-inventory` et corriger.
 
 ## Jalons
 | Jalon | Statut |
 |---|---|
-| J0 | partiel (documents ; questions D-xx et ADR restants) |
-| J1a | non démarré (bloqué : .NET absent) |
+| J0 | partiel (documents ; D-xx à répondre) |
+| J1a | **code écrit, non compilé** ; non franchi tant que la CI n'est pas verte |
 | J1b | bloqué (D-03, D-06) |
 | J2 → J12 | non démarrés |
