@@ -1,7 +1,21 @@
 namespace Mgr.Core;
 
-/// <summary>Une routine : programme parent (ou AOI), nom et langage tels que déclarés dans la source.</summary>
-public sealed record RoutineInfo(string Owner, string Name, string Language);
+/// <summary>Une ligne de code ST telle que lue (texte exact, indentation comprise). <paramref name="XmlLine"/> = ligne dans le fichier source (source map, EX-IR-05).</summary>
+public sealed record StLine(int Number, string Text, int XmlLine);
+
+/// <summary>Un échelon LD (RLL) : texte brut de l'échelon, non interprété. <paramref name="XmlLine"/> = ligne dans le fichier source.</summary>
+public sealed record Rung(int Number, string Type, string Text, string? Comment, int XmlLine);
+
+/// <summary>
+/// Une routine : programme parent (ou AOI), nom et langage déclarés dans la source.
+/// <see cref="StLines"/> n'est renseigné que pour ST, <see cref="Rungs"/> que pour RLL ; null = contenu non analysé (signalé dans UnknownElements).
+/// </summary>
+public sealed record RoutineInfo(
+    string Owner,
+    string Name,
+    string Language,
+    IReadOnlyList<StLine>? StLines = null,
+    IReadOnlyList<Rung>? Rungs = null);
 
 public sealed record ProgramInfo(string Name, int TagCount, IReadOnlyList<RoutineInfo> Routines);
 

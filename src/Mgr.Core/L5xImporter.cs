@@ -63,7 +63,7 @@ public static class L5xImporter
         foreach (XElement a in ctrl.Element("AddOnInstructionDefinitions")?.Elements("AddOnInstructionDefinition") ?? Enumerable.Empty<XElement>())
         {
             string name = Attr(a, "Name") ?? "?";
-            aois.Add(new AoiInfo(name, Routines(a, name)));
+            aois.Add(new AoiInfo(name, Routines(a, name, unknown)));
         }
 
         var programs = new List<ProgramInfo>();
@@ -71,7 +71,7 @@ public static class L5xImporter
         {
             string name = Attr(p, "Name") ?? "?";
             int tags = p.Element("Tags")?.Elements("Tag").Count() ?? 0;
-            programs.Add(new ProgramInfo(name, tags, Routines(p, name)));
+            programs.Add(new ProgramInfo(name, tags, Routines(p, name, unknown)));
         }
 
         var tasks = new List<TaskInfo>();
@@ -104,10 +104,76 @@ public static class L5xImporter
         return new ImportResult(sha, bytes.LongLength, inventory);
     }
 
-    private static List<RoutineInfo> Routines(XElement owner, string ownerName) =>
-        owner.Element("Routines")?.Elements("Routine")
-            .Select(r => new RoutineInfo(ownerName, Attr(r, "Name") ?? "?", Attr(r, "Type") ?? "UNKNOWN"))
-            .ToList() ?? new List<RoutineInfo>();
+    private static List<RoutineInfo> Routines(XElement owner, string ownerName, List<string> unknown)
+    {
+        var result = new List<RoutineInfo>();
+        foreach (XElement r in owner.Element("Routines")?.Elements("Routine") ?? Enumerable.Empty<XElement>())
+        {
+            string name = Attr(r, "Name") ?? "?";
+            string lang = Attr(r, "Type") ?? "UNKNOWN";
+            IReadOnlyList<StLine>? st = null;
+            IReadOnlyList<Rung>? rungs = null;
+
+            switch (lang)
+            {
+                case "ST":
+                    XElement? stContent = r.Element("STContent");
+                    if (stContent is null)
+                        unknown.Add($"Routine:{ownerName}/{name} (ST: STContent absent)");
+                    else
+                        st = ReadStLines(stContent);
+                    break;
+                case "RLL":
+                    XElement? rllContent = r.Element("RLLContent");
+                    if (rllContent is null)
+                        unknown.Add($"Routine:{ownerName}/{name} (RLL: RLLContent absent)");
+                    else
+                        rungs = ReadRungs(rllContent, ownerName, name, unknown);
+                    break;
+                default:
+                    unknown.Add($"Routine:{ownerName}/{name} ({lang}: contenu non analysé)");
+                    break;
+            }
+
+            result.Add(new RoutineInfo(ownerName, name, lang, st, rungs));
+        }
+        return result;
+    }
+
+    private static List<StLine> ReadStLines(XElement stContent)
+    {
+        var lines = new List<StLine>();
+        int index = 0;
+        foreach (XElement l in stContent.Elements("Line"))
+        {
+            int number = int.TryParse(Attr(l, "Number"), out int n) ? n : index;
+            lines.Add(new StLine(number, l.Value, LineOf(l)));
+            index++;
+        }
+        return lines;
+    }
+
+    private static List<Rung> ReadRungs(XElement rllContent, string ownerName, string routineName, List<string> unknown)
+    {
+        var rungs = new List<Rung>();
+        int index = 0;
+        foreach (XElement r in rllContent.Elements("Rung"))
+        {
+            int number = int.TryParse(Attr(r, "Number"), out int n) ? n : index;
+            XElement? text = r.Element("Text");
+            if (text is null)
+                unknown.Add($"Rung:{ownerName}/{routineName}#{number} (Text absent)");
+            rungs.Add(new Rung(number, Attr(r, "Type") ?? "UNKNOWN", text?.Value ?? "", r.Element("Comment")?.Value, LineOf(r)));
+            index++;
+        }
+        return rungs;
+    }
+
+    private static int LineOf(XElement e)
+    {
+        var info = (IXmlLineInfo)e;
+        return info.HasLineInfo() ? info.LineNumber : 0;
+    }
 
     private static string? Attr(XElement e, string name) => (string?)e.Attribute(name);
 

@@ -72,6 +72,70 @@ public class L5xImporterTests
     }
 
     [Fact]
+    public void Lignes_st_conservees_exactement_avec_numero_et_ligne_xml()
+    {
+        using var fs = File.OpenRead(SamplePath);
+        Inventory inv = L5xImporter.Import(fs).Inventory;
+        RoutineInfo main = inv.Programs[0].Routines.Single(r => r.Name == "MainRoutine");
+
+        Assert.NotNull(main.StLines);
+        Assert.Null(main.Rungs);
+        IReadOnlyList<StLine> lines = main.StLines!;
+        Assert.Equal(4, lines.Count);
+        Assert.Equal(new[] { 0, 1, 2, 3 }, lines.Select(l => l.Number).ToArray());
+        Assert.Equal("IF StartCmd THEN", lines[0].Text);
+        Assert.Equal("    Counter := Counter + 1;", lines[1].Text); // indentation préservée
+        Assert.Equal("END_IF;", lines[3].Text);
+        Assert.All(lines, l => Assert.True(l.XmlLine > 0));
+        Assert.True(lines[0].XmlLine < lines[3].XmlLine);
+    }
+
+    [Fact]
+    public void Echelon_rll_extrait_sans_interpretation()
+    {
+        using var fs = File.OpenRead(SamplePath);
+        Inventory inv = L5xImporter.Import(fs).Inventory;
+        RoutineInfo ladder = inv.Programs[0].Routines.Single(r => r.Name == "LadderRoutine");
+
+        Assert.NotNull(ladder.Rungs);
+        Assert.Null(ladder.StLines);
+        Rung rung = Assert.Single(ladder.Rungs!);
+        Assert.Equal(0, rung.Number);
+        Assert.Equal("N", rung.Type);
+        Assert.Equal("XIC(StartCmd)OTE(Motor1.Running);", rung.Text);
+        Assert.Null(rung.Comment);
+        Assert.True(rung.XmlLine > 0);
+    }
+
+    [Fact]
+    public void Code_st_de_l_aoi_extrait()
+    {
+        using var fs = File.OpenRead(SamplePath);
+        Inventory inv = L5xImporter.Import(fs).Inventory;
+        RoutineInfo logic = Assert.Single(inv.AddOnInstructions[0].Routines);
+
+        StLine line = Assert.Single(logic.StLines!);
+        Assert.Equal("OutValue := InValue * 2.0;", line.Text);
+    }
+
+    [Fact]
+    public void Routines_fbd_et_sfc_signalees_non_analysees()
+    {
+        const string xml =
+            "<RSLogixProject><Controller Name=\"C\"><Programs><Program Name=\"P\"><Routines>" +
+            "<Routine Name=\"F\" Type=\"FBD\"><FBDContent/></Routine>" +
+            "<Routine Name=\"S\" Type=\"SFC\"><SFCContent/></Routine>" +
+            "</Routines></Program></Programs></Controller></RSLogixProject>";
+        Inventory inv = ImportString(xml).Inventory;
+
+        RoutineInfo fbd = inv.Programs[0].Routines.Single(r => r.Name == "F");
+        Assert.Null(fbd.StLines);
+        Assert.Null(fbd.Rungs);
+        Assert.Contains(inv.UnknownElements, s => s.StartsWith("Routine:P/F (FBD", StringComparison.Ordinal));
+        Assert.Contains(inv.UnknownElements, s => s.StartsWith("Routine:P/S (SFC", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Doctype_refuse_pour_bloquer_xxe()
     {
         const string xxe = "<?xml version=\"1.0\"?><!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]>" +
