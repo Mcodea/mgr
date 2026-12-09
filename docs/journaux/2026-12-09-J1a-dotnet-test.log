@@ -1,0 +1,62 @@
+# Journal réel — dotnet test — 2026-12-09T21:20Z
+# SDK : 10.0.115 ; OS : Linux x86_64
+# Commit de base : 77b83bd (+ modifications de la session J1a)
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Mgr.Core -> <depot>/src/Mgr.Core/bin/Debug/net10.0/Mgr.Core.dll
+  Mgr.Adapters.Logix -> <depot>/src/Mgr.Adapters.Logix/bin/Debug/net10.0/Mgr.Adapters.Logix.dll
+  Mgr.Cli -> <depot>/src/Mgr.Cli/bin/Debug/net10.0/migrate.dll
+  Mgr.Core.Tests -> <depot>/tests/Mgr.Core.Tests/bin/Debug/net10.0/Mgr.Core.Tests.dll
+Test run for <depot>/tests/Mgr.Core.Tests/bin/Debug/net10.0/Mgr.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.2 (x64)
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.10]   Discovering: Mgr.Core.Tests
+[xUnit.net 00:00:00.15]   Discovered:  Mgr.Core.Tests
+[xUnit.net 00:00:00.18]   Starting:    Mgr.Core.Tests
+  Passed Mgr.Core.Tests.StParserTests.Precedence_arithmetique_et_parentheses [28 ms]
+  Passed Mgr.Core.Tests.StParserTests.Litteraux_reels_bases_et_chaines [7 ms]
+  Passed Mgr.Core.Tests.StParserTests.Precedence_AND_plus_forte_que_OR_et_NOT_unaire [< 1 ms]
+  Passed Mgr.Core.Tests.StParserTests.Structures_de_controle [39 ms]
+  Passed Mgr.Core.Tests.StParserTests.Erreur_de_syntaxe_conservee_en_INCONNU_et_suite_analysee [5 ms]
+  Passed Mgr.Core.Tests.StParserTests.Affectation_non_retentive [4 ms]
+  Passed Mgr.Core.Tests.StParserTests.Erreur_lexicale_conserve_tout_le_texte [1 ms]
+  Passed Mgr.Core.Tests.StParserTests.Membres_bits_et_tableaux [2 ms]
+  Passed Mgr.Core.Tests.StParserTests.Numeros_de_ligne_L5X_conserves_meme_non_contigus [2 ms]
+  Passed Mgr.Core.Tests.StParserTests.Commentaires_des_trois_formes_ignores [4 ms]
+  Passed Mgr.Core.Tests.StParserTests.Commentaire_non_termine_signale [< 1 ms]
+  Passed Mgr.Core.Tests.ArchitectureTests.Selection_de_l_adaptateur_par_capacite_et_refus_si_ambigu [6 ms]
+  Passed Mgr.Core.Tests.ArchitectureTests.Le_noyau_ne_contient_aucun_type_nomme_d_apres_un_constructeur [4 ms]
+  Passed Mgr.Core.Tests.ArchitectureTests.Le_noyau_ne_reference_aucun_adaptateur [< 1 ms]
+  Passed Mgr.Core.Tests.HashingTests.Sha256_vecteur_de_reference_FIPS_180_abc [3 ms]
+  Passed Mgr.Core.Tests.HashingTests.Sha256_fichier_egal_au_calcul_sur_octets [< 1 ms]
+  Passed Mgr.Core.Tests.L5xImportTests.Corpus_ST_fictif_contient_programme_UDT_AOI_et_temporisateur [5 ms]
+  Passed Mgr.Core.Tests.IrBuilderTests.Appel_AOI_avec_mauvais_nombre_d_arguments_signale [154 ms]
+  Passed Mgr.Core.Tests.IrBuilderTests.Portee_programme_masque_la_portee_controleur [< 1 ms]
+  Passed Mgr.Core.Tests.IrBuilderTests.Litteral_entier_adopte_le_type_concret [< 1 ms]
+  Passed Mgr.Core.Tests.IrBuilderTests.Reference_non_resolue_donne_INCONNU_et_routine_partielle [< 1 ms]
+  Passed Mgr.Core.Tests.IrBuilderTests.Erreur_syntaxe_ST_devient_instruction_INCONNU_dans_IR [< 1 ms]
+  Passed Mgr.Core.Tests.L5xImportTests.Elements_non_reconnus_opaques_et_hors_perimetre_sont_inventories_jamais_ignores [26 ms]
+  Passed Mgr.Core.Tests.IrBuilderTests.Fonction_inconnue_et_type_inconnu_signales [< 1 ms]
+  Passed Mgr.Core.Tests.IrBuilderTests.Types_mixtes_non_convertis_implicitement [< 1 ms]
+  Passed Mgr.Core.Tests.L5xImportTests.Inventaire_couvre_tous_les_objets_du_corpus [7 ms]
+  Passed Mgr.Core.Tests.L5xImportTests.Entites_en_expansion_refusees [< 1 ms]
+  Passed Mgr.Core.Tests.L5xImportTests.Origine_XML_renseignee [< 1 ms]
+  Passed Mgr.Core.Tests.L5xImportTests.Fichier_non_reconnu_refuse [< 1 ms]
+  Passed Mgr.Core.Tests.L5xImportTests.XML_mal_forme_refuse [< 1 ms]
+  Passed Mgr.Core.Tests.IrBuilderTests.Typage_membres_UDT_BIT_alias_et_conversion_du_corpus [18 ms]
+  Passed Mgr.Core.Tests.IrBuilderTests.Acces_bit_hors_plage_et_membre_absent_signales [1 ms]
+[xUnit.net 00:00:00.58]   Finished:    Mgr.Core.Tests
+  Passed Mgr.Core.Tests.IrBuilderTests.Tableaux_indexes_et_nombre_d_indices_verifie [8 ms]
+  Passed Mgr.Core.Tests.IrBuilderTests.Routine_principale_absente_signalee [< 1 ms]
+  Passed Mgr.Core.Tests.L5xImportTests.Import_corpus_produit_IR_analysee_sans_diagnostic_et_empreinte_exacte [23 ms]
+  Passed Mgr.Core.Tests.L5xImportTests.Taille_maximale_respectee [3 ms]
+  Passed Mgr.Core.Tests.L5xImportTests.DTD_et_entite_externe_refusees [< 1 ms]
+  Passed Mgr.Core.Tests.CliTests.Import_ecrit_inventaire_IR_et_manifeste_coherents [211 ms]
+  Passed Mgr.Core.Tests.CliTests.Sorties_deterministes_entre_deux_executions [11 ms]
+  Passed Mgr.Core.Tests.CliTests.Codes_de_retour [< 1 ms]
+Test Run Successful.
+Total tests: 40
+     Passed: 40
+ Total time: 1.4320 Seconds

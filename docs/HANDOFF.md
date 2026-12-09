@@ -1,10 +1,21 @@
-# HANDOFF — 2026-12-09 (UTC)
-De : Claude (Sonnet 5.5, palier P1 par défaut)   Vers : prochain agent disponible
-Jalon courant : J0 (partiel)   Branche : main   Dernier commit : voir `git log -1`
-État réel des tests : `python3 tools/check_repo.py` → voir résultat de la session ; aucun test .NET (SDK absent).
-Fait : squelette du dépôt, prompt maître v2.1, fichiers d'amorçage, risques, seuils proposés, CI de contrôle.
-En cours, non terminé : ADR-0001 (pile technique), questions D-01…D-09 à poser à l'utilisateur, `docs/SDK_CAPACITES.md`, `docs/COMPATIBILITE.md`, revue de littérature.
-Prochaine action concrète : sur un poste avec .NET LTS installé, créer la solution (`src/Mgr.Core`, `src/Mgr.Cli`, `tests/`) et démarrer J1a avec un L5X fictif ST.
-Pièges découverts : le jeton GitHub de l'environnement Claude était invalide ; le dépôt distant n'existe pas encore ; aucun .NET ici.
-Décisions en attente de l'utilisateur : réponses D-01…D-09 ; dépôt public `Mcodea/mgr` créé ; push J0 effectué.
-Palier recommandé pour la suite : P1 pour la structure de la solution, P2 dès les règles de conversion.
+# HANDOFF — 2026-12-09 21:30 UTC
+De : Claude (Opus, famille Claude 5 ; palier non déterminé car `MODELES.md` vide — tâches traitées comme P1)   Vers : prochain agent disponible
+Jalon courant : J1a (critère atteint sous Linux, en attente de relecture)   Branche : claude/mgr-github-u5ejck   Dernier commit : voir `git log -1`
+État réel des tests : `dotnet test` → 40 verts / 0 rouge / 0 non exécuté ; `python3 tools/check_repo.py` → OK (journaux : `docs/journaux/2026-12-09-J1a-*.log`)
+Fait depuis le dernier relais :
+- Solution .NET 10 : `Mgr.Core` (noyau sans constructeur), `Mgr.Adapters.Logix` (L5X + ST), `Mgr.Cli` (`migrate import`), `tests/Mgr.Core.Tests`.
+- `migrate import <L5X> [--sortie dir]` → `inventaire.json`, `ir.json`, `manifeste.json` (SHA-256 de l'original et des sorties), sorties déterministes.
+- Corpus synthétique `corpus/synthetique/j1a-st/Projet_ST_Fictif.L5X` : 1 programme ST, 1 UDT, 1 AOI ST, 1 temporisateur (TONR/FBD_TIMER), 1 alias, 1 tâche périodique.
+- CI : job `dotnet-linux` (build Release, tests, import de fumée).
+En cours, non terminé : rien de partiellement écrit. Réservation `docs/claims/J1a-l5x-import.md` à libérer après relecture.
+Prochaine action concrète : relecture indépendante (R-12) de `src/Mgr.Adapters.Logix/St/StSyntax.cs` et `IrBuilder.cs` par un autre agent ou modèle, avec ses propres tests ; puis démarrer J2 depuis `src/Mgr.Core/Ir/IrModel.cs`.
+Pièges découverts :
+- Le SDK .NET n'est pas préinstallé : `apt-get install -y dotnet-sdk-10.0` (Ubuntu 24.04) fonctionne dans l'environnement cloud.
+- Le critère J1a cite « 1 TON » : en ST Logix le temporisateur s'écrit `TONR(FBD_TIMER)` ; TON/TIMER est l'instruction ladder. Le corpus utilise donc TONR. **À confirmer par l'utilisateur** (ou ajouter une routine RLL avec TON en J4).
+- Le L5X du corpus est écrit à la main d'après la documentation publique : sa conformité à un export réel Studio 5000 n'est pas démontrée (EX-NOR-03).
+- Les membres BOOL d'un UDT sont des `BIT` adossés à un `SINT` caché (`ZZZZZZZZZZ…`) : conservés et liés dans l'IR (`bitOf`, `bitHost`).
+- Aucune règle de conversion implicite n'est encodée : opérations entre types différents (ex. DINT + REAL) → type INCONNU + diagnostic IR-TYP-05. L'affectation n'est pas contrôlée en type. À spécifier en P2 avec relecture.
+- Les commentaires ST ne sont pas encore portés dans l'IR (ils restent dans le modèle source via les lignes brutes).
+- RLL/FBD/SFC : routines marquées OPAQUE (contenu conservé dans le fichier source, non analysé).
+Décisions en attente de l'utilisateur : D-01…D-09 (toujours sans réponse) ; approbation d'ADR-0001 ; interprétation TON/TONR ; fourniture d'un export L5X fictif réel (D-05).
+Palier recommandé pour la suite : P1 pour J2 sérialisation/persistance ; P2 pour le contrat d'équivalence et toute règle de typage/conversion ; P3 pour la relecture.

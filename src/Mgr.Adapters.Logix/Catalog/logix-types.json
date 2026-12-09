@@ -1,0 +1,19 @@
+{
+  "_avertissement": "Catalogue de données (EX-CAT-01). Types et instructions RÉFÉRENCÉS d'après la documentation publique Logix 5000 ; aucune sémantique n'est qualifiée. Les membres listés servent uniquement au typage des références.",
+  "elementaires": ["BOOL", "SINT", "INT", "DINT", "LINT", "USINT", "UINT", "UDINT", "ULINT", "REAL", "LREAL"],
+  "structures": {
+    "TIMER":     { "PRE": "DINT", "ACC": "DINT", "EN": "BOOL", "TT": "BOOL", "DN": "BOOL" },
+    "COUNTER":   { "PRE": "DINT", "ACC": "DINT", "CU": "BOOL", "CD": "BOOL", "DN": "BOOL", "OV": "BOOL", "UN": "BOOL" },
+    "FBD_TIMER": { "EnableIn": "BOOL", "TimerEnable": "BOOL", "PRE": "DINT", "Reset": "BOOL", "EnableOut": "BOOL", "ACC": "DINT", "EN": "BOOL", "TT": "BOOL", "DN": "BOOL", "Status": "DINT", "InstructFault": "BOOL", "PresetInv": "BOOL" },
+    "STRING":    { "LEN": "DINT", "DATA": "SINT[82]" }
+  },
+  "instructions": {
+    "TONR": { "categorie": "temporisation", "retour": null },
+    "TOFR": { "categorie": "temporisation", "retour": null },
+    "RTOR": { "categorie": "temporisation", "retour": null },
+    "JSR":  { "categorie": "appel", "retour": null },
+    "ABS":  { "categorie": "mathematique", "retour": "=arg0" },
+    "SQRT": { "categorie": "mathematique", "retour": "REAL" },
+    "TRUNC":{ "categorie": "conversion", "retour": "DINT" }
+  }
+}

@@ -9,4 +9,20 @@ jobs:
       - uses: actions/checkout@v4
       - name: Contrôles de dépôt (fichiers requis, secrets, fichiers industriels)
         run: python3 tools/check_repo.py
-  # À ajouter en J1a : build et tests .NET (ubuntu) ; job Windows pour les adaptateurs.
+  dotnet-linux:
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build (avertissements = erreurs)
+        run: dotnet build --configuration Release
+      - name: Tests du cœur multiplateforme
+        run: dotnet test --configuration Release --no-build --logger "console;verbosity=normal"
+      - name: Import du corpus synthétique (fumée)
+        run: dotnet run --project src/Mgr.Cli --configuration Release --no-build -- import corpus/synthetique/j1a-st/Projet_ST_Fictif.L5X --sortie "${{ runner.temp }}/import"
+  # À ajouter : job Windows pour les adaptateurs (RequiresWindows / RequiresVendorTool), D-06.

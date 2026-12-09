@@ -1,5 +1,18 @@
 # État du développement
 
+## Session 2026-12-09 (2) — Claude (Opus, palier non déterminé ; tâches de type P1)
+Jalon courant : **J1a — critère de sortie atteint sous Linux, EN ATTENTE DE RELECTURE INDÉPENDANTE** (R-12)
+Modifications : `Mgr.slnx`, `global.json`, `Directory.Build.props`, `src/Mgr.Core` (IR, contrat d'adaptateur, inventaire, SHA-256, XML durci, service d'import, écriture JSON + manifeste), `src/Mgr.Adapters.Logix` (modèle source L5X, importeur, analyseur ST, catalogue de types en JSON, constructeur d'IR), `src/Mgr.Cli` (exécutable `migrate`), `tests/Mgr.Core.Tests`, `corpus/synthetique/j1a-st/Projet_ST_Fictif.L5X`, CI `dotnet-linux`, ADR-0001 (proposée).
+Tests exécutés :
+- `dotnet test` → 40 réussis / 0 échoué / 0 non exécuté (journal : `docs/journaux/2026-12-09-J1a-dotnet-test.log`)
+- `migrate import corpus/synthetique/j1a-st/Projet_ST_Fictif.L5X` → code 0, 15 objets ANALYSE, 0 diagnostic (journal : `docs/journaux/2026-12-09-J1a-migrate-import.log`)
+- `python3 tools/check_repo.py` → OK
+- Mutation manuelle (précédence AND/OR inversée) → 1 test rouge, puis code restauré (vérification que les tests détectent une régression ; non journalisé en fichier).
+Exigences avancées : EX-ARC-01 (cœur + CLI), EX-ARC-03 (capacités déclarées, sélection par capacités), EX-ARC-04 (amorce : adaptateurs fictifs de test, pas encore l'adaptateur tiers complet de J2), EX-IR-01 (couches a et b seulement), EX-IR-02 (partiel : noms, commentaires de description, positions ligne/colonne ; commentaires ST non conservés dans l'IR), EX-IR-03 (SHA-256 de l'original), EX-IMP-01 (L5X complet, contrôleur entier), EX-IMP-02 (inventaire exhaustif avec statuts), EX-SEC-01 (DTD/entités refusées, taille bornée), R-08 (INCONNU motivés), R-09 (test d'architecture).
+Blocages : J1b bloqué (D-03 Control Expert, D-06 Windows). Corpus réel absent (D-05) : seul un L5X **écrit à la main** est testé ; l'importabilité d'exports réels Studio 5000 n'est pas démontrée.
+Décisions (ADR) : ADR-0001 proposée (pile .NET 10, découpage en 3 projets + tests).
+Prochaine tâche concrète : relecture indépendante de J1a par un autre agent/modèle, puis J2 (IR multilangage, sérialisation IEC 61131-10/PLCopen, source maps, contrat d'équivalence) — en parallèle, obtenir de l'utilisateur un export L5X fictif réel produit par Studio 5000.
+
 ## Session 2026-12-09 (Claude, palier non déterminé)
 Jalon courant : **J0 — partiellement réalisé**
 Modifications : création du squelette du dépôt, `PROMPT_MAITRE.md` v2.1, CLAUDE.md/AGENTS.md, ENVIRONNEMENT, RISQUES, SEUILS (brouillon), MODELES (vide), HANDOFF, CI de contrôle.
@@ -15,7 +28,7 @@ Prochaine tâche concrète : l'utilisateur crée/pousse le dépôt et répond à
 ## Jalons
 | Jalon | Statut |
 |---|---|
-| J0 | partiel (documents ; questions D-xx et ADR restants) |
-| J1a | non démarré (bloqué : .NET absent) |
+| J0 | partiel (questions D-xx en attente ; ADR-0001 proposée) |
+| J1a | critère atteint sous Linux (journaux joints) ; en attente de relecture indépendante |
 | J1b | bloqué (D-03, D-06) |
 | J2 → J12 | non démarrés |

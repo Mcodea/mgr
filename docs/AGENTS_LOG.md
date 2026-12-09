@@ -1,0 +1,6 @@
+# Journal des agents (ajout seulement)
+
+| Date (UTC) | Agent | Modèle | Palier | Action |
+|---|---|---|---|---|
+| 2026-12-09 | Claude | non consigné | P1 | J0 : squelette du dépôt, prompt maître v2.1, risques, seuils proposés, CI de contrôle |
+| 2026-12-09 | Claude | Opus (famille Claude 5) | non déterminé (MODELES.md vide) ; tâche de type P1 | J1a : solution .NET 10, import L5X sécurisé, analyseur ST, IR typée, inventaire, SHA-256, CLI `migrate import`, 40 tests verts, CI .NET |

@@ -1,0 +1,98 @@
+using System.Text.Json.Serialization;
+
+namespace Mgr.Core.Ir;
+
+/// <summary>Référence vers la source : conteneur (Program:X / AOI:Y), routine, ligne L5X, colonne.</summary>
+public sealed record SrcRef(string Container, string Routine, int Line, int Column);
+
+/// <summary>Type IR. <c>Kind</c> ∈ ELEMENTAIRE, STRUCTURE, AOI, TABLEAU, LITTERAL, INCONNU. Un type INCONNU porte sa raison (R-08).</summary>
+public sealed record IrType(string Name, string Kind, string? Reason = null, IrType? Element = null)
+{
+    public const string Elementary = "ELEMENTAIRE";
+    public const string Structure = "STRUCTURE";
+    public const string Aoi = "AOI";
+    public const string Literal = "LITTERAL";
+    public const string Array = "TABLEAU";
+    public const string UnknownKind = "INCONNU";
+
+    public static IrType Unknown(string reason) => new("INCONNU", UnknownKind, reason);
+    public static readonly IrType Bool = new("BOOL", Elementary);
+    public static readonly IrType AnyInt = new("ANY_INT", Literal);
+    public static readonly IrType AnyReal = new("ANY_REAL", Literal);
+    public static readonly IrType AnyString = new("ANY_STRING", Literal);
+    [JsonIgnore] public bool IsUnknown => Kind == UnknownKind;
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "noeud")]
+[JsonDerivedType(typeof(IrLiteral), "litteral")]
+[JsonDerivedType(typeof(IrVarRef), "variable")]
+[JsonDerivedType(typeof(IrMember), "membre")]
+[JsonDerivedType(typeof(IrBit), "bit")]
+[JsonDerivedType(typeof(IrIndex), "index")]
+[JsonDerivedType(typeof(IrUnary), "unaire")]
+[JsonDerivedType(typeof(IrBinary), "binaire")]
+[JsonDerivedType(typeof(IrCall), "appel")]
+public abstract record IrExpr(IrType Type, SrcRef Src);
+
+public sealed record IrLiteral(IrType Type, SrcRef Src, string Text) : IrExpr(Type, Src);
+/// <summary>Référence résolue : <c>Declaration</c> = portée de déclaration (ex. « Program:Pompage », « Controller », « AOI:X/parametre »).</summary>
+public sealed record IrVarRef(IrType Type, SrcRef Src, string Name, string? Declaration, string? AliasFor) : IrExpr(Type, Src);
+public sealed record IrMember(IrType Type, SrcRef Src, IrExpr Target, string Member) : IrExpr(Type, Src);
+public sealed record IrBit(IrType Type, SrcRef Src, IrExpr Target, int Bit) : IrExpr(Type, Src);
+public sealed record IrIndex(IrType Type, SrcRef Src, IrExpr Target, IReadOnlyList<IrExpr> Indices) : IrExpr(Type, Src);
+public sealed record IrUnary(IrType Type, SrcRef Src, string Op, IrExpr Operand) : IrExpr(Type, Src);
+public sealed record IrBinary(IrType Type, SrcRef Src, string Op, IrExpr Left, IrExpr Right) : IrExpr(Type, Src);
+/// <summary>Appel. <c>CalleeKind</c> ∈ INSTRUCTION, AOI, CONVERSION, INCONNU. La sémantique de l'appelé n'est pas qualifiée en J1a.</summary>
+public sealed record IrCall(IrType Type, SrcRef Src, string Callee, string CalleeKind, IReadOnlyList<IrExpr> Args) : IrExpr(Type, Src);
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "noeud")]
+[JsonDerivedType(typeof(IrAssign), "affectation")]
+[JsonDerivedType(typeof(IrCallStmt), "appel")]
+[JsonDerivedType(typeof(IrIf), "si")]
+[JsonDerivedType(typeof(IrCase), "selon")]
+[JsonDerivedType(typeof(IrFor), "pour")]
+[JsonDerivedType(typeof(IrWhile), "tant_que")]
+[JsonDerivedType(typeof(IrRepeat), "repeter")]
+[JsonDerivedType(typeof(IrExit), "sortie_boucle")]
+[JsonDerivedType(typeof(IrReturn), "retour")]
+[JsonDerivedType(typeof(IrUnknownStmt), "inconnu")]
+public abstract record IrStmt(SrcRef Src);
+
+public sealed record IrAssign(SrcRef Src, IrExpr Target, IrExpr Value, bool NonRetentive) : IrStmt(Src);
+public sealed record IrCallStmt(SrcRef Src, IrCall Call) : IrStmt(Src);
+public sealed record IrBranch(IrExpr Condition, IReadOnlyList<IrStmt> Body);
+public sealed record IrIf(SrcRef Src, IReadOnlyList<IrBranch> Branches, IReadOnlyList<IrStmt>? Else) : IrStmt(Src);
+public sealed record IrCaseBranch(IReadOnlyList<string> Labels, IReadOnlyList<IrStmt> Body);
+public sealed record IrCase(SrcRef Src, IrExpr Selector, IReadOnlyList<IrCaseBranch> Branches, IReadOnlyList<IrStmt>? Else) : IrStmt(Src);
+public sealed record IrFor(SrcRef Src, IrExpr Variable, IrExpr From, IrExpr To, IrExpr? By, IReadOnlyList<IrStmt> Body) : IrStmt(Src);
+public sealed record IrWhile(SrcRef Src, IrExpr Condition, IReadOnlyList<IrStmt> Body) : IrStmt(Src);
+public sealed record IrRepeat(SrcRef Src, IReadOnlyList<IrStmt> Body, IrExpr Until) : IrStmt(Src);
+public sealed record IrExit(SrcRef Src) : IrStmt(Src);
+public sealed record IrReturn(SrcRef Src) : IrStmt(Src);
+public sealed record IrUnknownStmt(SrcRef Src, string Text, string Reason) : IrStmt(Src);
+
+// ---------- Déclarations ----------
+
+public sealed record IrField(string Name, IrType Type, string Dimension, int? BitOf, string? BitHost, bool Hidden);
+public sealed record IrStructType(string Name, string Origin, IReadOnlyList<IrField> Fields);
+public sealed record IrVariable(string Name, string Scope, string Kind, IrType Type, string? Dimensions, string? AliasFor, string? Usage, bool Required);
+
+/// <summary>Corps d'une routine. <c>Status</c> ∈ ANALYSEE, PARTIELLE (contient des INCONNU), OPAQUE (langage non analysé).</summary>
+public sealed record IrRoutine(string Name, string Language, string Status, string? Reason, IReadOnlyList<IrStmt>? Body);
+public sealed record IrAoi(string Name, string? Revision, IReadOnlyList<IrVariable> Parameters, IReadOnlyList<IrVariable> Locals, IReadOnlyList<IrRoutine> Routines);
+public sealed record IrProgram(string Name, string? MainRoutine, IReadOnlyList<IrVariable> Variables, IReadOnlyList<IrRoutine> Routines);
+public sealed record IrTask(string Name, string? Type, IReadOnlyDictionary<string, string> Attributes, IReadOnlyList<string> Programs);
+public sealed record IrDiagnostic(string Severity, string Code, string Message, SrcRef? Src);
+
+public sealed record IrProject(
+    string IrVersion,
+    string SourceFamily,
+    string Controller,
+    string? ProcessorType,
+    string? SoftwareRevision,
+    IReadOnlyList<IrStructType> Types,
+    IReadOnlyList<IrVariable> Globals,
+    IReadOnlyList<IrAoi> Aois,
+    IReadOnlyList<IrProgram> Programs,
+    IReadOnlyList<IrTask> Tasks,
+    IReadOnlyList<IrDiagnostic> Diagnostics);
