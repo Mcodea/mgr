@@ -6,7 +6,7 @@ Modifications : création du squelette du dépôt, `PROMPT_MAITRE.md` v2.1, CLAU
 Tests exécutés : `python3 tools/check_repo.py` → voir journal dans le HANDOFF.
 Exigences avancées : EX-ARC-01 (squelette), EX-VAL-05 (seuils proposés, non approuvés).
 Blocages :
-- Dépôt GitHub `mgr` **non créé** : GH_TOKEN invalide dans l'environnement de l'agent.
+- Dépôt GitHub public `Mcodea/mgr` créé par l'utilisateur ; push J0 effectué depuis cette session.
 - .NET SDK absent : J1a non démarrable ici.
 - Control Expert / SDK Rockwell absents : J1b bloqué (D-03, D-06).
 Décisions (ADR) : aucune encore ; ADR-0001 (pile .NET) à écrire quand D-01…D-09 sont répondues.

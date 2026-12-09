@@ -58,7 +58,7 @@ L'agent travaille probablement dans un environnement qui **ne dispose pas** de W
 | D-06 | Disponibilité d'un poste Windows / CI Windows | Cœur Linux seulement ; adaptateurs Windows non exécutés |
 | D-07 | Seuils d'acceptation quantitatifs (section 20) | Proposition de l'agent, **non applicable avant approbation** |
 | D-08 | Autorisation de commit / push et dépôt cible | Commits locaux uniquement |
-| D-09 | Agents autorisés (Claude, ChatGPT/Codex, autres), noms exacts des modèles disponibles par palier, dépôt GitHub privé | Un seul agent, palier unique, pas de handoff |
+| D-09 | Agents autorisés (Claude, ChatGPT/Codex, autres), noms exacts des modèles disponibles par palier, dépôt GitHub (public : `Mcodea/mgr`) | Un seul agent, palier unique, pas de handoff |
 
 ## 3. Protocole de session
 
@@ -157,7 +157,7 @@ Si un seul agent est disponible, la relecture indépendante est reportée : la t
 
 ### Garde-fous
 
-- Le dépôt GitHub est **privé**. Il ne contient que des données fictives ou approuvées (R-04, R-13). La CI inclut une analyse de secrets.
+- Le dépôt GitHub `Mcodea/mgr` est **public** (décision de l'utilisateur). Tout ce qui y est poussé est donc lisible par tous : vigilance maximale, il ne contient que des données fictives ou approuvées (R-04, R-13). La CI inclut une analyse de secrets.
 - Aucun agent ne modifie `docs/SEUILS.md`, les critères d'acceptation ou le contrat d'équivalence figé sans approbation de l'utilisateur (R-03, R-10).
 - Les deux agents appliquent les mêmes règles ; en cas de contradiction entre un fichier d'amorçage et `PROMPT_MAITRE.md`, ce dernier prévaut.
 

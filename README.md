@@ -9,4 +9,4 @@ V1 : Allen-Bradley (Studio 5000 / RSLogix 5000) vers Schneider Modicon M580 (Con
 - Reprise de travail entre agents : `docs/HANDOFF.md`
 - Risques : `docs/RISQUES.md` — Seuils proposés (non approuvés) : `docs/SEUILS.md`
 
-Ce dépôt doit rester **privé** et ne contenir que des données fictives ou approuvées.
+Ce dépôt est **public** (décision de l'utilisateur, 2026-12-09) : il ne doit contenir que des données fictives ou publiques autorisées. Aucun programme industriel réel, secret ou trace confidentielle.
