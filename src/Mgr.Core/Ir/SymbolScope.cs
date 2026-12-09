@@ -23,10 +23,29 @@ public sealed class SymbolScope
     private readonly Dictionary<string, (string? Type, string? Dims)> _symbols = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, UdtInfo> _types = new(StringComparer.OrdinalIgnoreCase);
 
-    // Structure prédéfinie TIMER (documentation Rockwell de TON, Studio 5000 v37 : EN/TT/DN BOOL ; PRE/ACC DINT).
-    private static readonly Dictionary<string, string> TimerMembers = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>Structure prédéfinie connue. <paramref name="Complete"/> = la liste des membres est exhaustive ; sinon un membre absent reste « non analysé » et non « inconnu ».</summary>
+    private sealed record BuiltIn(Dictionary<string, string> Members, bool Complete);
+
+    // Sources : documentation Rockwell Studio 5000 v37/v38 (TON, CTU, RTOR/TONR). Complète = la page liste tous les membres.
+    private static readonly Dictionary<string, BuiltIn> BuiltIns = new Dictionary<string, BuiltIn>(StringComparer.OrdinalIgnoreCase)
     {
-        ["EN"] = "BOOL", ["TT"] = "BOOL", ["DN"] = "BOOL", ["PRE"] = "DINT", ["ACC"] = "DINT"
+        // TIMER : EN, TT, DN BOOL ; PRE, ACC DINT (page TON).
+        ["TIMER"] = new BuiltIn(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["EN"] = "BOOL", ["TT"] = "BOOL", ["DN"] = "BOOL", ["PRE"] = "DINT", ["ACC"] = "DINT"
+        }, true),
+        // COUNTER : membres relevés sur la page CTU seulement (CU, DN, OV, UN, PRE, ACC) ; CD (CTD) non relevé => incomplète.
+        ["COUNTER"] = new BuiltIn(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["CU"] = "BOOL", ["DN"] = "BOOL", ["OV"] = "BOOL", ["UN"] = "BOOL", ["PRE"] = "DINT", ["ACC"] = "DINT"
+        }, false),
+        // FBD_TIMER (TONR/RTOR en ST) : liste relevée sur les pages RTOR/TONR ; ACC est DINT sur RTOR mais BOOL sur TONR
+        // (incohérence de la documentation, DINT retenu) => incomplète.
+        ["FBD_TIMER"] = new BuiltIn(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["EnableIn"] = "BOOL", ["TimerEnable"] = "BOOL", ["PRE"] = "DINT", ["Reset"] = "BOOL",
+            ["EnableOut"] = "BOOL", ["ACC"] = "DINT", ["EN"] = "BOOL", ["TT"] = "BOOL", ["DN"] = "BOOL", ["Status"] = "DINT"
+        }, false)
     };
 
     private static readonly HashSet<string> IntegerTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -93,11 +112,11 @@ public sealed class SymbolScope
             if (m is null) return new TypeState(null, null, Resolution.UnknownMember);
             return new TypeState(m.DataType, NormalizeDims(m.Dimension), Resolution.Resolved);
         }
-        if (string.Equals(type, "TIMER", StringComparison.OrdinalIgnoreCase))
+        if (BuiltIns.TryGetValue(type, out BuiltIn? builtIn))
         {
-            return TimerMembers.TryGetValue(member, out string? mt)
-                ? new TypeState(mt, null, Resolution.Resolved)
-                : new TypeState(null, null, Resolution.UnknownMember);
+            if (builtIn.Members.TryGetValue(member, out string? mt))
+                return new TypeState(mt, null, Resolution.Resolved);
+            return new TypeState(null, null, builtIn.Complete ? Resolution.UnknownMember : Resolution.UnanalyzedType);
         }
         if (IntegerTypes.Contains(type) && member.Length > 0 && member.All(char.IsAsciiDigit))
             return new TypeState("BOOL", null, Resolution.Resolved); // accès à un bit

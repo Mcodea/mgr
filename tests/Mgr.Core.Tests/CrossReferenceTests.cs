@@ -151,6 +151,27 @@ public class CrossReferenceTests
     }
 
     [Fact]
+    public void Structure_counter_connue_et_membre_non_releve_reste_non_analyse()
+    {
+        CrossReferenceResult r = Xref(Tag("C", "COUNTER") + Tag("Out", "BOOL"), "Out := C.DN; Out := C.CD;");
+        SymbolAccess dn = r.Accesses.Single(a => a.Path == "C.DN");
+        Assert.Equal("BOOL", dn.DataType);
+        Assert.Equal(Resolution.Resolved, dn.Resolution);
+
+        // CD (CTD) n'a pas été relevé dans la documentation : non analysé, et surtout pas « inconnu ».
+        SymbolAccess cd = r.Accesses.Single(a => a.Path == "C.CD");
+        Assert.Equal(Resolution.UnanalyzedType, cd.Resolution);
+    }
+
+    [Fact]
+    public void Structure_fbd_timer_membres_documentes_pour_rtor_en_st()
+    {
+        CrossReferenceResult r = Xref(Tag("T", "FBD_TIMER"), "T.PRE := 500; T.TimerEnable := TRUE;");
+        Assert.Contains(r.Accesses, a => a.Path == "T.PRE" && a.Kind == AccessKind.Write && a.DataType == "DINT" && a.Resolution == Resolution.Resolved);
+        Assert.Contains(r.Accesses, a => a.Path == "T.TimerEnable" && a.Kind == AccessKind.Write && a.DataType == "BOOL" && a.Resolution == Resolution.Resolved);
+    }
+
+    [Fact]
     public void Noms_de_tags_insensibles_a_la_casse()
     {
         CrossReferenceResult r = Xref(Tag("StartCmd", "BOOL") + Tag("x", "BOOL"), "x := startcmd;");
