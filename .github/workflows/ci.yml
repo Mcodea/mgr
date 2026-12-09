@@ -1,0 +1,12 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  repo-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Contrôles de dépôt (fichiers requis, secrets, fichiers industriels)
+        run: python3 tools/check_repo.py
+  # À ajouter en J1a : build et tests .NET (ubuntu) ; job Windows pour les adaptateurs.

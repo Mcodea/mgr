@@ -1,0 +1,27 @@
+# Données industrielles réelles : ne jamais versionner
+*.ACD
+*.acd
+*.L5K
+*.l5k
+*.L5X
+*.XEF
+*.xef
+*.ZEF
+*.zef
+*.apx
+*.stu
+!corpus/synthetique/**
+# Secrets
+.env
+*.pem
+*.pfx
+*.key
+secrets*
+# Build
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+evidence/
+*.sqlite
