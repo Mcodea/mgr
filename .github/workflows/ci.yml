@@ -32,7 +32,7 @@ jobs:
         run: dotnet build tests/Mgr.Core.Tests/Mgr.Core.Tests.csproj -c Release 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
       - name: Tests
         run: dotnet test tests/Mgr.Core.Tests/Mgr.Core.Tests.csproj -c Release --no-build --logger "console;verbosity=normal" --logger "trx;LogFileName=results.trx" --results-directory TestResults 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
-      - name: Garde-fou - au moins 13 tests réellement exécutés
+      - name: Garde-fou - au moins 31 tests réellement exécutés
         run: |
           # bash tourne avec pipefail : un grep sans résultat ne doit pas faire échouer le script.
           count() { { grep -o "$1" "$2" || true; } | wc -l | tr -d ' '; }
@@ -45,7 +45,7 @@ jobs:
           fi
           echo "Tests exécutés : total=$total passés=$passed échoués=$failed (trx $trxstate)" | tee count.log
           echo "::warning title=Comptage des tests::total=$total passed=$passed failed=$failed trx=$trxstate"
-          if [ "$passed" -ge 13 ] && [ "$failed" -eq 0 ]; then
+          if [ "$passed" -ge 31 ] && [ "$failed" -eq 0 ]; then
             exit 0
           fi
           echo "::warning title=Fin du journal de tests::$(tail -n 12 test.log | tr '\n' '|')"
