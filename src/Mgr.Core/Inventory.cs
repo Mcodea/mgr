@@ -17,9 +17,20 @@ public sealed record RoutineInfo(
     IReadOnlyList<StLine>? StLines = null,
     IReadOnlyList<Rung>? Rungs = null);
 
-public sealed record ProgramInfo(string Name, int TagCount, IReadOnlyList<RoutineInfo> Routines);
+/// <summary>Un tag déclaré. <see cref="DataType"/> est null pour un alias (voir <see cref="AliasFor"/>). <see cref="Dimensions"/> : ex. « 10 » ou « 3 4 », null si non tableau.</summary>
+public sealed record TagInfo(string Name, string TagType, string? DataType, string? Dimensions, string? AliasFor);
 
-public sealed record AoiInfo(string Name, IReadOnlyList<RoutineInfo> Routines);
+public sealed record UdtMember(string Name, string DataType, string? Dimension, bool Hidden);
+
+public sealed record UdtInfo(string Name, IReadOnlyList<UdtMember> Members);
+
+public sealed record AoiParameter(string Name, string? DataType, string? Usage);
+
+public sealed record ProgramInfo(string Name, int TagCount, IReadOnlyList<RoutineInfo> Routines,
+    IReadOnlyList<TagInfo>? Tags = null);
+
+public sealed record AoiInfo(string Name, IReadOnlyList<RoutineInfo> Routines,
+    IReadOnlyList<AoiParameter>? Parameters = null, IReadOnlyList<TagInfo>? LocalTags = null);
 
 public sealed record TaskInfo(string Name, string Type, string? Priority, IReadOnlyList<string> ScheduledPrograms);
 
@@ -40,6 +51,8 @@ public sealed record Inventory(
     int ControllerTagCount,
     int ModuleCount,
     IReadOnlyList<string> UnknownElements,
-    IReadOnlyList<string> SafetyObjects);
+    IReadOnlyList<string> SafetyObjects,
+    IReadOnlyList<UdtInfo>? UserTypes = null,
+    IReadOnlyList<TagInfo>? ControllerTags = null);
 
 public sealed record ImportResult(string Sha256, long SizeBytes, Inventory Inventory);

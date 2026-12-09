@@ -59,11 +59,26 @@ public static class L5xImporter
         var dataTypes = ctrl.Element("DataTypes")?.Elements("DataType")
             .Select(d => Attr(d, "Name") ?? "?").ToList() ?? new List<string>();
 
+        var userTypes = ctrl.Element("DataTypes")?.Elements("DataType")
+            .Select(d => new UdtInfo(
+                Attr(d, "Name") ?? "?",
+                d.Element("Members")?.Elements("Member")
+                    .Select(m => new UdtMember(
+                        Attr(m, "Name") ?? "?",
+                        Attr(m, "DataType") ?? "UNKNOWN",
+                        Attr(m, "Dimension"),
+                        string.Equals(Attr(m, "Hidden"), "true", StringComparison.OrdinalIgnoreCase)))
+                    .ToList() ?? new List<UdtMember>()))
+            .ToList() ?? new List<UdtInfo>();
+
         var aois = new List<AoiInfo>();
         foreach (XElement a in ctrl.Element("AddOnInstructionDefinitions")?.Elements("AddOnInstructionDefinition") ?? Enumerable.Empty<XElement>())
         {
             string name = Attr(a, "Name") ?? "?";
-            aois.Add(new AoiInfo(name, Routines(a, name, unknown)));
+            var parameters = a.Element("Parameters")?.Elements("Parameter")
+                .Select(x => new AoiParameter(Attr(x, "Name") ?? "?", Attr(x, "DataType"), Attr(x, "Usage")))
+                .ToList() ?? new List<AoiParameter>();
+            aois.Add(new AoiInfo(name, Routines(a, name, unknown), parameters, ReadTags(a.Element("LocalTags"), "LocalTag")));
         }
 
         var programs = new List<ProgramInfo>();
@@ -71,7 +86,7 @@ public static class L5xImporter
         {
             string name = Attr(p, "Name") ?? "?";
             int tags = p.Element("Tags")?.Elements("Tag").Count() ?? 0;
-            programs.Add(new ProgramInfo(name, tags, Routines(p, name, unknown)));
+            programs.Add(new ProgramInfo(name, tags, Routines(p, name, unknown), ReadTags(p.Element("Tags"), "Tag")));
         }
 
         var tasks = new List<TaskInfo>();
@@ -99,7 +114,8 @@ public static class L5xImporter
         var inventory = new Inventory(
             Attr(ctrl, "Name"), Attr(ctrl, "ProcessorType"),
             Attr(root, "SoftwareRevision"), Attr(root, "SchemaRevision"),
-            dataTypes, aois, programs, tasks, controllerTags, modules, unknown, safety);
+            dataTypes, aois, programs, tasks, controllerTags, modules, unknown, safety,
+            userTypes, ReadTags(ctrl.Element("Tags"), "Tag"));
 
         return new ImportResult(sha, bytes.LongLength, inventory);
     }
@@ -168,6 +184,16 @@ public static class L5xImporter
         }
         return rungs;
     }
+
+    private static List<TagInfo> ReadTags(XElement? container, string elementName) =>
+        container?.Elements(elementName)
+            .Select(t => new TagInfo(
+                Attr(t, "Name") ?? "?",
+                Attr(t, "TagType") ?? "Base",
+                Attr(t, "DataType"),
+                Attr(t, "Dimensions"),
+                Attr(t, "AliasFor")))
+            .ToList() ?? new List<TagInfo>();
 
     private static int LineOf(XElement e)
     {

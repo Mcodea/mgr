@@ -3,7 +3,7 @@ namespace Mgr.Core.St;
 /// <summary>
 /// Analyseur syntaxique du sous-ensemble ST (J3) : affectations, appels, IF/ELSIF/ELSE, CASE, FOR, WHILE, REPEAT, EXIT, RETURN.
 /// Précédence des opérateurs : IEC 61131-3 (** > unaire/NOT > * / MOD > + - > comparaisons > = &lt;&gt; > AND/&amp; > XOR > OR).
-/// ATTENTION : la précédence propre à Logix 5000 n'a pas encore été confrontée à la documentation Rockwell (à vérifier).
+/// Vérifiée contre la documentation Rockwell « Determine the order of execution » (voir docs/formats/ST.md).
 /// En cas d'erreur, l'instruction fautive devient un <see cref="UnparsedStmt"/> et l'analyse reprend à l'instruction suivante.
 /// </summary>
 public static class StParser

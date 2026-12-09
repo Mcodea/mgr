@@ -166,6 +166,18 @@ public class StParserTests
     }
 
     [Fact]
+    public void Operateurs_de_meme_rang_evalues_de_gauche_a_droite()
+    {
+        // Documentation Rockwell : « Operations of equal order perform from left to right ».
+        StParseResult res = P("x := a - b - c;");
+        Assert.Empty(res.Diagnostics);
+        var top = Assert.IsType<BinaryExpr>(Assert.IsType<AssignStmt>(Assert.Single(res.Statements)).Value);
+        Assert.Equal("-", top.Op);
+        Assert.IsType<BinaryExpr>(top.Left); // (a - b) - c
+        Assert.IsType<NameExpr>(top.Right);
+    }
+
+    [Fact]
     public void Caractere_inconnu_dans_une_instruction_reste_visible()
     {
         StParseResult res = P("a := 1 @ 2; b := 3;");
