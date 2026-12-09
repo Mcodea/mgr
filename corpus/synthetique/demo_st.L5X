@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- FICHIER SYNTHÉTIQUE écrit à la main pour les tests. Ce n'est PAS un export réel de Studio 5000.
+     La structure doit être validée contre de vrais exports fictifs (voir docs/formats/L5X.md). -->
+<RSLogixProject SchemaRevision="1.0" SoftwareRevision="33.00" TargetName="DemoST" TargetType="Controller" ContainsContext="false">
+  <Controller Name="DemoST" ProcessorType="1756-L83E" MajorRev="33" MinorRev="11">
+    <DataTypes>
+      <DataType Name="MotorData" Family="NoFamily" Class="User">
+        <Members>
+          <Member Name="Speed" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write"/>
+          <Member Name="Running" DataType="BOOL" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write"/>
+        </Members>
+      </DataType>
+    </DataTypes>
+    <Modules/>
+    <AddOnInstructionDefinitions>
+      <AddOnInstructionDefinition Name="ScaleValue" Class="Standard" Revision="1.0">
+        <Parameters>
+          <Parameter Name="InValue" TagType="Base" DataType="REAL" Usage="Input" Radix="Float" Required="true" Visible="true"/>
+          <Parameter Name="OutValue" TagType="Base" DataType="REAL" Usage="Output" Radix="Float" Required="false" Visible="true"/>
+        </Parameters>
+        <Routines>
+          <Routine Name="Logic" Type="ST">
+            <STContent>
+              <Line Number="0"><![CDATA[OutValue := InValue * 2.0;]]></Line>
+            </STContent>
+          </Routine>
+        </Routines>
+      </AddOnInstructionDefinition>
+    </AddOnInstructionDefinitions>
+    <Tags>
+      <Tag Name="StartCmd" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+      <Tag Name="Motor1" TagType="Base" DataType="MotorData" Constant="false" ExternalAccess="Read/Write"/>
+    </Tags>
+    <Programs>
+      <Program Name="MainProgram" MainRoutineName="MainRoutine" TestEdits="false" Disabled="false">
+        <Tags>
+          <Tag Name="Counter" TagType="Base" DataType="DINT" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+        </Tags>
+        <Routines>
+          <Routine Name="MainRoutine" Type="ST">
+            <STContent>
+              <Line Number="0"><![CDATA[IF StartCmd THEN]]></Line>
+              <Line Number="1"><![CDATA[    Counter := Counter + 1;]]></Line>
+              <Line Number="2"><![CDATA[    Motor1.Running := TRUE;]]></Line>
+              <Line Number="3"><![CDATA[END_IF;]]></Line>
+            </STContent>
+          </Routine>
+          <Routine Name="LadderRoutine" Type="RLL">
+            <RLLContent>
+              <Rung Number="0" Type="N">
+                <Text><![CDATA[XIC(StartCmd)OTE(Motor1.Running);]]></Text>
+              </Rung>
+            </RLLContent>
+          </Routine>
+        </Routines>
+      </Program>
+    </Programs>
+    <Tasks>
+      <Task Name="MainTask" Type="CONTINUOUS" Priority="10" Watchdog="500" DisableUpdateOutputs="false" InhibitTask="false">
+        <ScheduledPrograms>
+          <ScheduledProgram Name="MainProgram"/>
+        </ScheduledPrograms>
+      </Task>
+    </Tasks>
+    <Trends/>
+  </Controller>
+</RSLogixProject>
