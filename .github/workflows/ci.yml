@@ -32,6 +32,12 @@ jobs:
         run: dotnet build tests/Mgr.Core.Tests/Mgr.Core.Tests.csproj -c Release 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
       - name: Tests
         run: dotnet test tests/Mgr.Core.Tests/Mgr.Core.Tests.csproj -c Release --no-build --logger "console;verbosity=normal" 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
+      - name: Garde-fou - au moins 9 tests réellement exécutés
+        run: |
+          total=$(grep -Eo 'Total: *[0-9]+' test.log | grep -Eo '[0-9]+' | tail -1)
+          echo "Tests exécutés : ${total:-aucun}"
+          echo "Tests exécutés : ${total:-aucun}" > count.log
+          test "${total:-0}" -ge 9
       - name: CLI sur l'échantillon synthétique
         run: dotnet run --project src/Mgr.Cli -c Release -- import corpus/synthetique/demo_st.L5X 2>&1 | tee cli.log; exit ${PIPESTATUS[0]}
       - name: Résumé lisible sur téléphone
@@ -41,6 +47,7 @@ jobs:
             echo "## dotnet (${{ matrix.os }})"
             echo '### Build (fin du journal)'
             echo '```'; tail -n 25 build.log 2>/dev/null || echo "pas de journal"; echo '```'
+            cat count.log 2>/dev/null || true
             echo '### Tests (fin du journal)'
             echo '```'; tail -n 40 test.log 2>/dev/null || echo "pas de journal"; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
