@@ -62,4 +62,18 @@ public sealed class CliTests : IDisposable
         Assert.Equal(Program.ExitImportError, Run("import", Path.Combine(_dir, "absent.L5X")).Code);
         Assert.Equal(Program.ExitOk, Run("--version").Code);
     }
+
+    [Fact]
+    public void Commande_contract_ecrit_un_brouillon_hache_non_approuve()
+    {
+        var (code, stdout, _) = Run("contract", TestData.CorpusSt, "--sortie", _dir);
+        Assert.Equal(Program.ExitOk, code);
+        Assert.Contains("BROUILLON_NON_APPROUVE", stdout);
+        Assert.Contains("verdict inconditionnel autorisé : NON", stdout);
+        var c = System.Text.Json.JsonSerializer.Deserialize<Mgr.Core.Equivalence.EquivalenceContract>(
+            File.ReadAllText(Path.Combine(_dir, "contrat-equivalence.json")), new System.Text.Json.JsonSerializerOptions(Mgr.Core.Import.ImportWriter.Json))!;
+        Assert.True(Mgr.Core.Equivalence.EquivalenceContractBuilder.VerifyHash(c));
+        Assert.Equal(Mgr.Core.Hashing.Sha256File.Of(TestData.CorpusSt), c.Identity.SourceSha256);
+        Assert.Equal(Program.ExitImportError, Run("contract", Path.Combine(_dir, "absent.L5X")).Code);
+    }
 }

@@ -11,7 +11,7 @@ public sealed record AdapterCapabilities(
     IReadOnlyList<string> OpaqueLanguages,
     string QualificationLevel);
 
-public sealed record AdapterImportResult(IrProject Ir, Inventory.Inventory Inventory);
+public sealed record AdapterImportResult(IrProject Ir, Inventory.Inventory Inventory, Equivalence.AccessAnalysis? Accesses = null);
 
 public interface ISourceAdapter
 {

@@ -1,5 +1,14 @@
 # État du développement
 
+## Session 2026-12-10 (6) — Claude (Sonnet 5.5, palier P2) — contrat d'équivalence (brouillon)
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
+Modifications : analyse d'accès certains (ST/RLL/FBD ; tout le reste compté « usage non spécifié »), `EquivalenceContractBuilder` (brouillon haché, indépendant de la cible, 13 éléments A_DECIDER/NON_DETERMINE sur le corpus ST, aucune valeur inventée), commande `migrate contract`.
+Tests exécutés : `dotnet test` → 140 réussis / 0 échoué / 0 non exécuté (journal : `docs/journaux/2026-12-10-CONTRAT-dotnet-test.log`) ; `migrate contract` (journal : `docs/journaux/2026-12-10-CONTRAT-migrate-contract.log`).
+Mutations manuelles : 2 détectées (verdict inconditionnel toujours autorisé ; OTU classé en lecture).
+Statut : BROUILLON NON APPROUVÉ, EN ATTENTE DE RELECTURE INDEPENDANTE ; le figeage exige l'approbation de l'utilisateur (horizon, tolérances, entrées, état initial = A_DECIDER).
+Limites : alias non rattachés à leur cible (déclaré EQV-ALI-01) ; instructions/AOI/blocs : accès non spécifiés ; noyau d'exécution et exécution différentielle absents.
+Prochaine tâche concrète : réponses D-01…D-09 ; relecture indépendante ; modèle d'ordonnancement (couche c).
+
 ## Session 2026-12-10 (5) — Claude (Sonnet 5.5, palier P1) — tâches + questions utilisateur
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
 Modifications : validation des paramètres de tâches (`IrTask` : RateMs, Priority, WatchdogMs, Inhibited ; IR-TSK-01…08), `docs/QUESTIONS_UTILISATEUR.md` (lot D-01…D-09 avec valeurs par défaut et décisions en attente).

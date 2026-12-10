@@ -29,7 +29,7 @@ public sealed class LogixL5xAdapter : ISourceAdapter
     {
         var source = L5xImporter.Load(content, displayPath);
         var ir = IrBuilder.Build(source);
-        return new AdapterImportResult(ir, BuildInventory(source, ir));
+        return new AdapterImportResult(ir, BuildInventory(source, ir), LogixAccessAnalyzer.Analyze(ir));
     }
 
     internal static Inv BuildInventory(SourceProject src, IrProject ir)

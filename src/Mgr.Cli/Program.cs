@@ -21,6 +21,7 @@ public static class Program
         if (args.Length == 1 && args[0] is "--version" or "-v") { stdout.WriteLine($"migrate {ToolVersion}"); return ExitOk; }
         if (args.Length == 0 || args[0] is "help" or "--help" or "-h") { Usage(stdout); return args.Length == 0 ? ExitUsage : ExitOk; }
         if (args[0] == "import") return Import(args[1..], stdout, stderr);
+        if (args[0] == "contract") return Contract(args[1..], stdout, stderr);
         stderr.WriteLine($"commande inconnue : {args[0]}");
         Usage(stderr);
         return ExitUsage;
@@ -29,8 +30,40 @@ public static class Program
     private static void Usage(TextWriter w)
     {
         w.WriteLine("Usage : migrate import <fichier source> [--sortie <dossier>]");
+        w.WriteLine("        migrate contract <fichier source> [--sortie <dossier>]   (contrat d'équivalence : BROUILLON, non approuvé)");
         w.WriteLine("        migrate --version");
         w.WriteLine("Produit inventaire.json, ir.json et manifeste.json (SHA-256). Aucune migration n'est qualifiée par cette commande.");
+    }
+
+    private static int Contract(string[] args, TextWriter stdout, TextWriter stderr)
+    {
+        string? file = null, outDir = null;
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] is "--sortie" or "-o")
+            {
+                if (i + 1 >= args.Length) { stderr.WriteLine("--sortie attend un dossier"); return ExitUsage; }
+                outDir = args[++i];
+            }
+            else if (file is null && !args[i].StartsWith('-')) file = args[i];
+            else { stderr.WriteLine($"argument inattendu : {args[i]}"); return ExitUsage; }
+        }
+        if (file is null) { Usage(stderr); return ExitUsage; }
+        outDir ??= Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, Path.GetFileNameWithoutExtension(file) + ".migrate");
+
+        Mgr.Core.Equivalence.EquivalenceContract contract;
+        try { contract = Mgr.Core.Equivalence.EquivalenceContractBuilder.Build(new ImportService(Adapters()).ImportFile(file)); }
+        catch (ImportException ex) { stderr.WriteLine($"ÉCHEC : {ex.Message}"); return ExitImportError; }
+
+        Directory.CreateDirectory(outDir);
+        var path = Path.Combine(outDir, "contrat-equivalence.json");
+        File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(contract, ImportWriter.Json) + "\n");
+        var open = contract.Items.Count(i => i.Status != Mgr.Core.Equivalence.ItemStatus.Derived);
+        stdout.WriteLine($"Contrat     : {path}");
+        stdout.WriteLine($"Empreinte   : {contract.Hash}");
+        stdout.WriteLine($"Statut      : {contract.Status} — {contract.ReviewStatus}");
+        stdout.WriteLine($"Éléments    : {contract.Items.Count} dont {open} A_DECIDER ou NON_DETERMINE ; verdict inconditionnel autorisé : {(contract.UnconditionalVerdictAllowed ? "oui" : "NON")}");
+        return ExitOk;
     }
 
     private static int Import(string[] args, TextWriter stdout, TextWriter stderr)

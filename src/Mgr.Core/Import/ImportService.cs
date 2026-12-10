@@ -9,7 +9,8 @@ public sealed record ImportOutcome(
     SourceFingerprint Source,
     AdapterCapabilities Adapter,
     Ir.IrProject Ir,
-    Inventory.Inventory Inventory);
+    Inventory.Inventory Inventory,
+    Equivalence.AccessAnalysis? Accesses = null);
 
 /// <summary>Orchestration de l'import : empreinte de l'original, sélection de l'adaptateur par capacités, import.</summary>
 public sealed class ImportService(IEnumerable<ISourceAdapter> adapters)
@@ -38,6 +39,6 @@ public sealed class ImportService(IEnumerable<ISourceAdapter> adapters)
             throw new ImportException("plusieurs adaptateurs reconnaissent ce fichier : " + string.Join(", ", candidates.Select(c => c.Capabilities.Family)));
         var adapter = candidates[0];
         var result = adapter.Import(content, fileName);
-        return new ImportOutcome(fingerprint, adapter.Capabilities, result.Ir, result.Inventory);
+        return new ImportOutcome(fingerprint, adapter.Capabilities, result.Ir, result.Inventory, result.Accesses);
     }
 }
