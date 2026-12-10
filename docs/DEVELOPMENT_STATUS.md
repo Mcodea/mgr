@@ -7,6 +7,7 @@ Réalisé : `tools/extrait_semantique_rm.py` (tables d'opérandes/membres/exécu
 Constats : RM018B/RM003Z confirment 15 des 16 renommages v36 ; pour LE les deux manuels disent « LES to LE » (contradiction avec LEQ, non résolue) ; les manuels utilisent les nouveaux noms.
 Tests : 222 réussis ; valeurs attendues relues à la main dans les manuels (TON, OTE, ADD, COS, MOVE) ; mutations détectées (JSON, résolution des renommages).
 Non établi (déclaré) : rôles lecture/écriture ladder (non déduits), limites, mouvement/E-S, disponibilité par CPU/firmware, relecture de l'extraction. Décision D-11 (extraits de manuels dans le dépôt public) posée, défaut : conservés.
+Autres livrables de la session : `docs/RECONCILIATION_BRANCHES.md` (autre branche = interpréteur ST + émetteur ST à porter sur l'IR ; rien fusionné), `docs/ETAT_J2_PARALLELES.md` (IR, IEC, source maps, contrat, faisabilité Control Expert ; D-12 licence IEC 61131-10), fiches `docs/semantique/*` reprises.
 Prochaine tâche concrète : relire l'extraction (second agent, R-12) ; tables RM006Q (paramètres) ; réconciliation des branches Git ; IR/source maps/contrat d'équivalence selon le prompt maître.
 
 ## Session 2026-12-10 (20) — Claude (Sonnet 5.5, palier P1) — confrontation à deux exports SFC/FBD publics (L5Sharp, MIT)

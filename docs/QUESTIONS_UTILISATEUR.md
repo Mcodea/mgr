@@ -28,3 +28,6 @@ La documentation Rockwell « About outlining in Structured Text routines » (Stu
 
 ## D-11 — Redistribution d'extraits de manuels dans le dépôt public (décision de licence)
 `logix-semantique.json` contient de courts extraits factuels de manuels Rockwell (descriptions d'opérandes, conditions/actions d'exécution), sans les PDF. Le dépôt est public. **Valeur par défaut retenue** : conservés (usage de recherche et d'interopérabilité, extraits courts, provenance et pages citées). **Question** : confirmez-vous, ou faut-il réduire le fichier aux seuls faits structurés (noms, types, effets codés, pages) et retirer les phrases du manuel ? La réduction est un simple paramètre de `tools/construit_referentiel_semantique.py`.
+
+## D-12 — Composants de code IEC 61131-10 (XSD PLCopen)
+Publiés par PLCopen avec une licence rattachée à l'achat de la norme. Non téléchargés par défaut. Voir `docs/ETAT_J2_PARALLELES.md`. Réponse attendue : achat/licence confirmés (oui/non).
