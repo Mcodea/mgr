@@ -100,8 +100,15 @@ public sealed record IrFbdWire(SrcRef Src, string FromId, string? FromParam, str
 public sealed record IrFbdSheet(SrcRef Src, int Number, IReadOnlyList<IrFbdNode> Nodes, IReadOnlyList<IrFbdWire> Wires);
 
 /// <summary>Élément SFC. <c>Kind</c> ∈ ETAPE, TRANSITION, BRANCHE, JAMBE, ARRET. Actions, qualificatifs et conditions de transition ne sont PAS modélisés.</summary>
-public sealed record IrSfcElement(SrcRef Src, string Id, string Kind, string? Name, bool? Initial, string? BranchType, string? BranchFlow, string? ParentId, IrExpr? Operand);
-public sealed record IrSfcLink(SrcRef Src, string FromId, string ToId);
+public sealed record IrSfcElement(SrcRef Src, string Id, string Kind, string? Name, bool? Initial, string? BranchType, string? BranchFlow, string? ParentId, IrExpr? Operand,
+    IReadOnlyDictionary<string, string>? Attributes = null, IReadOnlyList<IrSfcPart>? Parts = null);
+/// <summary>Lien dirigé (<c>Kind</c> = "LIEN") ou rattachement d'une zone de texte (<c>Kind</c> = "ATTACHEMENT").</summary>
+public sealed record IrSfcLink(SrcRef Src, string FromId, string ToId, string Kind = "LIEN");
+/// <summary>
+/// Partie d'un élément SFC : <c>Role</c> = PRESET, LIMITE_HAUTE, LIMITE_BASSE, ACTION, CORPS, CONDITION ou TEXTE. <c>Expr</c> : expression ST lue (condition, préréglage
+/// déclaré expression) ; <c>Body</c> : instructions ST du corps ; <c>Text</c> : texte brut ; <c>Qualifier</c> : code normalisé d'un qualifiant d'action seulement s'il est documenté.
+/// </summary>
+public sealed record IrSfcPart(string Role, SrcRef Src, IReadOnlyDictionary<string, string> Attributes, IrExpr? Operand, IrExpr? Expr, IReadOnlyList<IrStmt>? Body, string? Text, string? Qualifier, IReadOnlyList<IrSfcPart>? Children);
 public sealed record IrSfc(IReadOnlyList<IrSfcElement> Elements, IReadOnlyList<IrSfcLink> Links);
 
 /// <summary>Rung RLL. Si le texte n'a pas pu être analysé, <c>Elements</c> est null et <c>RawText</c> + <c>UnknownReason</c> le conservent (R-08).</summary>

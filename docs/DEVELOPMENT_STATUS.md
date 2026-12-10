@@ -1,5 +1,14 @@
 # État du développement
 
+## Session 2026-12-10 (17) — Claude (Sonnet 5.5, palier P1) — SFC d'après la documentation Rockwell 1756-RM014 (chap. 11)
+Jalon courant : J1a (inchangé) ; travail préparatoire J6. EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié sur Studio 5000.
+Source : manuel 1756-RM014 fourni par l'utilisateur (non copié dans le dépôt) ; références et pages dans `docs/REFERENCES_RM014.md`.
+Défaut corrigé : `<Transition>` (documenté) n'était pas lu — le parseur attendait `<Tran>` reconstitué de mémoire. Corpus synthétique SFC corrigé (balise seulement).
+Ajouts : préréglages/limites, actions (qualifiant normalisé seulement si documenté, corps ST en IR), conditions de transition (expression ST), SbrRet, TextBox/Attachment, ordre des blocs (IR-SFC-09), booléens true/false/Yes/No (IR-SFC-06), accès lus dans conditions et corps.
+Tests : 188 réussis / 0 échoué (journal : `docs/journaux/2026-12-10-RM014-1-dotnet-test.log`) ; 3 mutations (balise Transition, lecture des conditions, mappage NonStored) détectées, dont une après renforcement du test.
+Tests précédents remplacés par décision documentée : l'ancien test « corps d'action/condition inventoriés INCONNU » encodait une limite, pas un oracle ; la lecture de ces éléments est désormais l'exigence.
+Prochaine tâche concrète : exploiter la table « Neutral Text Format » des instructions ST (p. 291 s.) et les chapitres RLL/FBD pour un catalogue d'instructions sourcé.
+
 ## Session 2026-12-10 (16) — Claude (Sonnet 5.5, palier P1) — `#region` / `#endregion` (D-10) sur source documentaire
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi. EN ATTENTE DE RELECTURE INDÉPENDANTE.
 Recherche web (demandée par l'utilisateur) : la doc Rockwell « About outlining in Structured Text routines » (37.00) confirme que `#region`/`#endregion` sont des marqueurs de repli de l'éditeur → reconnus comme commentaires en début de ligne uniquement (D-10 mis à jour).

@@ -366,21 +366,54 @@ public sealed class L5xImporter
 
     private static readonly HashSet<string> FbdElements = new(StringComparer.Ordinal) { "IRef", "ORef", "Block", "Function", "Wire", "ICon", "OCon" };
 
-    private static readonly HashSet<string> SfcElements = new(StringComparer.Ordinal) { "Step", "Tran", "Branch", "DirectedLink", "Stop" };
+    private static readonly HashSet<string> SfcElements = new(StringComparer.Ordinal) { "Step", "Transition", "Branch", "DirectedLink", "Stop", "SbrRet", "TextBox", "Attachment" };
 
     /// <summary>
-    /// Seuls les éléments de graphe sont lus. Leurs sous-éléments (corps d'actions, conditions de transition…) et tout
-    /// autre élément ne sont PAS traités : le filet final les inventorie INCONNU avec leur contenu brut.
+    /// Éléments et sous-éléments DOCUMENTÉS par 1756-RM014 chap. 11 (p. 256-276) : Step{Preset, LimitHigh, LimitLow, Action{Preset, Body}},
+    /// Transition{Condition}, Branch{Leg}, SbrRet, Stop, DirectedLink, TextBox{Text}, Attachment. Tout autre élément n'est PAS traité :
+    /// le filet final l'inventorie INCONNU avec son contenu brut.
     /// </summary>
     private List<SfcElementDef> ReadSfc(XElement content)
     {
         var list = new List<SfcElementDef>();
         foreach (var c in content.Elements())
         {
-            if (!SfcElements.Contains(c.Name.LocalName)) continue;
+            var kind = c.Name.LocalName;
+            if (!SfcElements.Contains(kind)) continue;
             Mark(c);
-            list.Add(new SfcElementDef(c.Name.LocalName, null, Attrs(c), Origin(c)));
-            if (c.Name.LocalName == "Branch")
+            List<SfcPartDef>? parts = null;
+            if (kind == "Step")
+            {
+                parts = [];
+                foreach (var p in c.Elements())
+                    switch (p.Name.LocalName)
+                    {
+                        case "Preset" or "LimitHigh" or "LimitLow": parts.Add(SfcStPart(p.Name.LocalName, p)); break;
+                        case "Action":
+                            Mark(p);
+                            var kids = new List<SfcPartDef>();
+                            foreach (var k in p.Elements())
+                                if (k.Name.LocalName is "Preset" or "Body") kids.Add(SfcStPart(k.Name.LocalName, k));
+                            parts.Add(new SfcPartDef("Action", Attrs(p), null, null, Origin(p), kids));
+                            break;
+                    }
+            }
+            else if (kind == "Transition")
+            {
+                parts = [];
+                foreach (var p in c.Elements("Condition")) parts.Add(SfcStPart("Condition", p));
+            }
+            else if (kind == "TextBox")
+            {
+                // Deux formes documentées : texte direct (tableau p. 274) ou enfant <Text> (exemple officiel p. 276).
+                parts = [];
+                var t = c.Element("Text");
+                if (t is not null) { Mark(t); parts.Add(new SfcPartDef("Text", Attrs(t), null, string.Concat(t.Nodes().OfType<XText>().Select(x => x.Value)), Origin(t))); }
+                var direct = string.Concat(c.Nodes().OfType<XText>().Select(x => x.Value));
+                if (direct.Trim().Length > 0) parts.Add(new SfcPartDef("Text", new Dictionary<string, string>(), null, direct, Origin(c)));
+            }
+            list.Add(new SfcElementDef(kind, null, Attrs(c), Origin(c), parts));
+            if (kind == "Branch")
                 foreach (var leg in c.Elements("Leg"))
                 {
                     Mark(leg);
@@ -388,6 +421,24 @@ public sealed class L5xImporter
                 }
         }
         return list;
+    }
+
+    private SfcPartDef SfcStPart(string role, XElement holder)
+    {
+        Mark(holder);
+        var lines = new List<StLine>();
+        foreach (var st in holder.Elements("STContent"))
+        {
+            Mark(st);
+            foreach (var l in st.Elements("Line"))
+            {
+                Mark(l);
+                lines.Add(new StLine(int.TryParse(Attr(l, "Number"), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : -1,
+                    string.Concat(l.Nodes().OfType<XText>().Select(x => x.Value))));
+            }
+        }
+        return new SfcPartDef(role, Attrs(holder), lines, null, Origin(holder));
     }
 
     private FbdSheetDef ReadSheet(XElement sheet)

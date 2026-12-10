@@ -184,6 +184,13 @@ public sealed class IrBuilder
     }
 
     // ---------- SFC ----------
+    // Structure lue d'après Rockwell 1756-RM014 (« Logix 5000 Controllers Import/Export »), chap. 11, p. 256-276 (voir docs/REFERENCES_RM014.md).
+
+    /// <summary>Qualifiants d'action documentés (RM014 p. 267) ; l'exemple officiel p. 276 utilise aussi « NonStored » (N) et « Pulse » (P). Rien d'autre n'est supposé.</summary>
+    private static readonly HashSet<string> SfcQualifiers = new(StringComparer.Ordinal) { "N", "R", "S", "L", "D", "P", "P1", "P0", "SL", "SD", "DS" };
+    private static readonly Dictionary<string, string> SfcQualifierWords = new(StringComparer.Ordinal) { ["NonStored"] = "N", ["Pulse"] = "P" };
+
+    private static int SfcRank(string kind) => kind switch { "DirectedLink" => 1, "TextBox" => 2, "Attachment" => 3, _ => 0 };
 
     private IrRoutine BuildSfc(RoutineDef r, Scope scope)
     {
@@ -196,47 +203,148 @@ public sealed class IrBuilder
         string? Get(SfcElementDef e, string k) => e.Attributes.TryGetValue(k, out var v) ? v : null;
         int initial = 0;
 
-        foreach (var e in r.SfcElements!.Where(e => e.Kind != "DirectedLink"))
+        // Booléen d'attribut : « true/false » (exemple officiel p. 276) ou « Yes/No » (tableaux p. 263-267), insensible à la casse ; autre valeur = erreur.
+        bool? Bool(IReadOnlyDictionary<string, string> attrs, string name, SrcRef src)
+        {
+            if (!attrs.TryGetValue(name, out var v)) return null;
+            if (v.Equals("true", StringComparison.OrdinalIgnoreCase) || v.Equals("yes", StringComparison.OrdinalIgnoreCase)) return true;
+            if (v.Equals("false", StringComparison.OrdinalIgnoreCase) || v.Equals("no", StringComparison.OrdinalIgnoreCase)) return false;
+            Diag("ERREUR", "IR-SFC-06", $"attribut {name} = « {v} » : booléen attendu (true/false ou Yes/No)", src);
+            return null;
+        }
+
+        IrExpr? OperandOf(string? text, string what, SrcRef src)
+        {
+            if (text is null) { Diag("ERREUR", "IR-SFC-04", $"{what} sans opérande", src); return null; }
+            try { return Expr(StParser.ParseExpression(text), scope); }
+            catch (StSyntaxException ex)
+            {
+                var reason = $"opérande « {text} » illisible : {ex.Message}";
+                Diag("ERREUR", "IR-SFC-04", reason, src);
+                return new IrLiteral(IrType.Unknown(reason), src, text);
+            }
+        }
+
+        // Expression ST isolée (condition, préréglage déclaré expression) : un « ; » final est toléré (RM014 p. 264-269 le montre dans la forme L5X).
+        IrExpr? ExprOf(IReadOnlyList<StLine> lines, string what, SrcRef src)
+        {
+            var text = string.Join("\n", lines.Select(l => l.Text)).Trim().TrimEnd(';').Trim();
+            if (text.Length == 0) { Diag("ERREUR", "IR-SFC-08", $"{what} vide", src); return null; }
+            try { return Expr(StParser.ParseExpression(text), scope); }
+            catch (StSyntaxException ex)
+            {
+                var reason = $"{what} illisible : {ex.Message}";
+                Diag("ERREUR", "IR-SFC-08", reason, src);
+                return new IrLiteral(IrType.Unknown(reason), src, text);
+            }
+        }
+
+        IrSfcPart Part(SfcPartDef p, SrcRef src, bool usesExprForPreset)
+        {
+            int line = p.Lines is { Count: > 0 } ? p.Lines[0].Number : 0;
+            var psrc = src with { Line = Math.Max(line, 0) };
+            switch (p.Role)
+            {
+                case "Condition":
+                {
+                    var e = ExprOf(p.Lines ?? [], "condition de transition", psrc);
+                    if (e is not null && !e.Type.IsUnknown && e.Type.Name != "BOOL")
+                        Diag("AVERTISSEMENT", "IR-SFC-08", $"condition de type {e.Type.Name} et non BOOL : règle de typage des conditions non vérifiée", psrc);
+                    return new IrSfcPart("CONDITION", psrc, p.Attributes, null, e, null, null, null, null);
+                }
+                case "Preset" or "LimitHigh" or "LimitLow":
+                {
+                    var role = p.Role switch { "Preset" => "PRESET", "LimitHigh" => "LIMITE_HAUTE", _ => "LIMITE_BASSE" };
+                    // Le manuel ne dit pas comment lire le contenu quand l'attribut …UsesExpr est faux : texte conservé tel quel, sans interprétation.
+                    if (usesExprForPreset) return new IrSfcPart(role, psrc, p.Attributes, null, ExprOf(p.Lines ?? [], $"{p.Role} (expression)", psrc), null, null, null, null);
+                    return new IrSfcPart(role, psrc, p.Attributes, null, null, null, string.Join("\n", (p.Lines ?? []).Select(l => l.Text)), null, null);
+                }
+                case "Body":
+                {
+                    var lines = p.Lines ?? [];
+                    var body = lines.Count == 0 ? new List<IrStmt>() : StParser.Parse(lines).Select(st => Stmt(st, scope)).ToList();
+                    return new IrSfcPart("CORPS", psrc, p.Attributes, null, null, body, null, null, null);
+                }
+                default:
+                    return new IrSfcPart(p.Role.ToUpperInvariant(), psrc, p.Attributes, null, null, null, null, null, null);
+            }
+        }
+
+        int lastRank = 0; bool orderReported = false;
+        foreach (var e in r.SfcElements!)
+        {
+            if (e.Kind == "Leg") continue;
+            int rank = SfcRank(e.Kind);
+            if (rank < lastRank && !orderReported)
+            {
+                orderReported = true;
+                Diag("AVERTISSEMENT", "IR-SFC-09", $"ordre des blocs non conforme à RM014 p. 274-276 (liens après étapes/transitions/arrêts/branches, zones de texte après liens, rattachements en dernier) : <{e.Kind}> mal placé", new SrcRef(_container, _routine, 0, 0));
+            }
+            lastRank = Math.Max(lastRank, rank);
+        }
+
+        foreach (var e in r.SfcElements!.Where(e => e.Kind is not ("DirectedLink" or "Attachment")))
         {
             var id = Get(e, "ID");
             var src = new SrcRef(_container, _routine, 0, 0, null, null, id);
             if (id is null) { Diag("ERREUR", "IR-SFC-01", $"élément <{e.Kind}> sans attribut ID", src); continue; }
-            string kind = e.Kind switch { "Step" => "ETAPE", "Tran" => "TRANSITION", "Branch" => "BRANCHE", "Leg" => "JAMBE", _ => "ARRET" };
+            string kind = e.Kind switch { "Step" => "ETAPE", "Transition" => "TRANSITION", "Branch" => "BRANCHE", "Leg" => "JAMBE", "SbrRet" => "RETOUR_SBR", "TextBox" => "ZONE_TEXTE", _ => "ARRET" };
             if (!ids.TryAdd(id, kind)) Diag("ERREUR", "IR-SFC-01", $"identifiant {id} dupliqué dans la routine SFC {r.Name}", src);
 
             IrExpr? operand = null;
             var operandText = Get(e, "Operand");
-            if (e.Kind is "Step" or "Tran")
+            if (e.Kind is "Step" or "Transition" or "Stop") operand = OperandOf(operandText, $"<{e.Kind}> {id}", src);
+
+            bool? init = null;
+            if (e.Kind == "Step") { init = Bool(e.Attributes, "InitialStep", src) ?? false; if (init == true) initial++; }
+
+            var parts = new List<IrSfcPart>();
+            if (e.Kind == "Step")
             {
-                if (operandText is null) Diag("ERREUR", "IR-SFC-04", $"<{e.Kind}> {id} sans opérande", src);
-                else
+                foreach (var p in e.Parts ?? [])
                 {
-                    try { operand = Expr(StParser.ParseExpression(operandText), scope); }
-                    catch (StSyntaxException ex)
+                    if (p.Role != "Action")
                     {
-                        var reason = $"opérande « {operandText} » illisible : {ex.Message}";
-                        Diag("ERREUR", "IR-SFC-04", reason, src);
-                        operand = new IrLiteral(IrType.Unknown(reason), src, operandText);
+                        var flag = p.Role switch { "Preset" => "PresetUsesExpr", "LimitHigh" => "LimitHighUsesExpr", _ => "LimitLowUsesExpr" };
+                        parts.Add(Part(p, src, Bool(e.Attributes, flag, src) == true));
+                        continue;
                     }
+                    var aid = p.Attributes.GetValueOrDefault("ID");
+                    var asrc = src with { ElementId = aid };
+                    if (aid is null) Diag("ERREUR", "IR-SFC-01", "<Action> sans attribut ID", asrc);
+                    else if (!ids.TryAdd(aid, "ACTION")) Diag("ERREUR", "IR-SFC-01", $"identifiant {aid} dupliqué dans la routine SFC {r.Name}", asrc);
+                    var aop = OperandOf(p.Attributes.GetValueOrDefault("Operand"), $"<Action> {aid}", asrc);
+                    var qraw = p.Attributes.GetValueOrDefault("Qualifier");
+                    string? q = null;
+                    if (qraw is null) Diag("ERREUR", "IR-SFC-07", $"action {aid} sans qualifiant", asrc);
+                    else if (SfcQualifiers.Contains(qraw)) q = qraw;
+                    else if (SfcQualifierWords.TryGetValue(qraw, out var qw)) q = qw;
+                    else Diag("AVERTISSEMENT", "IR-SFC-07", $"action {aid} : qualifiant « {qraw} » absent du manuel (codes N R S L D P P1 P0 SL SD DS ; exemple officiel NonStored, Pulse) : conservé tel quel, non normalisé", asrc);
+                    bool usesExpr = Bool(p.Attributes, "PresetUsesExpr", asrc) == true;
+                    _ = Bool(p.Attributes, "IsBoolean", asrc);
+                    var kids = (p.Children ?? []).Select(k => Part(k, asrc, usesExpr)).ToList();
+                    parts.Add(new IrSfcPart("ACTION", asrc, p.Attributes, aop, null, null, null, q, kids));
                 }
             }
-            bool? init = e.Kind == "Step" ? string.Equals(Get(e, "InitialStep"), "true", StringComparison.OrdinalIgnoreCase) : null;
-            if (init == true) initial++;
+            else foreach (var p in e.Parts ?? []) parts.Add(p.Role == "Text"
+                ? new IrSfcPart("TEXTE", src, p.Attributes, null, null, null, p.Text, null, null)
+                : Part(p, src, false));
+
             var bType = Get(e, "BranchType"); var bFlow = Get(e, "BranchFlow");
             if (e.Kind == "Branch")
             {
                 if (bType is not ("Selection" or "Simultaneous")) Diag("ERREUR", "IR-SFC-05", $"branche {id} : BranchType « {bType ?? "(absent)"} » non reconnu (Selection ou Simultaneous attendu)", src);
                 if (bFlow is not ("Diverge" or "Converge")) Diag("ERREUR", "IR-SFC-05", $"branche {id} : BranchFlow « {bFlow ?? "(absent)"} » non reconnu (Diverge ou Converge attendu)", src);
             }
-            elements.Add(new IrSfcElement(src, id, kind, operandText, init, bType, bFlow, e.ParentId, operand));
+            elements.Add(new IrSfcElement(src, id, kind, operandText, init, bType, bFlow, e.ParentId, operand, e.Attributes, parts.Count > 0 ? parts : null));
         }
 
-        foreach (var l in r.SfcElements!.Where(e => e.Kind == "DirectedLink"))
+        foreach (var l in r.SfcElements!.Where(e => e.Kind is "DirectedLink" or "Attachment"))
         {
             var from = Get(l, "FromID"); var to = Get(l, "ToID");
             var src = new SrcRef(_container, _routine, 0, 0);
             if (from is null || to is null) { Diag("ERREUR", "IR-SFC-02", "lien sans FromID ou sans ToID", src); continue; }
-            links.Add(new IrSfcLink(src, from, to));
+            links.Add(new IrSfcLink(src, from, to, l.Kind == "Attachment" ? "ATTACHEMENT" : "LIEN"));
             foreach (var (id, role) in new[] { (from, "source"), (to, "destination") })
                 if (!ids.ContainsKey(id)) Diag("ERREUR", "IR-SFC-02", $"lien {from}→{to} : {role} {id} absente de la routine SFC {r.Name}", src);
         }
@@ -245,9 +353,9 @@ public sealed class IrBuilder
             Diag("ERREUR", "IR-SFC-03", $"{initial} étape(s) initiale(s) dans {r.Name} (exactement 1 attendue)", new SrcRef(_container, _routine, 0, 0));
 
         var codes = _diags.Skip(diagsBefore).Select(d => d.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
-        // Actions, qualificatifs, conditions de transition et ordre d'exécution ne sont pas modélisés : jamais « ANALYSEE ».
+        // Lecture structurelle d'après la documentation du constructeur ; sémantique d'exécution (qualifiants, minuteries, ordre de scan) non modélisée : jamais « ANALYSEE ».
         return new IrRoutine(r.Name, "SFC", "PARTIELLE",
-            "graphe SFC lu (étapes, transitions, branches, liens) ; actions, qualificatifs et conditions de transition non analysés" +
+            "SFC lu d'après 1756-RM014 chap. 11 (étapes, actions, transitions, conditions, branches, liens) ; sémantique d'exécution (qualifiants, minuteries, ordre d'évaluation) non modélisée, non qualifié sur Studio 5000" +
             (codes.Count > 0 ? " ; diagnostics : " + string.Join(", ", codes) : ""),
             null, null, null, new IrSfc(elements, links));
     }

@@ -19,11 +19,11 @@
           <Routine Name="Cycle" Type="SFC">
             <SFCContent SheetSize="Letter - 8.5 x 11 in" SheetOrientation="Portrait">
               <Step ID="0" X="100" Y="40" Operand="Attente" InitialStep="true"/>
-              <Tran ID="1" X="100" Y="100" Operand="T_Depart"/>
+              <Transition ID="1" X="100" Y="100" Operand="T_Depart"/>
               <Step ID="2" X="100" Y="160" Operand="Remplissage" InitialStep="false"/>
-              <Tran ID="3" X="100" Y="220" Operand="T_Plein"/>
+              <Transition ID="3" X="100" Y="220" Operand="T_Plein"/>
               <Step ID="4" X="100" Y="280" Operand="Vidange" InitialStep="false"/>
-              <Tran ID="5" X="100" Y="340" Operand="T_Vide"/>
+              <Transition ID="5" X="100" Y="340" Operand="T_Vide"/>
               <DirectedLink FromID="0" ToID="1"/>
               <DirectedLink FromID="1" ToID="2"/>
               <DirectedLink FromID="2" ToID="3"/>

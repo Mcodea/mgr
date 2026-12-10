@@ -108,7 +108,19 @@ public static class LogixAccessAnalyzer
                         case "BLOC": Unspec($"FBD:{n.BlockType ?? "BLOC_INCONNU"}"); break;
                         case "FONCTION": Unspec($"FBD:FONCTION:{n.BlockType ?? "INCONNUE"}"); break;
                     }
-            if (r.Sfc is not null) foreach (var e in r.Sfc.Elements.Where(e => e.Kind is "ETAPE" or "TRANSITION")) Unspec($"SFC:{e.Kind}");
+            if (r.Sfc is not null)
+            {
+                foreach (var e in r.Sfc.Elements.Where(e => e.Kind is "ETAPE" or "TRANSITION")) Unspec($"SFC:{e.Kind}");
+                void Part(IrSfcPart pt)
+                {
+                    if (pt.Expr is not null) Reads(pt.Expr, $"SFC : {pt.Role}");
+                    Stmts(pt.Body);
+                    // Opérande d'action : tag SFC_ACTION, usage non spécifié.
+                    if (pt.Role == "ACTION") Unspec("SFC:ACTION");
+                    foreach (var k in pt.Children ?? []) Part(k);
+                }
+                foreach (var pt in r.Sfc.Elements.SelectMany(e => e.Parts ?? [])) Part(pt);
+            }
             if (r.Status == "OPAQUE") Unspec($"ROUTINE_OPAQUE:{r.Language}");
         }
 
