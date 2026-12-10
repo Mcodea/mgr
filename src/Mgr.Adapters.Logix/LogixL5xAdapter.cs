@@ -15,8 +15,8 @@ public sealed class LogixL5xAdapter : ISourceAdapter
         Family: "Logix5000",
         AdapterVersion: "0.1.0-j1a",
         Formats: ["L5X"],
-        AnalysedLanguages: ["ST"],
-        OpaqueLanguages: ["RLL", "FBD", "SFC"],
+        AnalysedLanguages: ["ST", "RLL"],
+        OpaqueLanguages: ["FBD", "SFC"],
         QualificationLevel: "importable (fichiers synthétiques uniquement ; aucun export réel Studio 5000 testé)");
 
     public bool CanRead(ReadOnlySpan<byte> head)
@@ -132,7 +132,23 @@ public sealed class LogixL5xAdapter : ISourceAdapter
                 }
             }
         }
-        foreach (var r in ir.Aois.SelectMany(a => a.Routines).Concat(ir.Programs.SelectMany(p => p.Routines))) VisitS(r.Body);
+        void VisitR(IEnumerable<IrRllNode> nodes)
+        {
+            foreach (var n in nodes)
+            {
+                if (n is IrRllInstr i)
+                {
+                    counts[(i.Name, i.Kind)] = counts.GetValueOrDefault((i.Name, i.Kind)) + 1;
+                    foreach (var o in i.Operands) Visit(o);
+                }
+                else if (n is IrRllBranch b) foreach (var leg in b.Legs) VisitR(leg);
+            }
+        }
+        foreach (var r in ir.Aois.SelectMany(a => a.Routines).Concat(ir.Programs.SelectMany(p => p.Routines)))
+        {
+            VisitS(r.Body);
+            if (r.Rungs is not null) foreach (var rg in r.Rungs) if (rg.Elements is not null) VisitR(rg.Elements);
+        }
         return counts.OrderBy(k => k.Key.Item1, StringComparer.Ordinal)
             .Select(k => new InstructionUsage(k.Key.Item1, k.Key.Item2, k.Value,
                 k.Key.Item2 == "INCONNU" ? "INCONNU" : "NON_QUALIFIEE"))

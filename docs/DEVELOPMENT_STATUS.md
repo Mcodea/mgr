@@ -7,6 +7,16 @@ Tests exécutés : `dotnet test` → 62 réussis / 0 échoué / 0 non exécuté 
 Blocages : inchangés. Hôtes refusés par le réseau de la session : plcopen.org, literature.rockwellautomation.com (documentation de référence non consultable ici : EX-NOR-05).
 Prochaine tâche concrète : relecture indépendante de J1a ; parseur RLL (texte de rung) pour J4.
 
+## Session 2026-12-10 (2) — Claude (Sonnet 5.5, palier P1) — parseur RLL (amorce J4)
+Jalon courant : J1a (inchangé) ; travail préparatoire J4 (RLL). Aucun jalon J3–J6 n'est franchi : ses critères exigent génération, réimport et exécution différentielle.
+Modifications : `src/Mgr.Adapters.Logix/Rll/RllSyntax.cs` (analyseur de rung), lecture des rungs dans l'importeur, IR (`IrRung`, `IrRllInstr`, `IrRllBranch`, `SrcRef.Rung`), catalogue `instructions_rll` (référencé, non vérifié), inventaire des instructions RLL, corpus `corpus/synthetique/j4-rll/Projet_RLL_Fictif.L5X` (contient volontairement un opérande `?` qui doit être signalé), CLI : affichage du rung.
+Tests exécutés : `dotnet test` → 88 réussis / 0 échoué / 0 non exécuté (journal : `docs/journaux/2026-12-10-RLL-dotnet-test.log`) ; `migrate import` du corpus RLL → code 0, 1 erreur de diagnostic attendue IR-RLL-09 (journal : `docs/journaux/2026-12-10-RLL-migrate-import.log`).
+Mutations manuelles : 2 (« ; » final facultatif ; jambe de branche perdue) → détectées, code restauré.
+Test modifié : `Elements_non_reconnus_…` utilisait une routine RLL comme exemple d'« opaque » ; remplacée par une routine FBD car le RLL est désormais analysé (changement de capacité, pas d'assouplissement).
+Exigences avancées : EX-IR-04 (LD : branches, ordre), EX-SCO-03 (partiel).
+Blocages : inchangés.
+Prochaine tâche concrète : relecture indépendante de J1a + RLL ; ensuite FBD (J5).
+
 ## Session 2026-12-09 (3) — Claude (Opus, palier non déterminé) — durcissement « aucune approximation »
 Jalon courant : **J1a — critère atteint sous Linux, EN ATTENTE DE RELECTURE INDÉPENDANTE** (R-12)
 Consigne de l'utilisateur : « Il faut un outil fiable, pas d'approximation. » Consignée dans `docs/LIMITATIONS.md`.

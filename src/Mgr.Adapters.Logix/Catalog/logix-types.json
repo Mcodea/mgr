@@ -1,19 +1,254 @@
 {
-  "_avertissement": "Catalogue de données (EX-CAT-01). Types et instructions RÉFÉRENCÉS d'après la documentation publique Logix 5000 ; aucune sémantique n'est qualifiée. Les membres listés servent uniquement au typage des références.",
-  "elementaires": ["BOOL", "SINT", "INT", "DINT", "LINT", "USINT", "UINT", "UDINT", "ULINT", "REAL", "LREAL"],
+  "_avertissement": "Catalogue de données (EX-CAT-01). Types et instructions RÉFÉRENCÉS d'après la documentation publique Logix 5000 ; aucune sémantique n'est qualifiée. Les membres listés servent uniquement au typage des références. Instructions ladder (instructions_rll) : noms, arités et type du premier opérande RÉFÉRENCÉS d'après la documentation publique, non vérifiés contre le manuel de la version visée.",
+  "elementaires": [
+    "BOOL",
+    "SINT",
+    "INT",
+    "DINT",
+    "LINT",
+    "USINT",
+    "UINT",
+    "UDINT",
+    "ULINT",
+    "REAL",
+    "LREAL"
+  ],
   "structures": {
-    "TIMER":     { "PRE": "DINT", "ACC": "DINT", "EN": "BOOL", "TT": "BOOL", "DN": "BOOL" },
-    "COUNTER":   { "PRE": "DINT", "ACC": "DINT", "CU": "BOOL", "CD": "BOOL", "DN": "BOOL", "OV": "BOOL", "UN": "BOOL" },
-    "FBD_TIMER": { "EnableIn": "BOOL", "TimerEnable": "BOOL", "PRE": "DINT", "Reset": "BOOL", "EnableOut": "BOOL", "ACC": "DINT", "EN": "BOOL", "TT": "BOOL", "DN": "BOOL", "Status": "DINT", "InstructFault": "BOOL", "PresetInv": "BOOL" },
-    "STRING":    { "LEN": "DINT", "DATA": "SINT[82]" }
+    "TIMER": {
+      "PRE": "DINT",
+      "ACC": "DINT",
+      "EN": "BOOL",
+      "TT": "BOOL",
+      "DN": "BOOL"
+    },
+    "COUNTER": {
+      "PRE": "DINT",
+      "ACC": "DINT",
+      "CU": "BOOL",
+      "CD": "BOOL",
+      "DN": "BOOL",
+      "OV": "BOOL",
+      "UN": "BOOL"
+    },
+    "FBD_TIMER": {
+      "EnableIn": "BOOL",
+      "TimerEnable": "BOOL",
+      "PRE": "DINT",
+      "Reset": "BOOL",
+      "EnableOut": "BOOL",
+      "ACC": "DINT",
+      "EN": "BOOL",
+      "TT": "BOOL",
+      "DN": "BOOL",
+      "Status": "DINT",
+      "InstructFault": "BOOL",
+      "PresetInv": "BOOL"
+    },
+    "STRING": {
+      "LEN": "DINT",
+      "DATA": "SINT[82]"
+    }
   },
   "instructions": {
-    "TONR": { "categorie": "temporisation", "retour": null },
-    "TOFR": { "categorie": "temporisation", "retour": null },
-    "RTOR": { "categorie": "temporisation", "retour": null },
-    "JSR":  { "categorie": "appel", "retour": null },
-    "ABS":  { "categorie": "mathematique", "retour": "=arg0" },
-    "SQRT": { "categorie": "mathematique", "retour": "REAL" },
-    "TRUNC":{ "categorie": "conversion", "retour": "DINT" }
+    "TONR": {
+      "categorie": "temporisation",
+      "retour": null
+    },
+    "TOFR": {
+      "categorie": "temporisation",
+      "retour": null
+    },
+    "RTOR": {
+      "categorie": "temporisation",
+      "retour": null
+    },
+    "JSR": {
+      "categorie": "appel",
+      "retour": null
+    },
+    "ABS": {
+      "categorie": "mathematique",
+      "retour": "=arg0"
+    },
+    "SQRT": {
+      "categorie": "mathematique",
+      "retour": "REAL"
+    },
+    "TRUNC": {
+      "categorie": "conversion",
+      "retour": "DINT"
+    }
+  },
+  "instructions_rll": {
+    "XIC": {
+      "categorie": "bit",
+      "arite_min": 1,
+      "arite_max": 1
+    },
+    "XIO": {
+      "categorie": "bit",
+      "arite_min": 1,
+      "arite_max": 1
+    },
+    "OTE": {
+      "categorie": "bit",
+      "arite_min": 1,
+      "arite_max": 1
+    },
+    "OTL": {
+      "categorie": "bit",
+      "arite_min": 1,
+      "arite_max": 1
+    },
+    "OTU": {
+      "categorie": "bit",
+      "arite_min": 1,
+      "arite_max": 1
+    },
+    "ONS": {
+      "categorie": "bit",
+      "arite_min": 1,
+      "arite_max": 1
+    },
+    "OSR": {
+      "categorie": "bit",
+      "arite_min": 2,
+      "arite_max": 2
+    },
+    "OSF": {
+      "categorie": "bit",
+      "arite_min": 2,
+      "arite_max": 2
+    },
+    "TON": {
+      "categorie": "temporisation",
+      "arite_min": 3,
+      "arite_max": 3,
+      "operande0": "TIMER"
+    },
+    "TOF": {
+      "categorie": "temporisation",
+      "arite_min": 3,
+      "arite_max": 3,
+      "operande0": "TIMER"
+    },
+    "RTO": {
+      "categorie": "temporisation",
+      "arite_min": 3,
+      "arite_max": 3,
+      "operande0": "TIMER"
+    },
+    "CTU": {
+      "categorie": "compteur",
+      "arite_min": 3,
+      "arite_max": 3,
+      "operande0": "COUNTER"
+    },
+    "CTD": {
+      "categorie": "compteur",
+      "arite_min": 3,
+      "arite_max": 3,
+      "operande0": "COUNTER"
+    },
+    "RES": {
+      "categorie": "compteur",
+      "arite_min": 1,
+      "arite_max": 1
+    },
+    "EQU": {
+      "categorie": "comparaison",
+      "arite_min": 2,
+      "arite_max": 2
+    },
+    "NEQ": {
+      "categorie": "comparaison",
+      "arite_min": 2,
+      "arite_max": 2
+    },
+    "GRT": {
+      "categorie": "comparaison",
+      "arite_min": 2,
+      "arite_max": 2
+    },
+    "GEQ": {
+      "categorie": "comparaison",
+      "arite_min": 2,
+      "arite_max": 2
+    },
+    "LES": {
+      "categorie": "comparaison",
+      "arite_min": 2,
+      "arite_max": 2
+    },
+    "LEQ": {
+      "categorie": "comparaison",
+      "arite_min": 2,
+      "arite_max": 2
+    },
+    "MOV": {
+      "categorie": "mathematique",
+      "arite_min": 2,
+      "arite_max": 2
+    },
+    "CLR": {
+      "categorie": "mathematique",
+      "arite_min": 1,
+      "arite_max": 1
+    },
+    "CPT": {
+      "categorie": "mathematique",
+      "arite_min": 2,
+      "arite_max": 2
+    },
+    "ADD": {
+      "categorie": "mathematique",
+      "arite_min": 3,
+      "arite_max": 3
+    },
+    "SUB": {
+      "categorie": "mathematique",
+      "arite_min": 3,
+      "arite_max": 3
+    },
+    "MUL": {
+      "categorie": "mathematique",
+      "arite_min": 3,
+      "arite_max": 3
+    },
+    "DIV": {
+      "categorie": "mathematique",
+      "arite_min": 3,
+      "arite_max": 3
+    },
+    "COP": {
+      "categorie": "copie",
+      "arite_min": 3,
+      "arite_max": 3
+    },
+    "CPS": {
+      "categorie": "copie",
+      "arite_min": 3,
+      "arite_max": 3
+    },
+    "JSR": {
+      "categorie": "appel",
+      "arite_min": 1,
+      "arite_max": null
+    },
+    "RET": {
+      "categorie": "appel",
+      "arite_min": 0,
+      "arite_max": null
+    },
+    "NOP": {
+      "categorie": "controle",
+      "arite_min": 0,
+      "arite_max": 0
+    },
+    "AFI": {
+      "categorie": "controle",
+      "arite_min": 0,
+      "arite_max": 0
+    }
   }
 }

@@ -4,16 +4,20 @@ namespace Mgr.Adapters.Logix.Catalog;
 
 public sealed record InstructionInfo(string Name, string Category, string? Return);
 
+/// <summary>Instruction ladder : arité attendue (Max = null : illimitée) et type imposé du premier opérande, si connu.</summary>
+public sealed record RllInstructionInfo(string Name, string Category, int MinArity, int? MaxArity, string? Operand0Type);
+
 /// <summary>Catalogue de types et d'instructions chargé depuis des données embarquées (pas codé en dur).</summary>
 public sealed class TypeCatalog
 {
     public IReadOnlySet<string> Elementary { get; }
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Structures { get; }
     public IReadOnlyDictionary<string, InstructionInfo> Instructions { get; }
+    public IReadOnlyDictionary<string, RllInstructionInfo> RllInstructions { get; }
 
-    private TypeCatalog(IReadOnlySet<string> e, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> s, IReadOnlyDictionary<string, InstructionInfo> i)
+    private TypeCatalog(IReadOnlySet<string> e, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> s, IReadOnlyDictionary<string, InstructionInfo> i, IReadOnlyDictionary<string, RllInstructionInfo> r)
     {
-        Elementary = e; Structures = s; Instructions = i;
+        Elementary = e; Structures = s; Instructions = i; RllInstructions = r;
     }
 
     private static readonly Lazy<TypeCatalog> LogixLazy = new(() => Load("Mgr.Adapters.Logix.Catalog.logix-types.json"));
@@ -38,6 +42,15 @@ public sealed class TypeCatalog
             instr[i.Name] = new InstructionInfo(i.Name, i.Value.GetProperty("categorie").GetString()!,
                 ret.ValueKind == JsonValueKind.Null ? null : ret.GetString());
         }
-        return new TypeCatalog(elem, structs, instr);
+        var rll = new Dictionary<string, RllInstructionInfo>(cmp);
+        foreach (var i in root.GetProperty("instructions_rll").EnumerateObject())
+        {
+            var v = i.Value;
+            var max = v.GetProperty("arite_max");
+            rll[i.Name] = new RllInstructionInfo(i.Name, v.GetProperty("categorie").GetString()!, v.GetProperty("arite_min").GetInt32(),
+                max.ValueKind == JsonValueKind.Null ? null : max.GetInt32(),
+                v.TryGetProperty("operande0", out var o) ? o.GetString() : null);
+        }
+        return new TypeCatalog(elem, structs, instr, rll);
     }
 }

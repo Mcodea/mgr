@@ -68,7 +68,7 @@ public static class Program
         stdout.WriteLine("Inventaire  : " + string.Join(", ", outcome.Inventory.CountByStatus.Select(kv => $"{kv.Key}={kv.Value}")));
         stdout.WriteLine($"Diagnostics : {outcome.Ir.Diagnostics.Count(d => d.Severity == "ERREUR")} erreur(s), {outcome.Ir.Diagnostics.Count(d => d.Severity == "AVERTISSEMENT")} avertissement(s)");
         foreach (var d in outcome.Ir.Diagnostics)
-            stdout.WriteLine($"  [{d.Severity}] {d.Code} {d.Message}" + (d.Src is null ? "" : $" ({d.Src.Container}/{d.Src.Routine} ligne {d.Src.Line}, col {d.Src.Column})"));
+            stdout.WriteLine($"  [{d.Severity}] {d.Code} {d.Message}" + (d.Src is null ? "" : d.Src.Rung is { } rung ? $" ({d.Src.Container}/{d.Src.Routine} rung {rung}, col {d.Src.Column})" : $" ({d.Src.Container}/{d.Src.Routine} ligne {d.Src.Line}, col {d.Src.Column})"));
         stdout.WriteLine($"Sorties     : {outDir} ({string.Join(", ", written)})");
         stdout.WriteLine("Statut      : NON QUALIFIÉ (import et IR uniquement)");
         return ExitOk;

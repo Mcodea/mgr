@@ -130,7 +130,7 @@ public class L5xImportTests
               <Program Name="Sec" Class="Safety" MainRoutineName="R"/>
               <Program Name="Std" MainRoutineName="L">
                 <Routines>
-                  <Routine Name="L" Type="RLL"><RLLContent><Rung Number="0" Type="N"><Text><![CDATA[XIC(a)OTE(b);]]></Text></Rung></RLLContent></Routine>
+                  <Routine Name="L" Type="FBD"><FBDContent SheetSize="A4"><Sheet Number="1"/></FBDContent></Routine>
                 </Routines>
               </Program>
             </Programs>

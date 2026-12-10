@@ -2,8 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace Mgr.Core.Ir;
 
-/// <summary>Référence vers la source : conteneur (Program:X / AOI:Y), routine, ligne L5X, colonne.</summary>
-public sealed record SrcRef(string Container, string Routine, int Line, int Column);
+/// <summary>Référence vers la source : conteneur (Program:X / AOI:Y), routine, ligne L5X (ST), colonne. En RLL : Rung = numéro du rung, Line = 0 (sans objet), Column = décalage de caractère (base 1) dans le texte du rung.</summary>
+public sealed record SrcRef(string Container, string Routine, int Line, int Column, int? Rung = null);
 
 /// <summary>Type IR. <c>Kind</c> ∈ ELEMENTAIRE, STRUCTURE, AOI, TABLEAU, LITTERAL, INCONNU. Un type INCONNU porte sa raison (R-08).</summary>
 public sealed record IrType(string Name, string Kind, string? Reason = null, IrType? Element = null)
@@ -78,7 +78,18 @@ public sealed record IrStructType(string Name, string Origin, IReadOnlyList<IrFi
 public sealed record IrVariable(string Name, string Scope, string Kind, IrType Type, string? Dimensions, string? AliasFor, string? Usage, bool Required);
 
 /// <summary>Corps d'une routine. <c>Status</c> ∈ ANALYSEE, PARTIELLE (contient des INCONNU), OPAQUE (langage non analysé).</summary>
-public sealed record IrRoutine(string Name, string Language, string Status, string? Reason, IReadOnlyList<IrStmt>? Body);
+public sealed record IrRoutine(string Name, string Language, string Status, string? Reason, IReadOnlyList<IrStmt>? Body, IReadOnlyList<IrRung>? Rungs = null);
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "noeud")]
+[JsonDerivedType(typeof(IrRllInstr), "instruction")]
+[JsonDerivedType(typeof(IrRllBranch), "branche")]
+public abstract record IrRllNode(SrcRef Src);
+/// <summary><c>Kind</c> ∈ INSTRUCTION, AOI, INCONNU. Les opérandes sont résolus et typés ; la sémantique n'est pas qualifiée.</summary>
+public sealed record IrRllInstr(SrcRef Src, string Name, string Kind, IReadOnlyList<IrExpr> Operands) : IrRllNode(Src);
+public sealed record IrRllBranch(SrcRef Src, IReadOnlyList<IReadOnlyList<IrRllNode>> Legs) : IrRllNode(Src);
+
+/// <summary>Rung RLL. Si le texte n'a pas pu être analysé, <c>Elements</c> est null et <c>RawText</c> + <c>UnknownReason</c> le conservent (R-08).</summary>
+public sealed record IrRung(SrcRef Src, int Number, string? Type, string? Comment, string RawText, IReadOnlyList<IrRllNode>? Elements, string? UnknownReason);
 public sealed record IrAoi(string Name, string? Revision, IReadOnlyList<IrVariable> Parameters, IReadOnlyList<IrVariable> Locals, IReadOnlyList<IrRoutine> Routines);
 public sealed record IrProgram(string Name, string? MainRoutine, IReadOnlyList<IrVariable> Variables, IReadOnlyList<IrRoutine> Routines);
 public sealed record IrTask(string Name, string? Type, IReadOnlyDictionary<string, string> Attributes, IReadOnlyList<string> Programs);

@@ -313,6 +313,7 @@ public sealed class L5xImporter
             var type = Attr(r, "Type") ?? "";
             List<StLine>? lines = null;
             string? raw = null;
+            List<RungDef>? rungs = null;
             if (type == "ST")
             {
                 lines = [];
@@ -335,12 +336,33 @@ public sealed class L5xImporter
                 var content = r.Element(ce);
                 if (content is not null)
                 {
-                    MarkSubtree(content);
                     raw = content.ToString(SaveOptions.DisableFormatting);
+                    if (type == "RLL")
+                    {
+                        // RLL analysé : les rungs sont lus ; tout autre sous-élément est signalé par le filet.
+                        Mark(content);
+                        rungs = [];
+                        foreach (var rung in content.Elements("Rung")) rungs.Add(ReadRung(rung));
+                    }
+                    else MarkSubtree(content);
                 }
             }
-            yield return new RoutineDef(Req(r, "Name"), type, container, Desc(r), lines, raw, Attrs(r), Origin(r));
+            yield return new RoutineDef(Req(r, "Name"), type, container, Desc(r), lines, raw, rungs, Attrs(r), Origin(r));
         }
+    }
+
+    private RungDef ReadRung(XElement rung)
+    {
+        Mark(rung);
+        string? comment = null;
+        var texts = rung.Elements("Text").ToList();
+        foreach (var c in rung.Elements("Comment")) comment = Text(c);
+        foreach (var t in texts) Mark(t);
+        if (texts.Count != 1)
+            throw new ImportException($"rung ligne {((IXmlLineInfo)rung).LineNumber} : {texts.Count} éléments <Text> (un seul attendu)");
+        var number = Attr(rung, "Number");
+        int n = int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : -1;
+        return new RungDef(n, Attr(rung, "Type"), comment, texts[0].Value, Attrs(rung), Origin(rung));
     }
 
     private static bool IsProtected(XElement a) =>

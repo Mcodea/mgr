@@ -1,0 +1,12 @@
+# Journal réel — migrate import sur le corpus RLL synthétique — 2026-12-10T07:53Z
+$ dotnet run --project src/Mgr.Cli -- import corpus/synthetique/j4-rll/Projet_RLL_Fictif.L5X --sortie <tmp>
+Source      : Projet_RLL_Fictif.L5X (3547 octets)
+SHA-256     : 90214aa5c6daacbcdcee8c25b5fe5dff769978e082493ee89a552345bcb80156
+Adaptateur  : Logix5000 0.1.0-j1a
+Contrôleur  : Convoyeur_Fictif (1756-L83E, v33.00)
+Inventaire  : ANALYSE=11, ANALYSE_PARTIELLE=3
+Diagnostics : 1 erreur(s), 0 avertissement(s)
+  [ERREUR] IR-RLL-09 opérande « ? » illisible : caractère inattendu « ? » (Program:Convoyeur/Principal rung 1, col 22)
+Sorties     : <tmp> (inventaire.json, ir.json, manifeste.json)
+Statut      : NON QUALIFIÉ (import et IR uniquement)
+code retour : 0

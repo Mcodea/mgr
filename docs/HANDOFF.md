@@ -1,7 +1,7 @@
-# HANDOFF — 2026-12-09 21:35 UTC
-De : Claude (Opus, famille Claude 5 ; palier non déterminé car `MODELES.md` vide — tâches traitées comme P1)   Vers : prochain agent disponible
+# HANDOFF — 2026-12-10 UTC
+De : Claude (Opus puis Sonnet 5.5 selon l'environnement ; palier non déterminé car `MODELES.md` vide — tâches traitées comme P1)   Vers : prochain agent disponible
 Jalon courant : J1a (critère atteint sous Linux, en attente de relecture)   Branche : claude/mgr-github-u5ejck   Dernier commit : voir `git log -1`
-État réel des tests : `dotnet test` → 62 verts / 0 rouge / 0 non exécuté ; `python3 tools/check_repo.py` → OK (journaux : `docs/journaux/2026-12-09-J1a-fiabilite-*.log`)
+État réel des tests : `dotnet test` → 88 verts / 0 rouge / 0 non exécuté ; `python3 tools/check_repo.py` → OK (journaux : `docs/journaux/2026-12-10-RLL-*.log`)
 **Consigne de l'utilisateur : « un outil fiable, pas d'approximation ».** Lire `docs/LIMITATIONS.md` avant toute modification : ne jamais affaiblir une garantie listée, ne jamais accepter silencieusement ce qui n'est pas spécifié.
 Fait depuis le dernier relais :
 - Solution .NET 10 : `Mgr.Core` (noyau sans constructeur), `Mgr.Adapters.Logix` (L5X + ST), `Mgr.Cli` (`migrate import`), `tests/Mgr.Core.Tests`.
@@ -17,6 +17,6 @@ Pièges découverts :
 - Les membres BOOL d'un UDT sont des `BIT` adossés à un `SINT` caché (`ZZZZZZZZZZ…`) : conservés et liés dans l'IR (`bitOf`, `bitHost`).
 - Aucune règle de conversion implicite n'est encodée : opérations ou affectations entre types différents → INCONNU ou diagnostic (IR-TYP-05/07). Le corpus contient `P101.Marche := 1;` : c'est volontairement signalé (ne pas modifier le corpus pour « verdir », R-03).
 - Les commentaires ST ne sont pas encore portés dans l'IR (ils restent dans le modèle source via les lignes brutes).
-- RLL/FBD/SFC : routines marquées OPAQUE (contenu conservé dans le fichier source, non analysé).
+- RLL : analysé (rungs, branches, opérandes typés) ; FBD/SFC : routines marquées OPAQUE (contenu conservé brut, non analysé). Le corpus RLL contient volontairement un opérande `?` : le diagnostic IR-RLL-09 est le résultat attendu, ne pas « corriger » le corpus (R-03).
 Décisions en attente de l'utilisateur : D-01…D-09 (toujours sans réponse) ; approbation d'ADR-0001 ; interprétation TON/TONR ; fourniture d'un export L5X fictif réel (D-05).
 Palier recommandé pour la suite : P1 pour J2 sérialisation/persistance ; P2 pour le contrat d'équivalence et toute règle de typage/conversion ; P3 pour la relecture.

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Mgr.Adapters.Logix.Catalog;
 using Mgr.Adapters.Logix.Source;
+using Mgr.Adapters.Logix.Rll;
 using Mgr.Adapters.Logix.St;
 using Mgr.Core.Ir;
 
@@ -83,7 +84,7 @@ public sealed class IrBuilder
             return new IrAoi(a.Name, a.Revision,
                 a.Parameters.Select(ToVariable).ToList(),
                 a.LocalTags.Select(ToVariable).ToList(),
-                a.Routines.Select(r => BuildRoutine(r, scope)).ToList());
+                a.Routines.Select(r => BuildRoutine(r, scope, a.Routines)).ToList());
         }).ToList();
 
         var controllerScope = new Scope(null, _src.ControllerTags, "Controller");
@@ -93,7 +94,7 @@ public sealed class IrBuilder
             if (p.MainRoutineName is not null && !p.Routines.Any(r => Cmp.Equals(r.Name, p.MainRoutineName)))
                 Diag("ERREUR", "IR-PRG-01", $"routine principale « {p.MainRoutineName} » absente du programme {p.Name}", null);
             return new IrProgram(p.Name, p.MainRoutineName, p.Tags.Select(ToVariable).ToList(),
-                p.Routines.Select(r => BuildRoutine(r, scope)).ToList());
+                p.Routines.Select(r => BuildRoutine(r, scope, p.Routines)).ToList());
         }).ToList();
 
         var tasks = _src.Tasks.Select(t =>
@@ -128,6 +129,124 @@ public sealed class IrBuilder
         return IrType.Unknown($"type « {name} » absent du projet et du catalogue");
     }
 
+    // ---------- RLL ----------
+
+    private IrRoutine BuildRll(RoutineDef r, Scope scope)
+    {
+        _container = r.Container;
+        _routine = r.Name;
+        int diagsBefore = _diags.Count;
+        var rungs = new List<IrRung>();
+        int previous = -1;
+        bool anyUnknown = false;
+        foreach (var rung in r.Rungs!)
+        {
+            var at = new SrcRef(_container, _routine, 0, 1, rung.Number);
+            if (rung.Number < 0) Diag("ERREUR", "IR-RLL-07", "numéro de rung absent ou illisible", at);
+            else if (rung.Number <= previous) Diag("ERREUR", "IR-RLL-07", $"numéros de rung non strictement croissants ({previous} puis {rung.Number})", at);
+            previous = Math.Max(previous, rung.Number);
+            if (rung.Type is not null && rung.Type != "N")
+                Diag("ERREUR", "IR-RLL-08", $"type de rung « {rung.Type} » non pris en charge (« N » attendu)", at);
+            try
+            {
+                var nodes = RllParser.Parse(rung.Text);
+                _rungCtx = null;
+                var elements = nodes.Select(n => RllNodeToIr(n, rung.Number, scope)).ToList();
+                anyUnknown |= ContainsUnknownRll(elements);
+                rungs.Add(new IrRung(at, rung.Number, rung.Type, rung.Comment, rung.Text, elements, null));
+            }
+            catch (RllSyntaxException ex)
+            {
+                var reason = $"syntaxe de rung non reconnue : {ex.Message} (colonne {ex.Column})";
+                Diag("ERREUR", "IR-RLL-01", reason, new SrcRef(_container, _routine, 0, ex.Column, rung.Number));
+                rungs.Add(new IrRung(at, rung.Number, rung.Type, rung.Comment, rung.Text, null, reason));
+                anyUnknown = true;
+            }
+            finally { _rungCtx = null; }
+        }
+        var codes = _diags.Skip(diagsBefore).Select(d => d.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
+        bool partial = anyUnknown || codes.Count > 0;
+        return new IrRoutine(r.Name, "RLL", partial ? "PARTIELLE" : "ANALYSEE",
+            partial ? "éléments INCONNU ou diagnostics : " + (codes.Count > 0 ? string.Join(", ", codes) : "opérandes de type inconnu") : null,
+            null, rungs);
+    }
+
+    private IrRllNode RllNodeToIr(RllNode n, int rung, Scope sc)
+    {
+        var src = new SrcRef(_container, _routine, 0, n.Column, rung);
+        switch (n)
+        {
+            case RllBranch b:
+                return new IrRllBranch(src, b.Legs.Select(leg => (IReadOnlyList<IrRllNode>)leg.Select(x => RllNodeToIr(x, rung, sc)).ToList()).ToList());
+            case RllInstr i:
+                return RllInstrToIr(i, src, rung, sc);
+        }
+        throw new InvalidOperationException("nœud RLL inattendu");
+    }
+
+    private IrRllInstr RllInstrToIr(RllInstr i, SrcRef src, int rung, Scope sc)
+    {
+        _aois.TryGetValue(i.Name, out var aoi);
+        _cat.RllInstructions.TryGetValue(i.Name, out var info);
+        string kind;
+        if (aoi is not null) kind = "AOI";
+        else if (info is not null) kind = "INSTRUCTION";
+        else
+        {
+            kind = "INCONNU";
+            Diag("ERREUR", "IR-RLL-02", $"instruction « {i.Name} » inconnue du projet et du catalogue RLL", src);
+        }
+        var name = aoi?.Name ?? info?.Name ?? i.Name;
+
+        if (info is not null)
+        {
+            if (i.Operands.Count < info.MinArity || (info.MaxArity is { } max && i.Operands.Count > max))
+                Diag("ERREUR", "IR-RLL-03", $"{info.Name} : {i.Operands.Count} opérande(s), " +
+                    (info.MaxArity == info.MinArity ? $"{info.MinArity} attendu(s)" : $"{info.MinArity} à {(info.MaxArity?.ToString() ?? "n")} attendu(s)"), src);
+        }
+        else if (aoi is not null)
+            Diag("AVERTISSEMENT", "IR-RLL-05", $"appel de l'AOI {aoi.Name} en RLL : liste des opérandes non vérifiée (règle de visibilité des paramètres non spécifiée)", src);
+
+        var operands = new List<IrExpr>();
+        for (int k = 0; k < i.Operands.Count; k++)
+        {
+            var op = i.Operands[k];
+            var osrc = new SrcRef(_container, _routine, 0, op.Column, rung);
+            if (info is { Category: "appel" } && i.Name.Equals("JSR", StringComparison.OrdinalIgnoreCase) && k == 0)
+            {
+                // Premier opérande de JSR : nom de routine, pas un tag.
+                var target = _siblings.FirstOrDefault(x => Cmp.Equals(x.Name, op.Text));
+                if (target is null) Diag("ERREUR", "IR-RLL-06", $"JSR vers la routine « {op.Text} » absente du conteneur {_container}", osrc);
+                operands.Add(new IrLiteral(target is null ? IrType.Unknown($"routine « {op.Text} » absente") : new IrType("ROUTINE", IrType.Literal), osrc, op.Text));
+                continue;
+            }
+            StExpr expr;
+            try { expr = StParser.ParseExpression(op.Text); }
+            catch (StSyntaxException ex)
+            {
+                var reason = $"opérande « {op.Text} » illisible : {ex.Message}";
+                Diag("ERREUR", "IR-RLL-09", reason, osrc);
+                operands.Add(new IrLiteral(IrType.Unknown(reason), osrc, op.Text));
+                continue;
+            }
+            _rungCtx = (rung, op.Column);
+            try { operands.Add(Expr(expr, sc)); }
+            finally { _rungCtx = null; }
+        }
+
+        if (info?.Operand0Type is { } want && operands.Count > 0 && !operands[0].Type.IsUnknown && !Cmp.Equals(operands[0].Type.Name, want))
+            Diag("ERREUR", "IR-RLL-04", $"{info.Name} : le premier opérande doit être de type {want}, {operands[0].Type.Name} trouvé", src);
+
+        return new IrRllInstr(src, name, kind, operands);
+    }
+
+    private static bool ContainsUnknownRll(IEnumerable<IrRllNode> nodes) => nodes.Any(n => n switch
+    {
+        IrRllInstr i => i.Kind == "INCONNU" || i.Operands.Any(Unknown),
+        IrRllBranch b => b.Legs.Any(ContainsUnknownRll),
+        _ => false,
+    });
+
     // ---------- Routines ----------
 
     private sealed record Scope(Scope? Parent, IEnumerable<TagDef> Vars, string ScopeName)
@@ -145,8 +264,13 @@ public sealed class IrBuilder
     private string _container = "";
     private string _routine = "";
 
-    private IrRoutine BuildRoutine(RoutineDef r, Scope scope)
+    private IReadOnlyList<RoutineDef> _siblings = [];
+    private (int Rung, int BaseColumn)? _rungCtx;
+
+    private IrRoutine BuildRoutine(RoutineDef r, Scope scope, IReadOnlyList<RoutineDef> siblings)
     {
+        _siblings = siblings;
+        if (r.Type == "RLL" && r.Rungs is not null) return BuildRll(r, scope);
         if (r.Type != "ST" || r.StLines is null)
             return new IrRoutine(r.Name, r.Type, "OPAQUE", $"langage {r.Type} non analysé en J1a (jalons J3–J6)", null);
         _container = r.Container;
@@ -195,7 +319,9 @@ public sealed class IrBuilder
         _ => false,
     };
 
-    private SrcRef Ref(StPos p) => new(_container, _routine, p.Line, p.Column);
+    private SrcRef Ref(StPos p) => _rungCtx is { } c
+        ? new SrcRef(_container, _routine, 0, c.BaseColumn + p.Column - 1, c.Rung)
+        : new SrcRef(_container, _routine, p.Line, p.Column);
 
     private void Diag(string sev, string code, string msg, SrcRef? src) => _diags.Add(new IrDiagnostic(sev, code, msg, src));
 

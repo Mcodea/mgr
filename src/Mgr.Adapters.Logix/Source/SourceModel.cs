@@ -54,6 +54,9 @@ public sealed record TagDef(
 
 public sealed record StLine(int Number, string Text);
 
+/// <summary>Rung RLL tel que lu : texte brut conservé sans interprétation.</summary>
+public sealed record RungDef(int Number, string? Type, string? Comment, string Text, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin);
+
 public sealed record RoutineDef(
     string Name,
     string Type,
@@ -61,6 +64,7 @@ public sealed record RoutineDef(
     string? Description,
     IReadOnlyList<StLine>? StLines,
     string? RawContent,
+    IReadOnlyList<RungDef>? Rungs,
     IReadOnlyDictionary<string, string> Attributes,
     XmlOrigin Origin);
 
