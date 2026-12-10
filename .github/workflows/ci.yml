@@ -9,6 +9,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Contrôles de dépôt (fichiers requis, secrets, fichiers industriels)
         run: python3 tools/check_repo.py
+      - name: Matrice de traçabilité à jour (exigences → tests)
+        run: python3 tools/gen_tracabilite.py --check
   dotnet-linux:
     runs-on: ubuntu-latest
     env:

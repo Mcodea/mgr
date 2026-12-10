@@ -1,5 +1,12 @@
 # État du développement
 
+## Session 2026-12-10 — Claude (Sonnet 5.5 selon l'environnement, palier P1)
+Jalon courant : J1a (inchangé, en attente de relecture indépendante)
+Modifications : `tools/gen_tracabilite.py` + `docs/EXIGENCES_TRACABILITE.md` (généré ; 17/99 identifiants ont au moins un test, 82 aucun — « lié » ne veut pas dire « satisfait »), attributs `[Trait("Exigence", …)]` sur les tests, vérification ajoutée à la CI.
+Tests exécutés : `dotnet test` → 62 réussis / 0 échoué / 0 non exécuté ; `python3 tools/gen_tracabilite.py --check` → voir CI.
+Blocages : inchangés. Hôtes refusés par le réseau de la session : plcopen.org, literature.rockwellautomation.com (documentation de référence non consultable ici : EX-NOR-05).
+Prochaine tâche concrète : relecture indépendante de J1a ; parseur RLL (texte de rung) pour J4.
+
 ## Session 2026-12-09 (3) — Claude (Opus, palier non déterminé) — durcissement « aucune approximation »
 Jalon courant : **J1a — critère atteint sous Linux, EN ATTENTE DE RELECTURE INDÉPENDANTE** (R-12)
 Consigne de l'utilisateur : « Il faut un outil fiable, pas d'approximation. » Consignée dans `docs/LIMITATIONS.md`.

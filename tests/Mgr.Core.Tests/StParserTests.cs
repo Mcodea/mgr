@@ -3,6 +3,9 @@ using Mgr.Adapters.Logix.St;
 
 namespace Mgr.Core.Tests;
 
+[Trait("Exigence", "EX-IR-01")]
+[Trait("Exigence", "EX-IR-04")]
+[Trait("Exigence", "R-08")]
 public class StParserTests
 {
     private static IReadOnlyList<StStmt> P(params string[] lines) =>

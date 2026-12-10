@@ -7,6 +7,10 @@ using Mgr.Core.Inventory;
 
 namespace Mgr.Core.Tests;
 
+[Trait("Exigence", "EX-IMP-01")]
+[Trait("Exigence", "EX-IMP-02")]
+[Trait("Exigence", "EX-NOR-03")]
+[Trait("Exigence", "R-08")]
 public class L5xImportTests
 {
     private static ImportOutcome ImportCorpus() => new ImportService([new LogixL5xAdapter()]).ImportFile(TestData.CorpusSt);
@@ -72,6 +76,7 @@ public class L5xImportTests
         Assert.Equal(3 + 4, kinds["Tag"]);
     }
 
+    [Trait("Exigence", "EX-SEC-01")]
     [Fact]
     public void DTD_et_entite_externe_refusees()
     {
@@ -80,6 +85,7 @@ public class L5xImportTests
         Assert.Contains("XML", ex.Message);
     }
 
+    [Trait("Exigence", "EX-SEC-01")]
     [Fact]
     public void Entites_en_expansion_refusees()
     {
@@ -87,6 +93,7 @@ public class L5xImportTests
         Assert.Throws<ImportException>(() => new LogixL5xAdapter().Import(bomb, "bomb.L5X"));
     }
 
+    [Trait("Exigence", "EX-SEC-01")]
     [Fact]
     public void Taille_maximale_respectee()
     {
@@ -107,6 +114,8 @@ public class L5xImportTests
         Assert.Throws<ImportException>(() => new LogixL5xAdapter().Import(Encoding.UTF8.GetBytes("<RSLogix5000Content><Controller>"), "x.L5X"));
     }
 
+    [Trait("Exigence", "R-07")]
+    [Trait("Exigence", "EX-SCO-06")]
     [Fact]
     public void Elements_non_reconnus_opaques_et_hors_perimetre_sont_inventories_jamais_ignores()
     {
@@ -144,6 +153,7 @@ public class L5xImportTests
     /// Exhaustivité (R-08) : un élément inconnu injecté sous CHAQUE élément du corpus doit être soit inventorié
     /// INCONNU, soit conservé dans un contenu brut (données de tag, contenu opaque). Jamais perdu.
     /// </summary>
+    [Trait("Exigence", "EX-IR-02")]
     [Fact]
     public void Un_element_injecte_a_n_importe_quelle_position_n_est_jamais_perdu()
     {
@@ -195,6 +205,7 @@ public class L5xImportTests
         Assert.Equal("PARTIELLE", o.Ir.Programs.Single().Routines.Single().Status);
     }
 
+    [Trait("Exigence", "EX-IR-05")]
     [Fact]
     public void Origine_XML_renseignee()
     {

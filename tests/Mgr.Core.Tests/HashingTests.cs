@@ -3,6 +3,7 @@ using Mgr.Core.Hashing;
 
 namespace Mgr.Core.Tests;
 
+[Trait("Exigence", "EX-IR-03")]
 public class HashingTests
 {
     [Fact]

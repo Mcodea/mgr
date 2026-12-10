@@ -4,6 +4,9 @@ using Mgr.Core.Hashing;
 
 namespace Mgr.Core.Tests;
 
+[Trait("Exigence", "EX-ARC-01")]
+[Trait("Exigence", "EX-IR-03")]
+[Trait("Exigence", "EX-EVD-01")]
 public sealed class CliTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "mgr-tests-" + Guid.NewGuid().ToString("N"));

@@ -4,6 +4,9 @@ using Mgr.Core.Ir;
 
 namespace Mgr.Core.Tests;
 
+[Trait("Exigence", "EX-IR-01")]
+[Trait("Exigence", "EX-IR-04")]
+[Trait("Exigence", "R-08")]
 public class IrBuilderTests
 {
     private static ImportOutcome Imp(byte[] l5x) => new ImportService([new LogixL5xAdapter()]).Import(l5x, "t.L5X");

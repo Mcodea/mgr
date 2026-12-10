@@ -7,6 +7,10 @@ using Mgr.Core.Ir;
 namespace Mgr.Core.Tests;
 
 /// <summary>R-09 / EX-ARC-04 (amorce) : le noyau ne dépend d'aucune famille constructeur et choisit par capacités.</summary>
+[Trait("Exigence", "R-09")]
+[Trait("Exigence", "EX-ARC-01")]
+[Trait("Exigence", "EX-ARC-03")]
+[Trait("Exigence", "EX-ARC-04")]
 public class ArchitectureTests
 {
     [Fact]
