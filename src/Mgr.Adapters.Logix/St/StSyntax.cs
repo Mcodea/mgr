@@ -17,6 +17,8 @@ public sealed record StLiteral(StPos Pos, string Text, TokKind LiteralKind) : St
 public sealed record StName(StPos Pos, string Name) : StExpr(Pos);
 public sealed record StMember(StPos Pos, StExpr Target, string Member) : StExpr(Pos);
 public sealed record StBit(StPos Pos, StExpr Target, int Bit) : StExpr(Pos);
+/// <summary>Accès à un bit par expression : <c>tag.[indice]</c>.</summary>
+public sealed record StBitVar(StPos Pos, StExpr Target, StExpr Index) : StExpr(Pos);
 public sealed record StIndex(StPos Pos, StExpr Target, IReadOnlyList<StExpr> Indices) : StExpr(Pos);
 public sealed record StUnary(StPos Pos, string Op, StExpr Operand) : StExpr(Pos);
 public sealed record StBinary(StPos Pos, string Op, StExpr Left, StExpr Right) : StExpr(Pos);
@@ -459,6 +461,14 @@ public sealed class StParser
             if (IsOp("."))
             {
                 _p++;
+                if (IsOp("["))
+                {
+                    _p++;
+                    var bitIndex = Expr();
+                    ExpectOp("]");
+                    e = new StBitVar(pos, e, bitIndex);
+                    continue;
+                }
                 var tok = Next();
                 if (tok.Kind == TokKind.Ident) e = new StMember(pos, e, tok.Text);
                 else if (tok.Kind == TokKind.Int && int.TryParse(tok.Text, out var bit)) e = new StBit(pos, e, bit);

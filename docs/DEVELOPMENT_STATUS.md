@@ -1,5 +1,13 @@
 # État du développement
 
+## Session 2026-12-10 (14) — Claude (Sonnet 5.5, palier P1) — quatrième lot (3 fichiers) : accès dynamique à un bit, bruit sous appel inconnu
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
+Lot : MorseCode (MIT, export d'AOI et non projet complet), PID (sans licence, programme avec PIDE en FBD), PF527 (sans licence) ; usage local, rien copié.
+Défauts corrigés : `tag.[indice]` non géré (cascade de 16 erreurs ; 9 routines supplémentaires de LogixLibraries maintenant sans instruction inconnue) ; fausses erreurs de référence sous un appel inconnu.
+Tests : `dotnet test` → 171 réussis / 0 échoué (journal : `docs/journaux/2026-12-10-REEL4-dotnet-test.log`) ; 5 mutations détectées (2 invalides au départ car non compilables, rejouées ; un test RLL manquait, ajouté).
+Non-perte ST après correction : 592/592 et 42/42 routines sans instruction inconnue, 0 écart.
+Prochaine tâche concrète : `\Programme.Tag` ; arguments omis ; D-10 attend une décision.
+
 ## Session 2026-12-10 (13) — Claude (Sonnet 5.5, palier P1) — troisième lot : projets contrôleur complets (local)
 Jalon courant : J1a (inchangé). Aucun code modifié : constat seulement.
 Lot : 2 projets contrôleur complets d'un wiki public (licence du wiki non établie → usage local, rien copié). Fichiers probablement générés par un outil tiers (Owner="logicly"), non exportés par un Studio 5000 réel.

@@ -28,6 +28,7 @@ public sealed record IrType(string Name, string Kind, string? Reason = null, IrT
 [JsonDerivedType(typeof(IrVarRef), "variable")]
 [JsonDerivedType(typeof(IrMember), "membre")]
 [JsonDerivedType(typeof(IrBit), "bit")]
+[JsonDerivedType(typeof(IrBitVar), "bit_variable")]
 [JsonDerivedType(typeof(IrIndex), "index")]
 [JsonDerivedType(typeof(IrUnary), "unaire")]
 [JsonDerivedType(typeof(IrBinary), "binaire")]
@@ -39,6 +40,8 @@ public sealed record IrLiteral(IrType Type, SrcRef Src, string Text) : IrExpr(Ty
 public sealed record IrVarRef(IrType Type, SrcRef Src, string Name, string? Declaration, string? AliasFor) : IrExpr(Type, Src);
 public sealed record IrMember(IrType Type, SrcRef Src, IrExpr Target, string Member) : IrExpr(Type, Src);
 public sealed record IrBit(IrType Type, SrcRef Src, IrExpr Target, int Bit) : IrExpr(Type, Src);
+/// <summary>Accès à un bit dont le numéro est une expression (<c>tag.[indice]</c>).</summary>
+public sealed record IrBitVar(IrType Type, SrcRef Src, IrExpr Target, IrExpr Index) : IrExpr(Type, Src);
 public sealed record IrIndex(IrType Type, SrcRef Src, IrExpr Target, IReadOnlyList<IrExpr> Indices) : IrExpr(Type, Src);
 public sealed record IrUnary(IrType Type, SrcRef Src, string Op, IrExpr Operand) : IrExpr(Type, Src);
 public sealed record IrBinary(IrType Type, SrcRef Src, string Op, IrExpr Left, IrExpr Right) : IrExpr(Type, Src);

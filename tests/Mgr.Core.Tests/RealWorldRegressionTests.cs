@@ -207,3 +207,58 @@ public class StatementCountInvariantTests
         Assert.True(checkedCount > 0 && checkedCount == sources.Count, $"toutes les routines ST du source doivent être contrôlées ({checkedCount} sur {sources.Count})");
     }
 }
+
+[Trait("Exigence", "EX-IMP-01")]
+[Trait("Exigence", "EX-IR-01")]
+public class DynamicBitAndUnknownCallTests
+{
+    private static Mgr.Core.Import.ImportOutcome St(string tags, params string[] lines) =>
+        new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(TestData.StProgram(tags, lines), "t.L5X");
+
+    private static string Tags => TestData.Tag("w", "DINT") + TestData.Tag("i", "DINT") + TestData.Tag("b", "BOOL") + TestData.Tag("r", "REAL");
+
+    [Fact]
+    public void Acces_dynamique_a_un_bit_est_lu_en_lecture_et_en_ecriture()
+    {
+        var o = St(Tags, "b := w.[i];", "w.[i] := b;", "IF w.[i + 1] THEN", "b := TRUE;", "END_IF;");
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Severity == "ERREUR");
+        Assert.Equal("ANALYSEE", o.Ir.Programs[0].Routines[0].Status);
+        var a = o.Accesses!;
+        Assert.Equal(1, a.Facts.Count(f => f.Variable == "Program:P/w" && f.Access == "ECRITURE" && f.Path == "w.[*]"));
+        Assert.True(a.Facts.Count(f => f.Variable == "Program:P/i" && f.Access == "LECTURE") >= 3);   // l'indice est une lecture, partout
+    }
+
+    [Fact]
+    public void Acces_dynamique_controle_le_type_de_la_cible_et_celui_de_l_indice()
+    {
+        Assert.Contains(St(Tags, "b := r.[i];").Ir.Diagnostics, d => d.Code == "IR-TYP-03" && d.Severity == "ERREUR");   // REAL : pas de bits
+        Assert.Contains(St(Tags, "b := w.[r];").Ir.Diagnostics, d => d.Code == "IR-TYP-03" && d.Severity == "ERREUR");   // indice REAL
+    }
+
+    [Fact]
+    public void Arguments_d_un_appel_inconnu_ne_produisent_pas_de_fausses_erreurs_de_reference()
+    {
+        var o = St(Tags, "FONCTION_INCONNUE(MotCle, AutreMot, w);");
+        Assert.Single(o.Ir.Diagnostics, d => d.Code == "IR-RES-02");
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Code is "IR-RES-01" or "IR-RES-04");
+        Assert.Equal("PARTIELLE", o.Ir.Programs[0].Routines[0].Status);
+        // En revanche, une référence non résolue hors appel inconnu reste une erreur.
+        Assert.Contains(St(Tags, "b := MotCle;").Ir.Diagnostics, d => d.Code == "IR-RES-01");
+        // Et dans un appel connu (conversion), elle reste une erreur aussi.
+        Assert.Contains(St(Tags, "r := DINT_TO_REAL(MotCle);").Ir.Diagnostics, d => d.Code == "IR-RES-01");
+    }
+
+    [Fact]
+    public void Operandes_d_une_instruction_RLL_inconnue_ne_produisent_pas_de_fausses_erreurs_de_reference()
+    {
+        static Mgr.Core.Import.ImportOutcome Rll(string rung) => new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(
+            TestData.L5x("<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Tags>" + TestData.Tag("b", "BOOL") +
+                "</Tags><Routines><Routine Name=\"R\" Type=\"RLL\"><RLLContent><Rung Number=\"0\" Type=\"N\"><Text><![CDATA[" + rung + "]]></Text></Rung></RLLContent></Routine></Routines></Program></Programs>"), "t.L5X");
+        var o = Rll("XIC(b)INSTR_INCONNUE(MotCle,AutreMot);");
+        Assert.Single(o.Ir.Diagnostics, d => d.Code == "IR-RLL-02");
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Code is "IR-RES-01" or "IR-RES-04");
+        Assert.NotEqual("ANALYSEE", o.Ir.Programs[0].Routines[0].Status);
+        // Instruction connue : une référence non résolue reste une erreur.
+        Assert.Contains(Rll("XIC(MotCle)OTE(b);").Ir.Diagnostics, d => d.Code == "IR-RES-01");
+    }
+}

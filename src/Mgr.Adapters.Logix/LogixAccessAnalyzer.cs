@@ -24,7 +24,7 @@ public static class LogixAccessAnalyzer
         {
             switch (e)
             {
-                case IrVarRef or IrMember or IrBit or IrIndex:
+                case IrVarRef or IrMember or IrBit or IrBitVar or IrIndex:
                     Access(e, AccessKind.Read, basis);
                     foreach (var idx in IndexExprs(e)) Reads(idx, basis + " (indice)");
                     break;
@@ -124,6 +124,7 @@ public static class LogixAccessAnalyzer
         IrVarRef v => v,
         IrMember m => Root(m.Target),
         IrBit b => Root(b.Target),
+        IrBitVar bv => Root(bv.Target),
         IrIndex i => Root(i.Target),
         _ => null,
     };
@@ -132,6 +133,7 @@ public static class LogixAccessAnalyzer
     {
         IrMember m => IndexExprs(m.Target),
         IrBit b => IndexExprs(b.Target),
+        IrBitVar bv => IndexExprs(bv.Target).Append(bv.Index),
         IrIndex i => IndexExprs(i.Target).Concat(i.Indices),
         _ => [],
     };
@@ -141,6 +143,7 @@ public static class LogixAccessAnalyzer
         IrVarRef v => v.Name,
         IrMember m => $"{Path(m.Target)}.{m.Member}",
         IrBit b => $"{Path(b.Target)}.{b.Bit}",
+        IrBitVar bv => $"{Path(bv.Target)}.[*]",
         IrIndex i => $"{Path(i.Target)}[{string.Join(",", i.Indices.Select(_ => "*"))}]",
         _ => "?",
     };

@@ -487,8 +487,9 @@ public sealed class IrBuilder
                 continue;
             }
             _rungCtx = (rung, op.Column);
+            if (kind == "INCONNU") _quietResolution++;
             try { operands.Add(Expr(expr, sc)); }
-            finally { _rungCtx = null; }
+            finally { _rungCtx = null; if (kind == "INCONNU") _quietResolution--; }
         }
 
         if (info?.Operand0Type is { } want && operands.Count > 0 && !operands[0].Type.IsUnknown && !Cmp.Equals(operands[0].Type.Name, want))
@@ -571,6 +572,7 @@ public sealed class IrBuilder
     {
         IrMember m => Unknown(m.Target),
         IrBit b => Unknown(b.Target),
+        IrBitVar bv => Unknown(bv.Target) || Unknown(bv.Index),
         IrIndex i => Unknown(i.Target) || i.Indices.Any(Unknown),
         IrUnary u => Unknown(u.Operand),
         IrBinary b => Unknown(b.Left) || Unknown(b.Right),
@@ -608,7 +610,7 @@ public sealed class IrBuilder
         var src = Ref(a.Pos);
         var target = Expr(a.Target, sc);
         var value = Expr(a.Value, sc);
-        if (target is not (IrVarRef or IrMember or IrBit or IrIndex))
+        if (target is not (IrVarRef or IrMember or IrBit or IrBitVar or IrIndex))
             Diag("ERREUR", "IR-AFF-01", "la cible de l'affectation n'est pas une variable", src);
         else if (!target.Type.IsUnknown && !value.Type.IsUnknown && (target.Type.Kind == IrType.Array) != (value.Type.Kind == IrType.Array))
             Diag("ERREUR", "IR-TYP-09", $"affectation {value.Type.Name} → {target.Type.Name} : un tableau et un non-tableau ne sont pas de même forme", src);
@@ -660,7 +662,8 @@ public sealed class IrBuilder
                 var found = sc.Find(n.Name);
                 if (found is null)
                 {
-                    if (n.Name.Contains(':'))
+                    if (_quietResolution > 0) { }
+                    else if (n.Name.Contains(':'))
                         Diag("ERREUR", "IR-RES-04", $"« {n.Name} » : tag implicite de module d'E/S ou d'état système, non déclaré dans le projet ; la configuration des modules n'est pas analysée (OPAQUE)", src);
                     else
                         Diag("ERREUR", "IR-RES-01", $"référence « {n.Name} » non résolue dans la portée {sc.ScopeName}", src);
@@ -685,6 +688,19 @@ public sealed class IrBuilder
             {
                 var target = Expr(m.Target, sc);
                 return new IrMember(MemberType(target.Type, m.Member, src), src, target, m.Member);
+            }
+
+            case StBitVar bv:
+            {
+                var target = Expr(bv.Target, sc);
+                var index = Expr(bv.Index, sc);
+                IrType t = target.Type.IsUnknown ? IrType.Unknown("cible du bit non typée")
+                    : BitWidth(target.Type.Name) is null ? Bad($"accès bit sur le type non entier {target.Type.Name}")
+                    : !index.Type.IsUnknown && !IsInteger(index.Type) && index.Type.Name != "ANY_INT" ? Bad($"indice de bit de type {index.Type.Name} (entier attendu)")
+                    : IrType.Bool;
+                return new IrBitVar(t, src, target, index);
+
+                IrType Bad(string msg) { Diag("ERREUR", "IR-TYP-03", msg, src); return IrType.Unknown(msg); }
             }
 
             case StBit b:
@@ -737,7 +753,13 @@ public sealed class IrBuilder
     private IrCall Call(StCall c, Scope sc)
     {
         var src = Ref(c.Pos);
-        var args = c.Args.Select(a => Expr(a, sc)).ToList();
+        var parts0 = c.Name.Split("_TO_", StringSplitOptions.None);
+        bool known = _aois.ContainsKey(c.Name) || _cat.Instructions.ContainsKey(c.Name)
+            || (parts0.Length == 2 && _cat.Elementary.Contains(parts0[0]) && _cat.Elementary.Contains(parts0[1]));
+        if (!known) _quietResolution++;
+        List<IrExpr> args;
+        try { args = c.Args.Select(a => Expr(a, sc)).ToList(); }
+        finally { if (!known) _quietResolution--; }
 
         if (_aois.TryGetValue(c.Name, out var aoi))
         {
@@ -774,6 +796,13 @@ public sealed class IrBuilder
         Diag("ERREUR", "IR-RES-02", $"fonction ou instruction « {c.Name} » inconnue du projet et du catalogue", src);
         return new IrCall(IrType.Unknown($"appel « {c.Name} » non résolu"), src, c.Name, "INCONNU", args);
     }
+
+    /// <summary>
+    /// > 0 pendant l'évaluation des arguments d'un appel dont le destinataire est INCONNU : le rôle de ces arguments (variable, classe, attribut…)
+    /// n'est pas déterminable ; leurs « références non résolues » seraient des erreurs de source fictives. L'appel porte déjà son propre diagnostic
+    /// (IR-RES-02 / IR-RLL-02) et la routine reste PARTIELLE ; les références restent non résolues dans l'IR.
+    /// </summary>
+    private int _quietResolution;
 
     private readonly HashSet<TagDef> _aliasesInProgress = new(ReferenceEqualityComparer.Instance);
 

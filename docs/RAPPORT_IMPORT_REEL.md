@@ -65,7 +65,7 @@ Pour chaque routine ST **sans instruction inconnue**, le nombre d'instructions d
 
 | Lot | Routines ST | Sans instruction inconnue | Égalité exacte IR = source | Écarts |
 |---|---|---|---|---|
-| LogixLibraries (MIT) | 640 | 583 | 583 | **0** |
+| LogixLibraries (MIT) | 640 | 592 | 592 | **0** |
 | Second lot (local) | 95 | 42 | 42 | **0** |
 
 Dans les routines avec instruction inconnue (57 et 53), l'IR ne contient jamais **plus** d'instructions que la source. Ce contrôle prouve l'absence de perte ou d'invention d'instructions **en nombre** ; il ne prouve pas que chaque instruction est bien comprise. Il est repris en test permanent sur le corpus synthétique (`StatementCountInvariantTests`) ; la mutation « perdre la dernière instruction » est détectée par ce test.
@@ -83,6 +83,26 @@ Dans les routines avec instruction inconnue (57 et 53), l'IR ne contient jamais 
 
 - Les modules d'E/S restent OPAQUES (hors périmètre déclaré) ; l'élément de contrôleur `OpcUaInfo` est signalé INCONNU par le filet de sécurité.
 - `TON(Timer,?,?)` : le `?` est signalé « illisible ». Le libellé est perfectible (il s'agit d'un opérande non renseigné) ; le comportement n'est pas modifié pour ne pas changer un résultat attendu du corpus synthétique (R-03).
+
+## Quatrième lot : 3 fichiers désignés par l'utilisateur — constats et deux défauts supplémentaires
+
+| Fichier | Nature réelle (en-tête) | Licence | Usage |
+|---|---|---|---|
+| `MorseCode.L5X` (dépôt `danomagnum/PLC`) | **export d'AOI** (v20.05, 2019), *pas* un projet contrôleur complet comme annoncé ; l'attribut `Owner` contient un nom d'entreprise | MIT | local (origine industrielle probable : non archivé) |
+| `PID_TEMP_LOOP.L5X` (dépôt `dsanders0114-web/…PID-Temperature-Control`) | export de **programme** (v36.00, 2026) avec un bloc **PIDE en FBD** | aucune | local seulement |
+| `PF527_V4_AOI.L5X` (dépôt `W-P-I/_WPI-FunctionBlocks`) | export d'AOI (v33.00, 2022) | aucune | local seulement |
+
+Résultats après corrections : import sans plantage (3/3) ; non-perte d'instructions ST : 0 écart (Morse 2 routines, PID 1, PF527 3).
+
+| # | Défaut | Effet avant correction | Correction |
+|---|---|---|---|
+| 6 | Accès à un bit par expression `tag.[indice]` non géré | 16 erreurs en cascade dans Morse (le recouvrement d'erreur se décalait dans un `CASE` imbriqué) ; 9 routines de LogixLibraries concernées | nœud `IrBitVar` (cible entière, indice entier, l'indice est une lecture) |
+| 7 | Arguments d'un appel **inconnu** (ex. `GSV(Classe,Instance,Attribut,…)`) résolus comme des variables | fausses erreurs « référence non résolue » (393 + 265 + 5 sur les lots) | pas d'erreur de référence sous un appel inconnu ; l'appel garde son propre diagnostic (IR-RES-02 / IR-RLL-02), la routine reste PARTIELLE |
+
+Constats non corrigés :
+- PID : instructions RLL `MOVE`, `ABS`, `NEG`, `GT`, `LT`, `LE` (18) **absentes de mon catalogue** ; je ne peux pas confirmer sans documentation vérifiée qu'elles sont valides (le fichier date de 2026 et peut avoir été produit par un outil) ; bloc FBD `PIDE` inconnu du catalogue (1) ; élément `Description` INCONNU (1).
+- PF527 : `GSV` inconnue (2), `?` (2), `#` lexical (1).
+- Morse : une fonction inconnue (1) ; 16 avertissements de conversion entière → BOOL.
 
 ## Limites de ce constat
 
