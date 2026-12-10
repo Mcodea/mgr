@@ -31,8 +31,9 @@ public static class LogixAccessAnalyzer
                 case IrUnary u: Reads(u.Operand, basis); break;
                 case IrBinary b: Reads(b.Left, basis); Reads(b.Right, basis); break;
                 case IrCall c:
-                    // Fonction pure (conversion ou instruction à valeur de retour) : arguments lus. Sinon : non spécifié.
-                    if (c.CalleeKind == "CONVERSION" || (c.CalleeKind == "INSTRUCTION" && c.Type.Name != "VOID"))
+                    // Seule une CONVERSION (X_TO_Y, pure par définition de la norme) lit certainement ses arguments.
+                    // Une instruction à valeur de retour dépend du catalogue (« référencé, non vérifié ») : non spécifié.
+                    if (c.CalleeKind == "CONVERSION")
                         foreach (var a in c.Args) Reads(a, basis);
                     else { Unspec($"{c.CalleeKind}:{c.Callee}"); }
                     break;

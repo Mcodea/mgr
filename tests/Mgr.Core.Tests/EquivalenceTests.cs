@@ -148,3 +148,37 @@ public class EquivalenceTests
         Assert.Throws<InvalidOperationException>(() => EquivalenceContractBuilder.Build(o));
     }
 }
+
+[Trait("Exigence", "EX-EQV-01")]
+public class AccessReliabilityTests
+{
+    private static ImportOutcome Imp(byte[] l5x) => new ImportService([new LogixL5xAdapter()]).Import(l5x, "t.L5X");
+
+    [Fact]
+    public void Instruction_a_valeur_de_retour_ne_declare_aucune_lecture_son_role_depend_d_un_catalogue_non_verifie()
+    {
+        var o = Imp(TestData.StProgram(TestData.Tag("x", "REAL") + TestData.Tag("y", "REAL"), "y := ABS(x);"));
+        Assert.Equal(0, o.Accesses!.Facts.Count(f => f.Variable == "Program:P/x"));
+        Assert.Contains(o.Accesses.Unspecified, u => u.Element == "INSTRUCTION:ABS");
+        Assert.Equal(1, o.Accesses.Facts.Count(f => f.Variable == "Program:P/y" && f.Access == AccessKind.Write));
+    }
+
+    [Fact]
+    public void Conversion_X_TO_Y_lit_ses_arguments()
+    {
+        var o = Imp(TestData.StProgram(TestData.Tag("x", "DINT") + TestData.Tag("y", "REAL"), "y := DINT_TO_REAL(x);"));
+        Assert.Equal(1, o.Accesses!.Facts.Count(f => f.Variable == "Program:P/x" && f.Access == AccessKind.Read));
+    }
+
+    [Fact]
+    public void Comptages_declares_bornes_inferieures_des_qu_une_analyse_est_incomplete_et_exacts_sinon()
+    {
+        var partial = EquivalenceContractBuilder.Build(Imp(TestData.StProgram(TestData.Tag("a", "DINT"), "a := inconnu;")));
+        Assert.True(partial.AccessCountsAreLowerBounds);
+        var exact = EquivalenceContractBuilder.Build(Imp(TestData.StProgram(TestData.Tag("a", "DINT") + TestData.Tag("b", "DINT"), "a := b;")));
+        Assert.False(exact.AccessCountsAreLowerBounds);
+        Assert.Equal((1, 0), (exact.Variables.Single(v => v.Name == "b").Reads, exact.Variables.Single(v => v.Name == "b").Writes));
+        // Le corpus ST contient un appel d'AOI et TONR : ses comptages sont des bornes inférieures.
+        Assert.True(EquivalenceContractBuilder.Build(new ImportService([new LogixL5xAdapter()]).ImportFile(TestData.CorpusSt)).AccessCountsAreLowerBounds);
+    }
+}

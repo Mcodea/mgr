@@ -3,7 +3,7 @@
 Principe fixé par l'utilisateur (2026-12-09) : **« un outil fiable, pas d'approximation »**. Il précise R-01, R-02 et R-08 :
 l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqué INCONNU, PARTIEL ou OPAQUE, avec un diagnostic.
 
-## Ce qui est garanti et vérifié par des tests (`dotnet test`, 145 tests)
+## Ce qui est garanti et vérifié par des tests (`dotnet test`, 148 tests)
 | Garantie | Comment c'est vérifié |
 |---|---|
 | Aucun élément XML du fichier source n'est perdu silencieusement : chaque élément est lu, ou conservé brut, ou inventorié INCONNU | filet de sécurité dans l'importeur + test d'injection d'un élément inconnu sous **chacun** des éléments du corpus |
@@ -25,7 +25,7 @@ l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqu
 | SFC : graphe lu (étapes, transitions, branches/jambes, liens, arrêts) ; ID absent/dupliqué, lien pendant ou incomplet, nombre d'étapes initiales ≠ 1, opérande absent/illisible/non résolu, BranchType/BranchFlow non reconnus signalés ; **corps d'actions et conditions de transition inventoriés INCONNU avec leur contenu brut (jamais perdus)** | 7 tests dédiés + corpus `corpus/synthetique/j6-sfc/` + injection exhaustive |
 | Une routine SFC n'est **jamais** déclarée « ANALYSEE » | test sur le corpus + mutation détectée |
 | Tâches : type, période, priorité (1..15), watchdog, inhibition lus et validés ; un paramètre absent reste `null` (aucune valeur par défaut inventée) ; période absente d'une tâche périodique, valeurs illisibles ou hors plage, type inconnu, plus d'une tâche continue, programme planifié deux fois ou inexistant signalés ; déclencheur d'une tâche événementielle conservé brut et signalé | 15 cas de test + corpus ST |
-| Les tests détectent effectivement une régression | 17 mutations manuelles introduites puis retirées : toutes détectées (une d'entre elles ne l'était pas au départ : le test a été renforcé, puis la mutation rejouée) |
+| Les tests détectent effectivement une régression | 19 mutations manuelles introduites puis retirées : toutes détectées (une d'entre elles ne l'était pas au départ : le test a été renforcé, puis la mutation rejouée) |
 
 ## Ce qui n'est PAS encore garanti (et ne doit pas être présenté comme tel)
 | Limite | Conséquence | Ce qui lèverait la limite |
@@ -51,3 +51,5 @@ l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqu
 - Le contrat est un **brouillon non approuvé** : horizon, tolérances, entrées observables, état initial et relation de temps restent `A_DECIDER` ou `NON_DETERMINE`. Aucun chiffre n'est proposé ; `UnconditionalVerdictAllowed` reste faux tant qu'un élément n'est pas `DERIVE`.
 - L'analyse d'accès ne déclare que des lectures/écritures certaines (affectation ST, XIC/XIO/OTE/OTL/OTU, IRef/ORef FBD). Appels d'instructions, d'AOI et blocs : comptés « non spécifiés », jamais devinés. Les accès via alias ne sont pas rattachés à la cible (EQV-ALI-01).
 - Le rôle (entrée/sortie/interne) des variables est `INCONNU` : seule l'utilisateur ou un E/S réel peut le fixer.
+- Les comptages de lectures/écritures par variable sont des **bornes inférieures** dès que `AccessCountsAreLowerBounds` est vrai (usages non spécifiés, routines partielles, erreurs). Ils ne sont exacts que si cet indicateur est faux.
+- Les instructions à valeur de retour ne sont PAS tenues pour pures (catalogue non vérifié) ; seules les conversions X_TO_Y le sont.

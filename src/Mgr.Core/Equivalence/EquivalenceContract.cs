@@ -43,6 +43,7 @@ public sealed record EquivalenceContract(
     IReadOnlyList<ContractTask> Tasks,
     IReadOnlyList<UnspecifiedUse> UnspecifiedUses,
     int UnresolvedReferences,
+    bool AccessCountsAreLowerBounds,
     IReadOnlyList<ContractItem> Items,
     bool UnconditionalVerdictAllowed,
     string? Hash,
@@ -132,7 +133,7 @@ public static class EquivalenceContractBuilder
         items = items.OrderBy(i => i.Id, StringComparer.Ordinal).ToList();
 
         var contract = new EquivalenceContract(Version, StatusDraft, ReviewPending, identity, variables, tasks, acc.Unspecified,
-            acc.UnresolvedReferences, items, UnconditionalVerdictAllowed: items.All(i => i.Status == ItemStatus.Derived), Hash: null, Approval: null);
+            acc.UnresolvedReferences, acc.Unspecified.Count > 0 || acc.UnresolvedReferences > 0 || incomplete.Count > 0 || ir.Diagnostics.Any(d => d.Severity == "ERREUR"), items, UnconditionalVerdictAllowed: items.All(i => i.Status == ItemStatus.Derived), Hash: null, Approval: null);
         return contract with { Hash = ComputeHash(contract) };
     }
 

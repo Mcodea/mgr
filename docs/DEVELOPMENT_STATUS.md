@@ -1,5 +1,15 @@
 # État du développement
 
+## Session 2026-12-10 (8) — Claude (Sonnet 5.5, palier P1) — audit de fiabilité de l'analyse d'accès
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
+Défauts trouvés dans mon propre code de la session (6) et corrigés :
+1. Les arguments d'une instruction à valeur de retour étaient comptés « lus » alors que ce rôle dépend du catalogue (« référencé, non vérifié ») : c'était une supposition. Désormais seules les CONVERSIONS X_TO_Y lisent certainement leurs arguments ; les instructions sont « non spécifiées ».
+2. Les comptages lecture/écriture par variable étaient présentés comme exacts alors qu'ils sont sous-estimés si une routine est partielle : le contrat porte désormais `AccessCountsAreLowerBounds` (vrai dès qu'il y a usage non spécifié, référence non résolue, routine non analysée ou erreur de diagnostic).
+Tests : `dotnet test` → 148 réussis / 0 échoué (journal : `docs/journaux/2026-12-10-FIABILITE-ACCES-dotnet-test.log`).
+Mutations sur code de production : 2 détectées (réintroduction du défaut 1 ; masquage de l'indicateur du défaut 2).
+Limite reconnue : la mutation de la session (7) portait sur du code de test, preuve faible ; ne pas la citer comme preuve du noyau.
+Prochaine tâche concrète : poursuite de l'audit (RLL/FBD/SFC/tâches) avant source maps et sérialisation.
+
 ## Session 2026-12-10 (7) — Claude (Sonnet 5.5, palier P1) — adaptateur tiers fictif (EX-ARC-04)
 Jalon courant : J1a (inchangé) ; travail préparatoire J2. Aucun jalon J3–J6 franchi.
 Modifications : `tests/Mgr.Core.Tests/ThirdPartyAdapterTests.cs` — adaptateur fictif « TinyPLC/1 » (adressage absolu, types WORD/BIT, périodes en µs, aucun langage Logix) défini dans les tests ; le noyau et le contrat d'équivalence fonctionnent sans modification.

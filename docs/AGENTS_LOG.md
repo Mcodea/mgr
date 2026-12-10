@@ -11,3 +11,4 @@
 | 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Validation des paramètres de tâches (IR-TSK), lot de questions D-01…D-09, 120 tests, 3 mutations détectées |
 | 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P2 | Contrat d'équivalence brouillon (analyse d'accès certains, empreinte, CLI `contract`), 140 tests, 2 mutations détectées ; en attente de relecture indépendante |
 | 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Adaptateur tiers fictif TinyPLC (EX-ARC-04), 145 tests, travail poursuivi sur valeurs par défaut |
+| 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Audit de fiabilité de l'analyse d'accès : 2 défauts propres corrigés, 148 tests, 2 mutations de production détectées |
