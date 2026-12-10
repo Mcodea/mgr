@@ -1,5 +1,12 @@
 # État du développement
 
+## Session 2026-12-10 (16) — Claude (Sonnet 5.5, palier P1) — `#region` / `#endregion` (D-10) sur source documentaire
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi. EN ATTENTE DE RELECTURE INDÉPENDANTE.
+Recherche web (demandée par l'utilisateur) : la doc Rockwell « About outlining in Structured Text routines » (37.00) confirme que `#region`/`#endregion` sont des marqueurs de repli de l'éditeur → reconnus comme commentaires en début de ligne uniquement (D-10 mis à jour).
+Recherches sans résultat exploitable : dépôt GitHub sous licence ouverte avec SFC L5X (aucun trouvé) ; texte des pages d'instructions GRT/LES/MOV (seule l'existence du manuel 1756-RM003 et le renommage MOV→MOVE en v36 sont indiqués) : le catalogue reste « non vérifié ».
+Tests : 180 réussis / 0 échoué (journal : `docs/journaux/2026-12-10-REEL6-dotnet-test.log`) ; mutation (reconnaissance désactivée) détectée.
+Mesure : second lot 91/95 routines ST sans instruction inconnue (46 avant), 0 écart de comptage ; restant : 4 routines (`%` lexical, etc.).
+
 ## Session 2026-12-10 (15) — Claude (Sonnet 5.5, palier P1) — arguments omis et préfixe `\`
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
 Défauts corrigés : arguments omis dans un appel (`IrOmitted`, IR-ST-04 vers un appelé connu) ; chemins préfixés par `\` lus sans interpréter la portée (IR-RES-05).

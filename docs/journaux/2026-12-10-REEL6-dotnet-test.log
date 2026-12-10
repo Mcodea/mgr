@@ -1,0 +1,14 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Mgr.Core -> <depot>/src/Mgr.Core/bin/Debug/net10.0/Mgr.Core.dll
+  Mgr.Adapters.Logix -> <depot>/src/Mgr.Adapters.Logix/bin/Debug/net10.0/Mgr.Adapters.Logix.dll
+  Mgr.Cli -> <depot>/src/Mgr.Cli/bin/Debug/net10.0/migrate.dll
+  Mgr.Core.Tests -> <depot>/tests/Mgr.Core.Tests/bin/Debug/net10.0/Mgr.Core.Tests.dll
+Test run for <depot>/tests/Mgr.Core.Tests/bin/Debug/net10.0/Mgr.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   180, Skipped:     0, Total:   180, Duration: 1 s - Mgr.Core.Tests.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

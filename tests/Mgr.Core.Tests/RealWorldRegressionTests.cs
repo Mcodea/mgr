@@ -310,3 +310,26 @@ public class OmittedArgsAndQualifiedPathTests
         Assert.Contains(St("x := \\1;").Ir.Diagnostics, d => d.Code == "IR-ST-01");
     }
 }
+
+public class RegionDirectiveTests
+{
+    private static Mgr.Core.Import.ImportOutcome St(params string[] lines) =>
+        new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(
+            TestData.StProgram(TestData.Tag("x", "DINT"), lines), "t.L5X");
+
+    [Fact]
+    public void Region_et_endregion_en_debut_de_ligne_sont_des_marqueurs_de_repli_sans_effet()
+    {
+        var o = St("#region Init", "x := 1;", "  #ENDREGION", "x := 2;");
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Code is "IR-ST-01");
+        Assert.Equal("ANALYSEE", o.Ir.Programs[0].Routines[0].Status);
+    }
+
+    [Fact]
+    public void Dieze_ailleurs_qu_en_directive_de_repli_reste_une_erreur()
+    {
+        Assert.Contains(St("x := 1; #region").Ir.Diagnostics, d => d.Code == "IR-ST-01");
+        Assert.Contains(St("#regions", "x := 1;").Ir.Diagnostics, d => d.Code == "IR-ST-01");
+        Assert.Contains(St("#pragma", "x := 1;").Ir.Diagnostics, d => d.Code == "IR-ST-01");
+    }
+}

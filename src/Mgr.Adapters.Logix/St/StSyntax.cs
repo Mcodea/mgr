@@ -51,6 +51,24 @@ public static class StLexer
         @"\G(?:[A-Za-z_][A-Za-z0-9_]*(?::[0-9]+)?:(?:I|O|C)|S:[A-Za-z]+)(?![A-Za-z0-9_])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    /// <summary>
+    /// Directive de repli de l'éditeur ST (« #region » / « #endregion ») : documentée par Rockwell (« About outlining in Structured Text routines »,
+    /// Studio 5000 Logix Designer 37.00, section structured-text-editor) comme segment repliable défini par une ligne commençant par ce mot.
+    /// Reconnue seulement en début de ligne et suivie d'une fin de mot ; sans effet sur l'exécution, traitée comme un commentaire.
+    /// </summary>
+    private static bool IsRegionDirective(string text, int i)
+    {
+        for (int k = i - 1; k >= 0 && text[k] != '\n'; k--)
+            if (!char.IsWhiteSpace(text[k])) return false;
+        foreach (var kw in new[] { "#endregion", "#region" })
+        {
+            if (string.Compare(text, i, kw, 0, kw.Length, StringComparison.OrdinalIgnoreCase) != 0) continue;
+            int e = i + kw.Length;
+            return e >= text.Length || !(char.IsAsciiLetterOrDigit(text[e]) || text[e] == '_');
+        }
+        return false;
+    }
+
     private static readonly string[] Ops = ["[:=]", ":=", "<=", ">=", "<>", "**", "..", "(", ")", "[", "]", ",", ";", ":", ".", "+", "-", "*", "/", "=", "<", ">", "&"];
 
     /// <param name="lineNumbers">Numéro L5X de chaque ligne du texte (index = ligne physique).</param>
@@ -72,6 +90,7 @@ public static class StLexer
         {
             char c = text[i];
             if (char.IsWhiteSpace(c)) { Advance(1); continue; }
+            if (c == '#' && IsRegionDirective(text, i)) { while (i < text.Length && text[i] != '\n') Advance(1); continue; }
             if (c == '/' && Peek(text, i + 1) == '/') { while (i < text.Length && text[i] != '\n') Advance(1); continue; }
             if (c == '(' && Peek(text, i + 1) == '*') { SkipBlock(text, ref i, "*)", Advance, Pos()); continue; }
             if (c == '/' && Peek(text, i + 1) == '*') { SkipBlock(text, ref i, "*/", Advance, Pos()); continue; }

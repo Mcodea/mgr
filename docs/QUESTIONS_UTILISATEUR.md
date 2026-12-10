@@ -20,9 +20,8 @@ Date : 2026-12-10. Les travaux continuent sur les **valeurs par défaut** ci-des
 3. **Prompt maître** : corriger le commentaire de fin (`v2.0` → `v2.1`) et créer `docs/CHANGELOG_EXIGENCES.md` ? (Toute modification du prompt passe par vous.)
 4. **Hôtes réseau** : `literature.rockwellautomation.com` et `www.plcopen.org` sont refusés par le réseau de la session de développement ; leur ouverture permettrait de citer les documents exacts (EX-NOR-05).
 
-## D-10 — `#region` / `#endregion` dans le ST (décision à prendre, valeur par défaut appliquée)
+## D-10 — `#region` / `#endregion` dans le ST (RÉSOLU par source vérifiable, à confirmer)
 
-Des exports réels contiennent des lignes `#region …` / `#endregion` dans le code ST. Sans documentation constructeur vérifiée (hôtes bloqués), je ne peux pas prouver qu'elles sont de purs marqueurs de pliage sans effet à l'exécution.
-**Valeur par défaut appliquée :** ne pas les ignorer ; l'instruction reste « inconnue » et la routine PARTIELLE (53 cas dans le second lot).
-**Décision demandée :** confirmer, avec une référence vérifiable, qu'elles sont non exécutables ; je les lirai alors comme marqueurs dans l'IR (avec test).
-
+La documentation Rockwell « About outlining in Structured Text routines » (Studio 5000 Logix Designer 37.00, https://www.rockwellautomation.com/en-no/docs/studio-5000-logix-designer/37-00/contents-ditamap/studio-5000-logix-designer/structured-text-editor/enter-structured-text-logic/about-outlining-in-structured-text-routines.html) décrit `#region` / `#endregion` comme marqueurs de segments repliables de l'éditeur (le repli automatique couvre aussi `if`, `while`, `repeat`, `for`, `case`), et les liste parmi les extraits de code prédéfinis. Ce sont donc des aides d'édition sans effet d'exécution.
+**Appliqué :** reconnus uniquement en début de ligne, suivis d'une fin de mot, insensibles à la casse, traités comme un commentaire (tests `RegionDirectiveTests`, mutation détectée). `#` ailleurs, `#regions`, `#pragma` restent des erreurs lexicales.
+**Réserve :** page lue via un moteur de recherche, non téléchargée (CDN du constructeur bloqué) ; relecture indépendante en attente. Contredire cette décision ne demande que de retirer la reconnaissance dans `StLexer`.

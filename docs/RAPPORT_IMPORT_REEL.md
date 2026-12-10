@@ -123,3 +123,7 @@ Effet mesuré (versions avant/après) :
 - Les routines classées ANALYSEE n'ont pas été relues contre le texte source une par une.
 - FBD : seulement 7 routines d'un seul dépôt ; la lecture FBD (ordre d'évaluation, broches, boucles) n'est pas vérifiée contre une sémantique de référence.
 - Un seul auteur par lot, un seul style de programmation : ne prouve pas la couverture d'autres bibliothèques (FBD, SFC, projets contrôleur complets, E/S).
+
+## 6ème étape — `#region` reconnu (source : documentation Rockwell, voir D-10)
+- Second lot : 91 routines ST sur 95 sans instruction inconnue (46 avant) ; comptage des instructions == comptage des `;` sur les 91, 0 écart.
+- Les 4 restantes contiennent des erreurs lexicales (`%`) ou syntaxiques, laissées en erreur.
