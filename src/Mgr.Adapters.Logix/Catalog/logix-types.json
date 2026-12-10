@@ -1,5 +1,5 @@
 {
-  "_avertissement": "Catalogue de données (EX-CAT-01). Types et instructions RÉFÉRENCÉS d'après la documentation publique Logix 5000 ; aucune sémantique n'est qualifiée. Les membres listés servent uniquement au typage des références. Instructions ladder (instructions_rll) : noms, arités et type du premier opérande RÉFÉRENCÉS d'après la documentation publique, non vérifiés contre le manuel de la version visée. Blocs FBD (blocs_fbd) : liste RÉFÉRENCÉE, non vérifiée, non exhaustive ; un bloc absent est signalé, jamais accepté.",
+  "_avertissement": "Catalogue de données (EX-CAT-01). Types et instructions RÉFÉRENCÉS d'après la documentation publique Logix 5000 ; aucune sémantique n'est qualifiée. Les membres listés servent uniquement au typage des références. Instructions ladder (instructions_rll) : noms, arités et type du premier opérande RÉFÉRENCÉS d'après la documentation publique, non vérifiés contre le manuel de la version visée. Blocs FBD (blocs_fbd) : liste RÉFÉRENCÉE, non vérifiée, non exhaustive ; un bloc absent est signalé, jamais accepté. Section documentees_rm014 : mnémoniques, formes et nombres d'opérandes EXTRAITS de la documentation Rockwell 1756-RM014 (tables Neutral Text Format, pages indiquées ; générés par tools/extrait_instructions_rm014.py) : ils établissent l'existence et la forme d'écriture, JAMAIS les rôles lecture/écriture des opérandes ni la sémantique. Non qualifié sur Studio 5000.",
   "elementaires": [
     "BOOL",
     "SINT",
@@ -278,5 +278,1693 @@
     "SEL",
     "OSRI",
     "OSFI"
-  ]
+  ],
+  "documentees_rm014": {
+    "source": "Rockwell 1756-RM014 (Logix 5000 Controllers Import/Export), tables Neutral Text Format : ladder p. 211-222, ST p. 291-300",
+    "rll": {
+      "ABL": {
+        "operandes": 3,
+        "page": 211
+      },
+      "ABS": {
+        "operandes": 2,
+        "page": 212
+      },
+      "ACB": {
+        "operandes": 3,
+        "page": 212
+      },
+      "ACL": {
+        "operandes": 3,
+        "page": 212
+      },
+      "ACS": {
+        "operandes": 2,
+        "page": 212
+      },
+      "ADD": {
+        "operandes": 3,
+        "page": 212
+      },
+      "AFI": {
+        "operandes": 0,
+        "page": 212
+      },
+      "AHL": {
+        "operandes": 5,
+        "page": 212
+      },
+      "ALMA": {
+        "operandes": 5,
+        "page": 212
+      },
+      "ALMD": {
+        "operandes": 5,
+        "page": 212
+      },
+      "AND": {
+        "operandes": 3,
+        "page": 212
+      },
+      "ARD": {
+        "operandes": 5,
+        "page": 212
+      },
+      "ARL": {
+        "operandes": 5,
+        "page": 212
+      },
+      "ASN": {
+        "operandes": 2,
+        "page": 212
+      },
+      "ATN": {
+        "operandes": 2,
+        "page": 212
+      },
+      "AVC": {
+        "operandes": 12,
+        "page": 212
+      },
+      "AVE": {
+        "operandes": 6,
+        "page": 212
+      },
+      "AWA": {
+        "operandes": 5,
+        "page": 212
+      },
+      "AWT": {
+        "operandes": 5,
+        "page": 212
+      },
+      "BRK": {
+        "operandes": 0,
+        "page": 212
+      },
+      "BSL": {
+        "operandes": 4,
+        "page": 212
+      },
+      "BSR": {
+        "operandes": 4,
+        "page": 213
+      },
+      "BTD": {
+        "operandes": 5,
+        "page": 213
+      },
+      "CBCM": {
+        "operandes": 14,
+        "page": 213
+      },
+      "CBIM": {
+        "operandes": 11,
+        "page": 213
+      },
+      "CBSSM": {
+        "operandes": 11,
+        "page": 213
+      },
+      "CLR": {
+        "operandes": 1,
+        "page": 213
+      },
+      "CMP": {
+        "operandes": 1,
+        "page": 213
+      },
+      "CONCAT": {
+        "operandes": 3,
+        "page": 213
+      },
+      "COP": {
+        "operandes": 3,
+        "page": 213
+      },
+      "COS": {
+        "operandes": 2,
+        "page": 213
+      },
+      "CPM": {
+        "operandes": 10,
+        "page": 213
+      },
+      "CPS": {
+        "operandes": 3,
+        "page": 213
+      },
+      "CPT": {
+        "operandes": 2,
+        "page": 213
+      },
+      "CROUT": {
+        "operandes": 9,
+        "page": 213
+      },
+      "CSM": {
+        "operandes": 8,
+        "page": 213
+      },
+      "CTD": {
+        "operandes": 3,
+        "page": 213
+      },
+      "CTU": {
+        "operandes": 3,
+        "page": 213
+      },
+      "DCM": {
+        "operandes": 8,
+        "page": 213
+      },
+      "DCS": {
+        "operandes": 10,
+        "page": 214
+      },
+      "DCSRT": {
+        "operandes": 9,
+        "page": 214
+      },
+      "DCST": {
+        "operandes": 11,
+        "page": 214
+      },
+      "DCSTL": {
+        "operandes": 14,
+        "page": 214
+      },
+      "DCSTM": {
+        "operandes": 15,
+        "page": 214
+      },
+      "DDT": {
+        "operandes": 9,
+        "page": 214
+      },
+      "DEG": {
+        "operandes": 2,
+        "page": 214
+      },
+      "DELETE": {
+        "operandes": 4,
+        "page": 214
+      },
+      "DIN": {
+        "operandes": 6,
+        "page": 214
+      },
+      "DIV": {
+        "operandes": 3,
+        "page": 214
+      },
+      "DTOS": {
+        "operandes": 2,
+        "page": 214
+      },
+      "DTR": {
+        "operandes": 3,
+        "page": 214
+      },
+      "ENPEN": {
+        "operandes": 6,
+        "page": 214
+      },
+      "EOT": {
+        "operandes": 1,
+        "page": 214
+      },
+      "EPMS": {
+        "operandes": 12,
+        "page": 214
+      },
+      "EQU": {
+        "operandes": 2,
+        "page": 214
+      },
+      "ESTOP": {
+        "operandes": 6,
+        "page": 215
+      },
+      "EVENT": {
+        "operandes": 1,
+        "page": 215
+      },
+      "FAL": {
+        "operandes": 6,
+        "page": 215
+      },
+      "FBC": {
+        "operandes": 9,
+        "page": 215
+      },
+      "FFL": {
+        "operandes": 5,
+        "page": 215
+      },
+      "FFU": {
+        "operandes": 5,
+        "page": 215
+      },
+      "FIND": {
+        "operandes": 4,
+        "page": 215
+      },
+      "FLL": {
+        "operandes": 3,
+        "page": 215
+      },
+      "FOR": {
+        "operandes": 5,
+        "page": 215
+      },
+      "FPMS": {
+        "operandes": 7,
+        "page": 215
+      },
+      "FRD": {
+        "operandes": 2,
+        "page": 215
+      },
+      "FSBM": {
+        "operandes": 19,
+        "page": 215
+      },
+      "FSC": {
+        "operandes": 5,
+        "page": 215
+      },
+      "GEQ": {
+        "operandes": 2,
+        "page": 215
+      },
+      "GRT": {
+        "operandes": 2,
+        "page": 215
+      },
+      "GSV": {
+        "operandes": 4,
+        "page": 215
+      },
+      "INSERT": {
+        "operandes": 4,
+        "page": 215
+      },
+      "IOT": {
+        "operandes": 1,
+        "page": 215
+      },
+      "JMP": {
+        "operandes": 1,
+        "page": 215
+      },
+      "JSR": {
+        "operandes": 5,
+        "page": 215
+      },
+      "JXR": {
+        "operandes": 4,
+        "page": 215
+      },
+      "LBL": {
+        "operandes": 1,
+        "page": 216
+      },
+      "LC": {
+        "operandes": 8,
+        "page": 216
+      },
+      "LEQ": {
+        "operandes": 2,
+        "page": 216
+      },
+      "LES": {
+        "operandes": 2,
+        "page": 216
+      },
+      "LFL": {
+        "operandes": 5,
+        "page": 216
+      },
+      "LFU": {
+        "operandes": 5,
+        "page": 216
+      },
+      "LIM": {
+        "operandes": 3,
+        "page": 216
+      },
+      "LN": {
+        "operandes": 2,
+        "page": 216
+      },
+      "LOG": {
+        "operandes": 2,
+        "page": 216
+      },
+      "LOWER": {
+        "operandes": 2,
+        "page": 216
+      },
+      "MAAT": {
+        "operandes": 2,
+        "page": 216
+      },
+      "MAFR": {
+        "operandes": 2,
+        "page": 216
+      },
+      "MAG": {
+        "operandes": 12,
+        "page": 216
+      },
+      "MAH": {
+        "operandes": 2,
+        "page": 216
+      },
+      "MAHD": {
+        "operandes": 4,
+        "page": 216
+      },
+      "MAJ": {
+        "operandes": 12,
+        "page": 216
+      },
+      "MAM": {
+        "operandes": 13,
+        "page": 216
+      },
+      "MAOC": {
+        "operandes": 14,
+        "page": 216
+      },
+      "MAPC": {
+        "operandes": 13,
+        "page": 217
+      },
+      "MAR": {
+        "operandes": 6,
+        "page": 217
+      },
+      "MAS": {
+        "operandes": 6,
+        "page": 217
+      },
+      "MASD": {
+        "operandes": 2,
+        "page": 217
+      },
+      "MASR": {
+        "operandes": 2,
+        "page": 217
+      },
+      "MATC": {
+        "operandes": 8,
+        "page": 217
+      },
+      "MAW": {
+        "operandes": 4,
+        "page": 217
+      },
+      "MCCD": {
+        "operandes": 13,
+        "page": 217
+      },
+      "MCCM": {
+        "operandes": 17,
+        "page": 217
+      },
+      "MCCP": {
+        "operandes": 6,
+        "page": 217
+      },
+      "MCD": {
+        "operandes": 12,
+        "page": 217
+      },
+      "MCLM": {
+        "operandes": 14,
+        "page": 217
+      },
+      "MCR": {
+        "operandes": 0,
+        "page": 217
+      },
+      "MCS": {
+        "operandes": 6,
+        "page": 218
+      },
+      "MCSD": {
+        "operandes": 2,
+        "page": 218
+      },
+      "MCSR": {
+        "operandes": 2,
+        "page": 218
+      },
+      "MCSV": {
+        "operandes": 6,
+        "page": 218
+      },
+      "MCT": {
+        "operandes": 5,
+        "page": 218
+      },
+      "MCTP": {
+        "operandes": 8,
+        "page": 218
+      },
+      "MDF": {
+        "operandes": 2,
+        "page": 218
+      },
+      "MDO": {
+        "operandes": 4,
+        "page": 218
+      },
+      "MDOC": {
+        "operandes": 4,
+        "page": 218
+      },
+      "MDR": {
+        "operandes": 2,
+        "page": 218
+      },
+      "MDW": {
+        "operandes": 2,
+        "page": 218
+      },
+      "MEQ": {
+        "operandes": 3,
+        "page": 218
+      },
+      "MGS": {
+        "operandes": 3,
+        "page": 218
+      },
+      "MGSD": {
+        "operandes": 2,
+        "page": 218
+      },
+      "MGSP": {
+        "operandes": 2,
+        "page": 218
+      },
+      "MGSR": {
+        "operandes": 2,
+        "page": 218
+      },
+      "MID": {
+        "operandes": 4,
+        "page": 218
+      },
+      "MMVC": {
+        "operandes": 10,
+        "page": 218
+      },
+      "MOD": {
+        "operandes": 3,
+        "page": 218
+      },
+      "MOV": {
+        "operandes": 2,
+        "page": 218
+      },
+      "MRAT": {
+        "operandes": 2,
+        "page": 218
+      },
+      "MRHD": {
+        "operandes": 3,
+        "page": 218
+      },
+      "MRP": {
+        "operandes": 5,
+        "page": 218
+      },
+      "MSF": {
+        "operandes": 2,
+        "page": 219
+      },
+      "MSG": {
+        "operandes": 1,
+        "page": 219
+      },
+      "MSO": {
+        "operandes": 2,
+        "page": 219
+      },
+      "MUL": {
+        "operandes": 3,
+        "page": 219
+      },
+      "MVC": {
+        "operandes": 9,
+        "page": 219
+      },
+      "MVM": {
+        "operandes": 3,
+        "page": 219
+      },
+      "NEG": {
+        "operandes": 2,
+        "page": 219
+      },
+      "NEQ": {
+        "operandes": 2,
+        "page": 219
+      },
+      "NOP": {
+        "operandes": 0,
+        "page": 219
+      },
+      "NOT": {
+        "operandes": 2,
+        "page": 219
+      },
+      "ONS": {
+        "operandes": 1,
+        "page": 219
+      },
+      "OR": {
+        "operandes": 3,
+        "page": 219
+      },
+      "OSF": {
+        "operandes": 2,
+        "page": 219
+      },
+      "OSR": {
+        "operandes": 2,
+        "page": 219
+      },
+      "OTE": {
+        "operandes": 1,
+        "page": 219
+      },
+      "OTL": {
+        "operandes": 1,
+        "page": 219
+      },
+      "OTU": {
+        "operandes": 1,
+        "page": 219
+      },
+      "PATT": {
+        "operandes": 2,
+        "page": 219
+      },
+      "PCLF": {
+        "operandes": 1,
+        "page": 219
+      },
+      "PCMD": {
+        "operandes": 3,
+        "page": 219
+      },
+      "PDET": {
+        "operandes": 1,
+        "page": 219
+      },
+      "PFL": {
+        "operandes": 1,
+        "page": 219
+      },
+      "PID": {
+        "operandes": 7,
+        "page": 219
+      },
+      "POVR": {
+        "operandes": 3,
+        "page": 219
+      },
+      "PPD": {
+        "operandes": 0,
+        "page": 219
+      },
+      "PRNP": {
+        "operandes": 0,
+        "page": 220
+      },
+      "PSC": {
+        "operandes": 0,
+        "page": 220
+      },
+      "PXRQ": {
+        "operandes": 3,
+        "page": 220
+      },
+      "RAD": {
+        "operandes": 2,
+        "page": 220
+      },
+      "RES": {
+        "operandes": 1,
+        "page": 220
+      },
+      "RET": {
+        "operandes": 2,
+        "page": 220
+      },
+      "RIN": {
+        "operandes": 6,
+        "page": 220
+      },
+      "ROUT": {
+        "operandes": 6,
+        "page": 220
+      },
+      "RTO": {
+        "operandes": 3,
+        "page": 220
+      },
+      "RTOS": {
+        "operandes": 2,
+        "page": 220
+      },
+      "SBR": {
+        "operandes": 3,
+        "page": 220
+      },
+      "SFP": {
+        "operandes": 2,
+        "page": 220
+      },
+      "SFR": {
+        "operandes": 2,
+        "page": 220
+      },
+      "SIN": {
+        "operandes": 2,
+        "page": 220
+      },
+      "SIZE": {
+        "operandes": 3,
+        "page": 220
+      },
+      "SMAT": {
+        "operandes": 7,
+        "page": 220
+      },
+      "SQI": {
+        "operandes": 6,
+        "page": 220
+      },
+      "SQL": {
+        "operandes": 5,
+        "page": 220
+      },
+      "SQO": {
+        "operandes": 6,
+        "page": 220
+      },
+      "SQR": {
+        "operandes": 2,
+        "page": 220
+      },
+      "SRT": {
+        "operandes": 5,
+        "page": 220
+      },
+      "SSV": {
+        "operandes": 4,
+        "page": 220
+      },
+      "STD": {
+        "operandes": 6,
+        "page": 220
+      },
+      "STOD": {
+        "operandes": 2,
+        "page": 220
+      },
+      "STOR": {
+        "operandes": 2,
+        "page": 221
+      },
+      "SUB": {
+        "operandes": 3,
+        "page": 221
+      },
+      "SWPB": {
+        "operandes": 3,
+        "page": 221
+      },
+      "TAN": {
+        "operandes": 2,
+        "page": 221
+      },
+      "THRS": {
+        "operandes": 8,
+        "page": 221
+      },
+      "THRSE": {
+        "operandes": 10,
+        "page": 221
+      },
+      "TND": {
+        "operandes": 0,
+        "page": 221
+      },
+      "TOD": {
+        "operandes": 2,
+        "page": 221
+      },
+      "TOF": {
+        "operandes": 3,
+        "page": 221
+      },
+      "TON": {
+        "operandes": 3,
+        "page": 221
+      },
+      "TRN": {
+        "operandes": 2,
+        "page": 221
+      },
+      "TSAM": {
+        "operandes": 14,
+        "page": 221
+      },
+      "TSSM": {
+        "operandes": 15,
+        "page": 221
+      },
+      "UID": {
+        "operandes": 0,
+        "page": 221
+      },
+      "UIE": {
+        "operandes": 0,
+        "page": 221
+      },
+      "UPPER": {
+        "operandes": 2,
+        "page": 221
+      },
+      "XIC": {
+        "operandes": 1,
+        "page": 221
+      },
+      "XIO": {
+        "operandes": 1,
+        "page": 221
+      },
+      "XOR": {
+        "operandes": 3,
+        "page": 222
+      },
+      "XPY": {
+        "operandes": 3,
+        "page": 222
+      }
+    },
+    "st": {
+      "ABL": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 291
+      },
+      "ABS": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 291
+      },
+      "ACB": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 291
+      },
+      "ACL": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 291
+      },
+      "ACOS": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 291
+      },
+      "ADD": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 291
+      },
+      "AHL": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 292
+      },
+      "ALM": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 292
+      },
+      "ALMA": {
+        "forme": "appel",
+        "operandes": 5,
+        "page": 292
+      },
+      "ALMD": {
+        "forme": "appel",
+        "operandes": 6,
+        "page": 292
+      },
+      "AND": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 292
+      },
+      "ARD": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 292
+      },
+      "ARL": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 292
+      },
+      "ASIN": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 292
+      },
+      "ATAN": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 292
+      },
+      "AWA": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 292
+      },
+      "AWT": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 292
+      },
+      "BAND": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 292
+      },
+      "BNOT": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 292
+      },
+      "BOR": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 292
+      },
+      "BTDT": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 292
+      },
+      "BXOR": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 292
+      },
+      "CASE...OF": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 292
+      },
+      "CLR": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 293
+      },
+      "CONCAT": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 293
+      },
+      "COP": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 293
+      },
+      "COS": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 293
+      },
+      "CPS": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 293
+      },
+      "CTUD": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 293
+      },
+      "D2SD": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 293
+      },
+      "D3SD": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 293
+      },
+      "DEDT": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 293
+      },
+      "DEG": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 293
+      },
+      "DELETE": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 293
+      },
+      "DERV": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 293
+      },
+      "DFF": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 293
+      },
+      "DIV": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 293
+      },
+      "DTOS": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 293
+      },
+      "EOT": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 293
+      },
+      "EQU": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 293
+      },
+      "ESEL": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 293
+      },
+      "EVENT": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 293
+      },
+      "FGEN": {
+        "forme": "appel",
+        "operandes": 5,
+        "page": 293
+      },
+      "FIND": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 293
+      },
+      "FOR...DO": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 293
+      },
+      "GEQ": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 293
+      },
+      "GRT": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 294
+      },
+      "GSV": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 294
+      },
+      "HLL": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 294
+      },
+      "HPF": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 294
+      },
+      "IF...THEN": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 294
+      },
+      "INSERT": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 294
+      },
+      "INTG": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 294
+      },
+      "IOT": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 294
+      },
+      "JKFF": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 294
+      },
+      "JSR": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 294
+      },
+      "LDL2": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 294
+      },
+      "LDLG": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 294
+      },
+      "LEQ": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 294
+      },
+      "LES": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 294
+      },
+      "LN": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 294
+      },
+      "LOG": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 294
+      },
+      "LOWER": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 294
+      },
+      "LPF": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 294
+      },
+      "MAAT": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 294
+      },
+      "MAFR": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 294
+      },
+      "MAG": {
+        "forme": "appel",
+        "operandes": 12,
+        "page": 295
+      },
+      "MAH": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 295
+      },
+      "MAHD": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 295
+      },
+      "MAJ": {
+        "forme": "appel",
+        "operandes": 12,
+        "page": 295
+      },
+      "MAM": {
+        "forme": "appel",
+        "operandes": 13,
+        "page": 295
+      },
+      "MAOC": {
+        "forme": "appel",
+        "operandes": 14,
+        "page": 295
+      },
+      "MAPC": {
+        "forme": "appel",
+        "operandes": 13,
+        "page": 295
+      },
+      "MAR": {
+        "forme": "appel",
+        "operandes": 6,
+        "page": 295
+      },
+      "MAS": {
+        "forme": "appel",
+        "operandes": 6,
+        "page": 295
+      },
+      "MASD": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 295
+      },
+      "MASR": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 295
+      },
+      "MATC": {
+        "forme": "appel",
+        "operandes": 8,
+        "page": 295
+      },
+      "MAVE": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 295
+      },
+      "MAW": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 295
+      },
+      "MAXC": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 295
+      },
+      "MCCD": {
+        "forme": "appel",
+        "operandes": 13,
+        "page": 296
+      },
+      "MCCM": {
+        "forme": "appel",
+        "operandes": 17,
+        "page": 296
+      },
+      "MCCP": {
+        "forme": "appel",
+        "operandes": 6,
+        "page": 296
+      },
+      "MCD": {
+        "forme": "appel",
+        "operandes": 12,
+        "page": 296
+      },
+      "MCLM": {
+        "forme": "appel",
+        "operandes": 14,
+        "page": 296
+      },
+      "MCS": {
+        "forme": "appel",
+        "operandes": 6,
+        "page": 296
+      },
+      "MCSD": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 296
+      },
+      "MCSR": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 296
+      },
+      "MCSV": {
+        "forme": "appel",
+        "operandes": 6,
+        "page": 296
+      },
+      "MCT": {
+        "forme": "appel",
+        "operandes": 5,
+        "page": 296
+      },
+      "MCTP": {
+        "forme": "appel",
+        "operandes": 8,
+        "page": 296
+      },
+      "MDF": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 296
+      },
+      "MDO": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 296
+      },
+      "MDOC": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 296
+      },
+      "MDR": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 296
+      },
+      "MDW": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 297
+      },
+      "MEQ": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 297
+      },
+      "MGS": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 297
+      },
+      "MGSD": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 297
+      },
+      "MGSP": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 297
+      },
+      "MGSR": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 297
+      },
+      "MID": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 297
+      },
+      "MINC": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 297
+      },
+      "MOD": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 297
+      },
+      "MRAT": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 297
+      },
+      "MRHD": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 297
+      },
+      "MRP": {
+        "forme": "appel",
+        "operandes": 5,
+        "page": 297
+      },
+      "MSF": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 297
+      },
+      "MSG": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 297
+      },
+      "MSO": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 297
+      },
+      "MUL": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 297
+      },
+      "MVMT": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 297
+      },
+      "NEG": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 297
+      },
+      "NEQ": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 297
+      },
+      "NOT": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 297
+      },
+      "OR": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 297
+      },
+      "OSFI": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 297
+      },
+      "OSRI": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 297
+      },
+      "OTE": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 298
+      },
+      "OTL": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 298
+      },
+      "OTU": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 298
+      },
+      "PATT": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 298
+      },
+      "PCLF": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 298
+      },
+      "PCMD": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 298
+      },
+      "PDET": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 298
+      },
+      "PFL": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 298
+      },
+      "PI": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 298
+      },
+      "PID": {
+        "forme": "appel",
+        "operandes": 7,
+        "page": 298
+      },
+      "PIDE": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 298
+      },
+      "PMUL": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 298
+      },
+      "POSP": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 298
+      },
+      "POVR": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 298
+      },
+      "PPD": {
+        "forme": "appel",
+        "operandes": 0,
+        "page": 298
+      },
+      "PRNP": {
+        "forme": "appel",
+        "operandes": 0,
+        "page": 298
+      },
+      "PSC": {
+        "forme": "appel",
+        "operandes": 0,
+        "page": 298
+      },
+      "PXRQ": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 298
+      },
+      "RAD": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 298
+      },
+      "REPEAT...UNTIL": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 298
+      },
+      "RESD": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 298
+      },
+      "RET": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "RLIM": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "RMPS": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 299
+      },
+      "RTOR": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "RTOS": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 299
+      },
+      "SBR": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "SCRV": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "SETD": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "SFP": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 299
+      },
+      "SFR": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 299
+      },
+      "SIN": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 299
+      },
+      "SIZE": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 299
+      },
+      "SNEG": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "SOC": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "SQRT": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 299
+      },
+      "SRT": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 299
+      },
+      "SRTP": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "SSUM": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "SSV": {
+        "forme": "appel",
+        "operandes": 4,
+        "page": 299
+      },
+      "STOD": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 299
+      },
+      "STOR": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 299
+      },
+      "SUB": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 299
+      },
+      "SWPB": {
+        "forme": "appel",
+        "operandes": 3,
+        "page": 299
+      },
+      "TAN": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 299
+      },
+      "TOFR": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "TONR": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "TOT": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 299
+      },
+      "TRUNC": {
+        "forme": "fonction",
+        "operandes": 1,
+        "page": 300
+      },
+      "UID": {
+        "forme": "appel",
+        "operandes": 0,
+        "page": 300
+      },
+      "UIE": {
+        "forme": "appel",
+        "operandes": 0,
+        "page": 300
+      },
+      "UPDN": {
+        "forme": "appel",
+        "operandes": 1,
+        "page": 300
+      },
+      "UPPER": {
+        "forme": "appel",
+        "operandes": 2,
+        "page": 300
+      },
+      "WHILE...DO": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 300
+      },
+      "XIC": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 300
+      },
+      "XIO": {
+        "forme": "construction",
+        "operandes": null,
+        "page": 300
+      },
+      "XOR": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 300
+      },
+      "XPY": {
+        "forme": "operateur",
+        "operandes": null,
+        "page": 300
+      }
+    }
+  }
 }

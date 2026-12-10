@@ -5,6 +5,9 @@ namespace Mgr.Adapters.Logix.Catalog;
 public sealed record InstructionInfo(string Name, string Category, string? Return);
 
 /// <summary>Instruction ladder : arité attendue (Max = null : illimitée) et type imposé du premier opérande, si connu.</summary>
+/// <summary>Instruction documentée par RM014 (table Neutral Text Format) : existence, forme et nombre d'opérandes seulement. <c>Operands</c> = null : forme sans liste d'opérandes (opérateur, construction).</summary>
+public sealed record DocInstruction(string Name, string Form, int? Operands, int Page);
+
 public sealed record RllInstructionInfo(string Name, string Category, int MinArity, int? MaxArity, string? Operand0Type);
 
 /// <summary>Catalogue de types et d'instructions chargé depuis des données embarquées (pas codé en dur).</summary>
@@ -15,6 +18,10 @@ public sealed class TypeCatalog
     public IReadOnlyDictionary<string, InstructionInfo> Instructions { get; }
     public IReadOnlyDictionary<string, RllInstructionInfo> RllInstructions { get; }
     public IReadOnlySet<string> FbdBlocks { get; }
+    /// <summary>Instructions ladder documentées par RM014 (nombre d'opérandes exact, hors JSR/SBR/RET à liste variable).</summary>
+    public IReadOnlyDictionary<string, DocInstruction> DocRll { get; private init; } = new Dictionary<string, DocInstruction>();
+    /// <summary>Instructions ST documentées par RM014 (forme « appel » ou « fonction » : liste d'opérandes ; opérateurs et constructions : voir Form).</summary>
+    public IReadOnlyDictionary<string, DocInstruction> DocSt { get; private init; } = new Dictionary<string, DocInstruction>();
 
     private TypeCatalog(IReadOnlySet<string> e, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> s, IReadOnlyDictionary<string, InstructionInfo> i, IReadOnlyDictionary<string, RllInstructionInfo> r, IReadOnlySet<string> fbd)
     {
@@ -53,6 +60,18 @@ public sealed class TypeCatalog
                 v.TryGetProperty("operande0", out var o) ? o.GetString() : null);
         }
         var fbd = new HashSet<string>(root.GetProperty("blocs_fbd").EnumerateArray().Select(x => x.GetString()!), cmp);
-        return new TypeCatalog(elem, structs, instr, rll, fbd);
+        var docRll = new Dictionary<string, DocInstruction>(cmp);
+        var docSt = new Dictionary<string, DocInstruction>(cmp);
+        if (root.TryGetProperty("documentees_rm014", out var docRm))
+        {
+            foreach (var i in docRm.GetProperty("rll").EnumerateObject())
+                docRll[i.Name] = new DocInstruction(i.Name, "ladder", i.Value.GetProperty("operandes").GetInt32(), i.Value.GetProperty("page").GetInt32());
+            foreach (var i in docRm.GetProperty("st").EnumerateObject())
+            {
+                var o = i.Value.GetProperty("operandes");
+                docSt[i.Name] = new DocInstruction(i.Name, i.Value.GetProperty("forme").GetString()!, o.ValueKind == JsonValueKind.Null ? null : o.GetInt32(), i.Value.GetProperty("page").GetInt32());
+            }
+        }
+        return new TypeCatalog(elem, structs, instr, rll, fbd) { DocRll = docRll, DocSt = docSt };
     }
 }

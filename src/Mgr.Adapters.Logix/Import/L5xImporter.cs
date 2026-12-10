@@ -364,7 +364,7 @@ public sealed class L5xImporter
         }
     }
 
-    private static readonly HashSet<string> FbdElements = new(StringComparer.Ordinal) { "IRef", "ORef", "Block", "Function", "Wire", "ICon", "OCon" };
+    private static readonly HashSet<string> FbdElements = new(StringComparer.Ordinal) { "IRef", "ORef", "Block", "Function", "Wire", "FeedbackWire", "ICon", "OCon", "AddOnInstruction", "JSR", "SBR", "RET" };
 
     private static readonly HashSet<string> SfcElements = new(StringComparer.Ordinal) { "Step", "Transition", "Branch", "DirectedLink", "Stop", "SbrRet", "TextBox", "Attachment" };
 
@@ -445,13 +445,28 @@ public sealed class L5xImporter
     {
         Mark(sheet);
         var elements = new List<FbdElementDef>();
+        string? sheetName = null;
         foreach (var c in sheet.Elements())
         {
             var n = c.Name.LocalName;
             if (FbdElements.Contains(n))
             {
                 Mark(c);
-                elements.Add(new FbdElementDef(n, Attrs(c), Origin(c)));
+                // Sous-éléments documentés (RM014 p. 233-236) : <Array Name Operand/> d'un bloc, <InOutParameter Name Argument/> d'une instruction Add-On.
+                List<FbdElementDef>? kids = null;
+                var childName = n == "Block" ? "Array" : n == "AddOnInstruction" ? "InOutParameter" : null;
+                if (childName is not null)
+                {
+                    kids = [];
+                    foreach (var k in c.Elements(childName)) { Mark(k); kids.Add(new FbdElementDef(childName, Attrs(k), Origin(k))); }
+                }
+                elements.Add(new FbdElementDef(n, Attrs(c), Origin(c), kids));
+            }
+            else if (n == "Description")
+            {
+                // RM014 p. 228 : le nom de la feuille est stocké dans <Description> sous <Sheet>.
+                Mark(c);
+                sheetName = Text(c);
             }
             else if (n is "TextBox" or "Attachment")
                 Other(c, CategoryOpaque, "annotation graphique FBD : conservée brute, non analysée");
@@ -459,7 +474,7 @@ public sealed class L5xImporter
         }
         var number = Attr(sheet, "Number");
         int num = int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : -1;
-        return new FbdSheetDef(num, elements, Attrs(sheet), Origin(sheet));
+        return new FbdSheetDef(num, elements, Attrs(sheet), Origin(sheet), sheetName);
     }
 
     private RungDef ReadRung(XElement rung)

@@ -95,9 +95,12 @@ public sealed record IrRllInstr(SrcRef Src, string Name, string Kind, IReadOnlyL
 public sealed record IrRllBranch(SrcRef Src, IReadOnlyList<IReadOnlyList<IrRllNode>> Legs) : IrRllNode(Src);
 
 /// <summary>Nœud FBD. <c>Kind</c> ∈ ENTREE (IRef), SORTIE (ORef), BLOC, CONNECTEUR_ENTREE (ICon), CONNECTEUR_SORTIE (OCon). <c>BlockKind</c> ∈ INSTRUCTION, AOI, INCONNU (blocs seulement). L'ordre d'évaluation n'est PAS modélisé.</summary>
-public sealed record IrFbdNode(SrcRef Src, string Id, string Kind, string? BlockType, string? BlockKind, string? Name, IrExpr? Operand);
-public sealed record IrFbdWire(SrcRef Src, string FromId, string? FromParam, string ToId, string? ToParam);
-public sealed record IrFbdSheet(SrcRef Src, int Number, IReadOnlyList<IrFbdNode> Nodes, IReadOnlyList<IrFbdWire> Wires);
+public sealed record IrFbdNode(SrcRef Src, string Id, string Kind, string? BlockType, string? BlockKind, string? Name, IrExpr? Operand,
+    IReadOnlyDictionary<string, string>? Attributes = null, IReadOnlyList<IrFbdArg>? Args = null);
+/// <summary>Argument documenté d'un nœud : tableau d'un bloc (<c>Kind</c> = "TABLEAU") ou paramètre InOut d'une instruction Add-On ("INOUT").</summary>
+public sealed record IrFbdArg(string Kind, string Name, string? Raw, IrExpr? Operand);
+public sealed record IrFbdWire(SrcRef Src, string FromId, string? FromParam, string ToId, string? ToParam, bool Feedback = false);
+public sealed record IrFbdSheet(SrcRef Src, int Number, IReadOnlyList<IrFbdNode> Nodes, IReadOnlyList<IrFbdWire> Wires, string? Name = null);
 
 /// <summary>Élément SFC. <c>Kind</c> ∈ ETAPE, TRANSITION, BRANCHE, JAMBE, ARRET. Actions, qualificatifs et conditions de transition ne sont PAS modélisés.</summary>
 public sealed record IrSfcElement(SrcRef Src, string Id, string Kind, string? Name, bool? Initial, string? BranchType, string? BranchFlow, string? ParentId, IrExpr? Operand,

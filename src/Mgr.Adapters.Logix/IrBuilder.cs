@@ -380,11 +380,15 @@ public sealed class IrBuilder
             anyUnknown |= unknown;
             sheets.Add(sheet);
         }
+        // RM014 p. 232 : les noms de connecteurs de sortie doivent être uniques dans une routine FBD.
+        foreach (var dup in sheets.SelectMany(sh => sh.Nodes).Where(n => n.Kind == "CONNECTEUR_SORTIE" && !string.IsNullOrEmpty(n.Name))
+                     .GroupBy(n => n.Name!, StringComparer.Ordinal).Where(g => g.Count() > 1))
+            Diag("ERREUR", "IR-FBD-11", $"nom de connecteur de sortie « {dup.Key} » dupliqué dans la routine {r.Name} ({dup.Count()} occurrences) : unicité exigée par RM014 p. 232", dup.First().Src);
         var codes = _diags.Skip(diagsBefore).Select(d => d.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
         bool partial = anyUnknown || codes.Count > 0;
         // L'ordre d'évaluation FBD n'est pas modélisé : la routine ne peut jamais être déclarée entièrement analysée.
         return new IrRoutine(r.Name, "FBD", "PARTIELLE",
-            "graphe FBD lu (nœuds, fils) ; ordre d'évaluation non modélisé (couche c)" + (partial ? " ; éléments INCONNU ou diagnostics : " + (codes.Count > 0 ? string.Join(", ", codes) : "opérandes de type inconnu") : ""),
+            "graphe FBD lu d'après 1756-RM014 chap. 10 (nœuds, fils, fils de rétroaction) ; ordre d'évaluation non modélisé (couche c)" + (partial ? " ; éléments INCONNU ou diagnostics : " + (codes.Count > 0 ? string.Join(", ", codes) : "opérandes de type inconnu") : ""),
             null, null, sheets);
     }
 
@@ -397,7 +401,18 @@ public sealed class IrBuilder
         var byId = new Dictionary<string, IrFbdNode>(StringComparer.Ordinal);
         string? Get(FbdElementDef e, string k) => e.Attributes.TryGetValue(k, out var v) ? v : null;
 
-        foreach (var e in sh.Elements.Where(e => e.Kind != "Wire"))
+        bool wireSeen = false, orderReported = false;
+        foreach (var e in sh.Elements)
+        {
+            // RM014 p. 228 : les fils (Wire, FeedbackWire) doivent venir après tous les autres composants.
+            if (e.Kind is "Wire" or "FeedbackWire") wireSeen = true;
+            else if (wireSeen && !orderReported)
+            {
+                orderReported = true;
+                Diag("AVERTISSEMENT", "IR-FBD-10", $"feuille {sh.Number} : <{e.Kind}> placé après des fils ; RM014 p. 228 exige les fils après tous les autres composants", at);
+            }
+        }
+        foreach (var e in sh.Elements.Where(e => e.Kind is not ("Wire" or "FeedbackWire")))
         {
             var id = Get(e, "ID");
             var src = new SrcRef(_container, _routine, 0, 0, null, sh.Number, id);
@@ -416,7 +431,8 @@ public sealed class IrBuilder
             }
             string kind = e.Kind switch
             {
-                "IRef" => "ENTREE", "ORef" => "SORTIE", "Block" => "BLOC", "Function" => "FONCTION", "ICon" => "CONNECTEUR_ENTREE", _ => "CONNECTEUR_SORTIE",
+                "IRef" => "ENTREE", "ORef" => "SORTIE", "Block" => "BLOC", "AddOnInstruction" => "BLOC", "Function" => "FONCTION", "ICon" => "CONNECTEUR_ENTREE",
+                "JSR" => "JSR", "SBR" => "SBR", "RET" => "RET", _ => "CONNECTEUR_SORTIE",
             };
             string? blockType = null, blockKind = null;
             if (e.Kind is "IRef" or "ORef" && operandText is null)
@@ -433,6 +449,43 @@ public sealed class IrBuilder
                 else { Diag("ERREUR", "IR-FBD-02", $"bloc {id} : type « {blockType} » inconnu du projet et du catalogue FBD", src); blockKind = "INCONNU"; }
                 if (blockKind == "INCONNU") anyUnknown = true;
             }
+            var args = new List<IrFbdArg>();
+            if (e.Kind == "Block")
+            {
+                foreach (var a in e.Children ?? [])
+                {
+                    var an = a.Attributes.GetValueOrDefault("Name") ?? "";
+                    var ao = a.Attributes.GetValueOrDefault("Operand");
+                    args.Add(new IrFbdArg("TABLEAU", an, ao, ArgExpr(ao, src, sc)));
+                }
+                if (blockType is not null && FbdRequiredArrays.TryGetValue(blockType.ToUpperInvariant(), out var spec))
+                {
+                    foreach (var req in spec.Required.Where(rq => !args.Any(a => a.Name == rq)))
+                        Diag("ERREUR", "IR-FBD-09", $"bloc {id} ({blockType}) : tableau « {req} » requis (RM014 p. 234) absent", src);
+                    foreach (var a in args.Where(a => !spec.Required.Concat(spec.Optional).Contains(a.Name)))
+                        Diag("ERREUR", "IR-FBD-09", $"bloc {id} ({blockType}) : tableau « {a.Name} » non prévu (RM014 p. 234)", src);
+                }
+            }
+            if (e.Kind == "AddOnInstruction")
+            {
+                // RM014 p. 235 : utilisation d'une instruction Add-On (pas sa définition) ; son nom est l'attribut Name.
+                blockType = Get(e, "Name");
+                if (blockType is null) { Diag("ERREUR", "IR-FBD-02", $"instruction Add-On {id} sans attribut Name", src); blockKind = "INCONNU"; }
+                else if (_aois.ContainsKey(blockType)) { blockType = _aois[blockType].Name; blockKind = "AOI"; }
+                else { Diag("ERREUR", "IR-FBD-02", $"instruction Add-On {id} : « {blockType} » absente du projet", src); blockKind = "INCONNU"; }
+                if (blockKind == "INCONNU") anyUnknown = true;
+                foreach (var a in e.Children ?? [])
+                {
+                    var arg = a.Attributes.GetValueOrDefault("Argument");
+                    args.Add(new IrFbdArg("INOUT", a.Attributes.GetValueOrDefault("Name") ?? "", arg, ArgExpr(arg, src, sc)));
+                }
+            }
+            if (e.Kind is "JSR" or "SBR" or "RET")
+            {
+                var target = Get(e, "Routine");
+                if (target is null) { Diag("ERREUR", "IR-FBD-08", $"<{e.Kind}> {id} sans attribut Routine", src); anyUnknown = true; }
+                else if (!_siblings.Any(x => Cmp.Equals(x.Name, target))) { Diag("ERREUR", "IR-FBD-08", $"<{e.Kind}> {id} : routine « {target} » absente du conteneur", src); anyUnknown = true; }
+            }
             if (e.Kind == "Function")
             {
                 // Élément <Function Type="…"> observé dans des exports réels : lu comme nœud ; sa sémantique n'est dans aucun catalogue vérifié.
@@ -444,12 +497,12 @@ public sealed class IrBuilder
                 anyUnknown = true;
             }
             if (operand is not null && Unknown(operand)) anyUnknown = true;
-            var node = new IrFbdNode(src, id, kind, blockType, blockKind, Get(e, "Name"), operand);
+            var node = new IrFbdNode(src, id, kind, blockType, blockKind, Get(e, "Name"), operand, e.Attributes, args.Count > 0 ? args : null);
             if (!byId.TryAdd(id, node)) Diag("ERREUR", "IR-FBD-03", $"identifiant {id} dupliqué sur la feuille {sh.Number}", src);
             nodes.Add(node);
         }
 
-        foreach (var w in sh.Elements.Where(e => e.Kind == "Wire"))
+        foreach (var w in sh.Elements.Where(e => e.Kind is "Wire" or "FeedbackWire"))
         {
             var from = Get(w, "FromID"); var to = Get(w, "ToID");
             var fromP = Get(w, "FromParam"); var toP = Get(w, "ToParam");
@@ -460,7 +513,7 @@ public sealed class IrBuilder
                 anyUnknown = true;
                 continue;
             }
-            wires.Add(new IrFbdWire(src, from, fromP, to, toP));
+            wires.Add(new IrFbdWire(src, from, fromP, to, toP, w.Kind == "FeedbackWire"));
             foreach (var (id, param, role) in new[] { (from, fromP, "source"), (to, toP, "destination") })
             {
                 if (!byId.TryGetValue(id, out var n))
@@ -469,7 +522,9 @@ public sealed class IrBuilder
                     anyUnknown = true;
                     continue;
                 }
-                if (n.Kind == "BLOC" && param is null)
+                // RM014 p. 241 : broche « In » pour une source IRef/ICon, « Out » pour une destination ORef/OCon.
+                if ((role == "source" && n.Kind is "ENTREE" or "CONNECTEUR_ENTREE" && param == "In") || (role == "destination" && n.Kind is "SORTIE" or "CONNECTEUR_SORTIE" && param == "Out")) { }
+                else if (n.Kind == "BLOC" && param is null)
                 {
                     Diag("ERREUR", "IR-FBD-06", $"fil {from}→{to} : broche non précisée sur le bloc {id} ({role})", src);
                     anyUnknown = true;
@@ -479,7 +534,25 @@ public sealed class IrBuilder
                     Diag("ERREUR", "IR-FBD-06", $"fil {from}→{to} : broche « {param} » précisée sur un élément {n.Kind} ({role})", src);
             }
         }
-        return (new IrFbdSheet(at, sh.Number, nodes, wires), anyUnknown);
+        return (new IrFbdSheet(at, sh.Number, nodes, wires, sh.Name), anyUnknown);
+    }
+
+    /// <summary>Tableaux requis/facultatifs de certains blocs (RM014 p. 234, seuls blocs documentés).</summary>
+    private static readonly Dictionary<string, (string[] Required, string[] Optional)> FbdRequiredArrays = new(StringComparer.Ordinal)
+    {
+        ["DEDT"] = (["Storage"], []), ["FGEN"] = (["X1", "Y1"], ["X2", "Y2"]), ["MAVE"] = (["Storage"], ["Weight"]), ["RMPS"] = (["RampValue", "SoakValue", "SoakTime"], []),
+    };
+
+    private IrExpr? ArgExpr(string? text, SrcRef src, Scope sc)
+    {
+        if (text is null) return null;
+        try { return Expr(StParser.ParseExpression(text), sc); }
+        catch (StSyntaxException ex)
+        {
+            var reason = $"opérande « {text} » illisible : {ex.Message}";
+            Diag("ERREUR", "IR-FBD-04", reason, src);
+            return new IrLiteral(IrType.Unknown(reason), src, text);
+        }
     }
 
     /// <summary>Vérifie le nom de broche seulement quand il est démontrable : opérande de type structure du catalogue, ou AOI du projet.</summary>
@@ -549,19 +622,23 @@ public sealed class IrBuilder
         throw new InvalidOperationException("nœud RLL inattendu");
     }
 
+    /// <summary>Instructions dont la liste d'opérandes varie (RM014 en donne la forme maximale) : aucun contrôle d'arité.</summary>
+    private static readonly string[] VariableArity = ["JSR", "SBR", "RET"];
+
     private IrRllInstr RllInstrToIr(RllInstr i, SrcRef src, int rung, Scope sc)
     {
         _aois.TryGetValue(i.Name, out var aoi);
         _cat.RllInstructions.TryGetValue(i.Name, out var info);
+        _cat.DocRll.TryGetValue(i.Name, out var docInfo);
         string kind;
         if (aoi is not null) kind = "AOI";
-        else if (info is not null) kind = "INSTRUCTION";
+        else if (info is not null || docInfo is not null) kind = "INSTRUCTION";
         else
         {
             kind = "INCONNU";
             Diag("ERREUR", "IR-RLL-02", $"instruction « {i.Name} » inconnue du projet et du catalogue RLL", src);
         }
-        var name = aoi?.Name ?? info?.Name ?? i.Name;
+        var name = aoi?.Name ?? info?.Name ?? docInfo?.Name ?? i.Name;
 
         if (info is not null)
         {
@@ -569,6 +646,9 @@ public sealed class IrBuilder
                 Diag("ERREUR", "IR-RLL-03", $"{info.Name} : {i.Operands.Count} opérande(s), " +
                     (info.MaxArity == info.MinArity ? $"{info.MinArity} attendu(s)" : $"{info.MinArity} à {(info.MaxArity?.ToString() ?? "n")} attendu(s)"), src);
         }
+        else if (aoi is null && docInfo is not null && !VariableArity.Contains(docInfo.Name, StringComparer.OrdinalIgnoreCase) && i.Operands.Count != docInfo.Operands)
+            // AVERTISSEMENT et non ERREUR : des exports réels valides (Studio 5000) portent plus d'opérandes que le manuel (MAJ, MAM, MAS, MCLM : versions récentes) ; le manuel n'est pas un oracle d'arité.
+            Diag("AVERTISSEMENT", "IR-RLL-03", $"{docInfo.Name} : {i.Operands.Count} opérande(s), {docInfo.Operands} dans RM014 p. {docInfo.Page} (écart possible selon la version ou les opérandes facultatifs)", src);
         else if (aoi is not null)
             Diag("AVERTISSEMENT", "IR-RLL-05", $"appel de l'AOI {aoi.Name} en RLL : liste des opérandes non vérifiée (règle de visibilité des paramètres non spécifiée)", src);
 
@@ -867,7 +947,9 @@ public sealed class IrBuilder
     {
         var src = Ref(c.Pos);
         var parts0 = c.Name.Split("_TO_", StringSplitOptions.None);
-        bool known = _aois.ContainsKey(c.Name) || _cat.Instructions.ContainsKey(c.Name)
+        _cat.DocSt.TryGetValue(c.Name, out var docSt);
+        if (docSt is not null && docSt.Form is not ("appel" or "fonction")) docSt = null;   // opérateurs et constructions : pas des appels
+        bool known = _aois.ContainsKey(c.Name) || _cat.Instructions.ContainsKey(c.Name) || docSt is not null
             || (parts0.Length == 2 && _cat.Elementary.Contains(parts0[0]) && _cat.Elementary.Contains(parts0[1]));
         if (!known) _quietResolution++;
         List<IrExpr> args;
@@ -896,6 +978,15 @@ public sealed class IrBuilder
                 var t => ResolveTypeName(t),
             };
             return new IrCall(ret, src, info.Name, "INSTRUCTION", args);
+        }
+
+        if (docSt is not null)
+        {
+            // Instruction ou fonction documentée par RM014 (table Neutral Text Format ST) : existence et nombre d'opérandes seulement ; type de retour NON spécifié.
+            if (!VariableArity.Contains(docSt.Name, StringComparer.OrdinalIgnoreCase) && !args.Any(a => a is IrOmitted) && args.Count != docSt.Operands)
+                Diag("AVERTISSEMENT", "IR-ST-05", $"{docSt.Name} : {args.Count} argument(s), {docSt.Operands} dans RM014 p. {docSt.Page} (écart possible selon la version ou les arguments facultatifs, ex. MAVE)", src);
+            IrType ret2 = docSt.Form == "appel" ? new IrType("VOID", IrType.Elementary) : IrType.Unknown($"type de retour de {docSt.Name} non spécifié par RM014");
+            return new IrCall(ret2, src, docSt.Name, "INSTRUCTION", args);
         }
 
         var parts = c.Name.Split("_TO_", StringSplitOptions.None);

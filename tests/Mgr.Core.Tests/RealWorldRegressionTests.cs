@@ -333,3 +333,46 @@ public class RegionDirectiveTests
         Assert.Contains(St("#pragma", "x := 1;").Ir.Diagnostics, d => d.Code == "IR-ST-01");
     }
 }
+
+/// <summary>Catalogue d'instructions documenté par Rockwell 1756-RM014 (tables Neutral Text Format, ladder p. 211-222, ST p. 291-300).</summary>
+public class CatalogueRm014Tests
+{
+    private static Mgr.Core.Import.ImportOutcome Rll(string rung) => new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(
+        TestData.L5x("<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Tags>" + TestData.Tag("a", "DINT") + TestData.Tag("b", "DINT") + TestData.Tag("c", "DINT") + TestData.Tag("d", "DINT") +
+            "</Tags><Routines><Routine Name=\"R\" Type=\"RLL\"><RLLContent><Rung Number=\"0\" Type=\"N\"><Text><![CDATA[" + rung + "]]></Text></Rung></RLLContent></Routine></Routines></Program></Programs>"), "t.L5X");
+
+    private static Mgr.Core.Import.ImportOutcome St(params string[] lines) => new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(
+        TestData.StProgram(TestData.Tag("a", "DINT") + TestData.Tag("b", "DINT") + TestData.Tag("c", "DINT") + TestData.Tag("d", "DINT"), lines), "t.L5X");
+
+    [Fact]
+    public void Instruction_ladder_documentee_est_connue_avec_arite_verifiee()
+    {
+        Assert.DoesNotContain(Rll("MSO(a,b);").Ir.Diagnostics, d => d.Code is "IR-RLL-02" or "IR-RLL-03");
+        Assert.Contains(Rll("MSO(a);").Ir.Diagnostics, d => d.Code == "IR-RLL-03" && d.Severity == "AVERTISSEMENT" && d.Message.Contains("RM014"));
+        Assert.Contains(Rll("ZZZ(a);").Ir.Diagnostics, d => d.Code == "IR-RLL-02");   // absent du manuel : toujours inconnu
+    }
+
+    [Fact]
+    public void Instruction_ST_documentee_est_connue_avec_arite_verifiee_et_type_de_retour_non_suppose()
+    {
+        Assert.DoesNotContain(St("GSV(a,b,c,d);").Ir.Diagnostics, d => d.Code is "IR-RES-02" or "IR-ST-05");
+        Assert.Contains(St("GSV(a,b);").Ir.Diagnostics, d => d.Code == "IR-ST-05" && d.Severity == "AVERTISSEMENT" && d.Message.Contains("RM014"));
+        Assert.Contains(St("ZZZ(a);").Ir.Diagnostics, d => d.Code == "IR-RES-02");
+        // Un opérateur ST (ADD : « dest := a + b ») n'est pas un appel : ADD(...) reste inconnu en ST.
+        Assert.Contains(St("a := ADD(b, c);").Ir.Diagnostics, d => d.Code == "IR-RES-02");
+    }
+
+    [Fact]
+    public void Le_catalogue_cure_est_coherent_avec_le_manuel_pour_les_instructions_a_arite_fixe()
+    {
+        var cat = Mgr.Adapters.Logix.Catalog.TypeCatalog.Logix;
+        Assert.True(cat.DocRll.Count > 150 && cat.DocSt.Count > 100);
+        foreach (var (name, info) in cat.RllInstructions)
+        {
+            if (name is "JSR" or "SBR" or "RET") continue;
+            Assert.True(cat.DocRll.TryGetValue(name, out var d), $"{name} absent des tables RM014");
+            Assert.Equal(d!.Operands, info.MinArity);
+            Assert.Equal(d.Operands, info.MaxArity);
+        }
+    }
+}

@@ -101,13 +101,18 @@ public static class LogixAccessAnalyzer
             if (r.Rungs is not null) foreach (var rg in r.Rungs) { if (rg.Elements is null) Unspec("RLL:RUNG_NON_ANALYSE"); else Rll(rg.Elements); }
             if (r.Sheets is not null)
                 foreach (var n in r.Sheets.SelectMany(sh => sh.Nodes))
+                {
+                    // Tableaux de bloc et paramètres InOut d'instruction Add-On : variables désignées, rôle lecture/écriture non spécifié.
+                    foreach (var _ in n.Args ?? []) Unspec($"FBD:ARGUMENT:{n.BlockType ?? n.Kind}");
                     switch (n.Kind)
                     {
                         case "ENTREE" when n.Operand is not null: Reads(n.Operand, "FBD : référence d'entrée (IRef)"); break;
                         case "SORTIE" when n.Operand is not null: Write(n.Operand, "FBD : référence de sortie (ORef)"); break;
                         case "BLOC": Unspec($"FBD:{n.BlockType ?? "BLOC_INCONNU"}"); break;
                         case "FONCTION": Unspec($"FBD:FONCTION:{n.BlockType ?? "INCONNUE"}"); break;
+                        case "JSR" or "SBR" or "RET": Unspec($"FBD:{n.Kind}"); break;
                     }
+                }
             if (r.Sfc is not null)
             {
                 foreach (var e in r.Sfc.Elements.Where(e => e.Kind is "ETAPE" or "TRANSITION")) Unspec($"SFC:{e.Kind}");

@@ -169,4 +169,61 @@ public class FbdTests
         Assert.Equal("TONR", block.Attributes["Type"]);
         Assert.Equal(3, sheet.Elements.Count(e => e.Kind == "Wire"));
     }
+
+    // ---- Éléments documentés : Rockwell 1756-RM014 chap. 10 (p. 223-241) ----
+
+    private const string FTags = "<Tag Name=\"a\" TagType=\"Base\" DataType=\"BOOL\"/><Tag Name=\"b\" TagType=\"Base\" DataType=\"BOOL\"/><Tag Name=\"arr\" TagType=\"Base\" DataType=\"DINT\" Dimensions=\"4\"/>";
+    private static string Sheet(string inner, string name = "") => $"<Sheet Number=\"1\">{(name.Length > 0 ? $"<Description><![CDATA[{name}]]></Description>" : "")}{inner}</Sheet>";
+
+    [Fact]
+    public void Fil_de_retroaction_nom_de_feuille_et_broches_In_Out_documentes_sont_lus_sans_inconnu()
+    {
+        var o = Imp(Fbd(FTags, Sheet(
+            "<IRef ID=\"0\" Operand=\"a\"/><ORef ID=\"1\" Operand=\"b\"/><Wire FromID=\"0\" FromParam=\"In\" ToID=\"1\" ToParam=\"Out\"/><FeedbackWire FromID=\"0\" ToID=\"1\"/>", "Mise à l'échelle")));
+        Assert.DoesNotContain(o.Inventory.Entries, e => e.Status == "INCONNU");
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Code.StartsWith("IR-FBD", StringComparison.Ordinal));
+        var sh = R(o).Sheets!.Single();
+        Assert.Equal("Mise à l'échelle", sh.Name);
+        Assert.Equal([false, true], sh.Wires.Select(w => w.Feedback).ToArray());
+    }
+
+    [Fact]
+    public void Broche_non_documentee_sur_une_reference_reste_une_erreur()
+    {
+        var o = Imp(Fbd(FTags, Sheet("<IRef ID=\"0\" Operand=\"a\"/><ORef ID=\"1\" Operand=\"b\"/><Wire FromID=\"0\" FromParam=\"Autre\" ToID=\"1\"/>")));
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-FBD-06");
+    }
+
+    [Fact]
+    public void Tableaux_de_bloc_requis_et_non_prevus_verifies_selon_le_manuel()
+    {
+        string Blk(string arrays) => Sheet($"<Block Type=\"DEDT\" ID=\"0\" Operand=\"a\">{arrays}</Block>");
+        var ok = Imp(Fbd(FTags, Blk("<Array Name=\"Storage\" Operand=\"arr\"/>")));
+        Assert.DoesNotContain("IR-FBD-09", Codes(ok));
+        Assert.Equal("Storage", R(ok).Sheets!.Single().Nodes.Single().Args!.Single().Name);
+        Assert.Contains("IR-FBD-09", Codes(Imp(Fbd(FTags, Blk("")))));                                           // requis absent
+        Assert.Contains("IR-FBD-09", Codes(Imp(Fbd(FTags, Blk("<Array Name=\"Storage\" Operand=\"arr\"/><Array Name=\"Zzz\" Operand=\"arr\"/>")))));  // non prévu
+    }
+
+    [Fact]
+    public void JSR_SBR_RET_et_instruction_Add_On_sont_lus_et_verifies()
+    {
+        var bytes = TestData.L5x("<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Tags>" + FTags + "</Tags><Routines>" +
+            "<Routine Name=\"R\" Type=\"FBD\"><FBDContent><Sheet Number=\"1\"><JSR ID=\"0\" Routine=\"Sous\" In=\"a\" Ret=\"b\"/><JSR ID=\"1\" Routine=\"Absente\"/><AddOnInstruction Name=\"Inconnue\" ID=\"2\" Operand=\"a\"/></Sheet></FBDContent></Routine>" +
+            "<Routine Name=\"Sous\" Type=\"ST\"><STContent/></Routine></Routines></Program></Programs>");
+        var o = Imp(bytes);
+        Assert.DoesNotContain(o.Inventory.Entries, e => e.Status == "INCONNU");
+        Assert.Single(o.Ir.Diagnostics, d => d.Code == "IR-FBD-08");
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-FBD-02" && d.Message.Contains("Inconnue"));
+        Assert.Equal(["JSR", "JSR", "BLOC"], o.Ir.Programs.Single().Routines.Single(x => x.Name == "R").Sheets!.Single().Nodes.Select(n => n.Kind).ToArray());
+    }
+
+    [Fact]
+    public void Connecteurs_de_sortie_dupliques_et_fils_places_trop_tot_signales()
+    {
+        var o = Imp(Fbd(FTags, Sheet("<OCon ID=\"0\" Name=\"C\"/><OCon ID=\"1\" Name=\"C\"/>")));
+        Assert.Contains("IR-FBD-11", Codes(o));
+        var w = Imp(Fbd(FTags, Sheet("<IRef ID=\"0\" Operand=\"a\"/><Wire FromID=\"0\" ToID=\"1\"/><ORef ID=\"1\" Operand=\"b\"/>")));
+        Assert.Contains("IR-FBD-10", Codes(w));
+    }
 }

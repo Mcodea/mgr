@@ -58,9 +58,9 @@ public sealed record StLine(int Number, string Text);
 public sealed record RungDef(int Number, string? Type, string? Comment, string Text, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin);
 
 /// <summary>Élément d'une feuille FBD (IRef, ORef, Block, Wire, ICon, OCon) : attributs conservés intégralement.</summary>
-public sealed record FbdElementDef(string Kind, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin);
+public sealed record FbdElementDef(string Kind, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin, IReadOnlyList<FbdElementDef>? Children = null);
 
-public sealed record FbdSheetDef(int Number, IReadOnlyList<FbdElementDef> Elements, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin);
+public sealed record FbdSheetDef(int Number, IReadOnlyList<FbdElementDef> Elements, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin, string? Name = null);
 
 /// <summary>Élément du graphe SFC (Step, Tran, Branch, Leg, DirectedLink, Stop) : attributs conservés intégralement. <c>ParentId</c> : ID de la branche pour une jambe.</summary>
 public sealed record SfcElementDef(string Kind, string? ParentId, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin, IReadOnlyList<SfcPartDef>? Parts = null);

@@ -32,3 +32,38 @@ Le parseur lisait `<Tran>` (reconstitué de mémoire) alors que le manuel docume
 
 ### Non couvert (déclaré)
 Sémantique d'exécution du SFC (qualifiants, minuteries de pas, limites, ordre d'évaluation, branches simultanées/sélectives), cohérence topologique (alternance étape/transition, appariement des branches), `SbrRet`, `IndicatorTag`, `Force`, `Priority`, `EncryptionInfo/EncryptedContent` (inventoriés INCONNU).
+
+## FBD (chapitre 10, p. 223-247)
+
+| Sujet | Pages | Lu / implémenté |
+|---|---|---|
+| `FBDContent` / `Sheet` (Number ; nom de feuille = `<Description>`) | 223-228 | Lu ; nom de feuille conservé (IrFbdSheet.Name) |
+| Garde-fous d'import : fils après tous les autres composants ; ID unique par feuille | 228 | Avertissement IR-FBD-10 ; erreur IR-FBD-03 |
+| `IRef`/`ORef` (ID, X, Y, Operand, HideDesc) ; `ICon`/`OCon` (+ Name) | 230-232 | Lus ; noms de connecteurs de sortie uniques dans la routine (p. 232) → IR-FBD-11 |
+| `Block` (Type, ID, X, Y, Operand, VisiblePins, AutotuneTag) + `<Array Name Operand/>` ; tableaux requis DEDT, FGEN, MAVE, RMPS | 233-234 | Lus ; tableaux requis/non prévus vérifiés pour ces 4 blocs (IR-FBD-09) |
+| `Function` (Type = mnémonique) | 234-235 | Lu (déjà fait d'après des exports réels) |
+| `AddOnInstruction` (+ `InOutParameter Name Argument`) | 235-236 | Lu ; nom résolu contre les AOI du projet ; arguments InOut résolus, rôle lecture/écriture non spécifié |
+| `JSR`, `SBR`, `RET` (Routine, In, Ret) | 237-239 | Lus ; routine cible vérifiée parmi les routines du conteneur (IR-FBD-08) ; listes In/Ret non interprétées |
+| `Wire` et `FeedbackWire` (FromID, FromParam, ToID, ToParam) ; broche « In » pour IRef/ICon, « Out » pour ORef/OCon | 241 | Lus ; `FeedbackWire` était ignoré (INCONNU) et est désormais un fil marqué Feedback ; broches In/Out acceptées |
+| `TextBox`, `Attachment` | 241-242 | Conservés bruts (OPAQUE), non analysés |
+
+Défaut corrigé : `FeedbackWire`, `AddOnInstruction`, `JSR`, `SBR`, `RET` et `<Array>` n'étaient pas lus (INCONNU), et la broche « In »/« Out » documentée sur IRef/ORef aurait été rejetée.
+Non couvert : paramètres des blocs (p. 248-255, liste des broches par bloc : étape suivante), ordre d'évaluation.
+
+## RLL (chapitre 9, p. 206-222)
+- Structure `RLLContent/Rung{Comment, Text}` (p. 206-209) : déjà lue conformément.
+- Types de rung documentés (p. 208) : N, I, D, IR, rR, R, rI, rN, e, er, d (états d'édition en ligne). Seul `N` est pris en charge ; les autres restent une erreur IR-RLL-08 (sémantique des éditions en attente non modélisée).
+- Table « Neutral Text Format » ladder (p. 211-222) : 199 mnémoniques extraits dans le catalogue (`documentees_rm014`), avec leur nombre d'opérandes. Voir plus bas.
+
+## ST (chapitre 12, p. 285-300)
+- Structure `STContent/Line` (p. 285-286) : conforme. `OnlineEditType` : `STContent` supplémentaires inventoriés INCONNU.
+- Éléments du langage (p. 287-288) : affectation `:=`, expressions, instructions (statements autonomes, hors expressions), constructions IF/CASE/FOR/WHILE/REPEAT/EXIT, commentaires `//`, `(* *)`, `/* */`.
+- Table « Neutral Text Format » ST (p. 291-300) : 177 entrées (appels, fonctions, opérateurs, constructions) extraites dans le catalogue.
+
+## Catalogue d'instructions sourcé (`documentees_rm014` dans `logix-types.json`)
+Généré par `tools/extrait_instructions_rm014.py` (le manuel n'est pas dans le dépôt). Contient : mnémonique, forme (ST : appel/fonction/opérateur/construction), nombre d'opérandes, page. **Ne contient ni rôle lecture/écriture ni type de retour ni sémantique.**
+- Les 31 instructions ladder à arité fixe du catalogue curé précédent ont la même arité que le manuel (test `Le_catalogue_cure_est_coherent_avec_le_manuel…`). JSR/SBR/RET : liste variable, non contrôlée.
+- Effet mesuré sur données réelles : `MSO` (157 occurrences) et `GSV` (128) ne sont plus « inconnues » ; `COP`, `CONCAT`, `DTOS`, `SSV`, `MID`, `SIZE` sont désormais connues.
+- **Écarts constatés entre le manuel et des exports réels** (version-dépendants, donc le manuel n'est PAS un oracle d'arité) : `MAJ` 17 opérandes réels contre 12 documentés, `MAM` 20 contre 13, `MAS` 9 contre 6, `MCLM` 22 contre 14 (instructions de mouvement, versions récentes) ; `MAVE` en ST : 2 arguments contre 3 (tableau `weight` facultatif, p. 234). Les écarts sont donc des AVERTISSEMENTS (IR-RLL-03, IR-ST-05), pas des erreurs.
+- `XRP` (RLL) et `PIDE` (FBD/RLL) restent absents ou non vérifiés : `XRP` n'est dans aucune table RM014 (33 occurrences réelles) ; `PIDE` n'est que dans la table ST (appel à 1 argument).
+- `MOVE` (renommage de MOV en v36 d'après la documentation en ligne) n'apparaît pas dans RM014 : la forme neutre est `MOV`.
