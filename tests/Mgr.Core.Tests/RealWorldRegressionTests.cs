@@ -262,3 +262,51 @@ public class DynamicBitAndUnknownCallTests
         Assert.Contains(Rll("XIC(MotCle)OTE(b);").Ir.Diagnostics, d => d.Code == "IR-RES-01");
     }
 }
+
+
+[Trait("Exigence", "EX-IMP-01")]
+[Trait("Exigence", "EX-IR-01")]
+public class OmittedArgsAndQualifiedPathTests
+{
+    private static Mgr.Core.Import.ImportOutcome St(params string[] lines) =>
+        new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(
+            TestData.StProgram(TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT") + TestData.Tag("r", "REAL"), lines), "t.L5X");
+
+    private static Mgr.Core.Ir.IrCall CallOf(Mgr.Core.Import.ImportOutcome o) =>
+        ((Mgr.Core.Ir.IrCallStmt)o.Ir.Programs[0].Routines[0].Body![0]).Call;
+
+    [Theory]
+    [InlineData("F(x, , y);", "ANY,OMIS,ANY")]
+    [InlineData("F(, x);", "OMIS,ANY")]
+    [InlineData("F(x, );", "ANY,OMIS")]
+    [InlineData("F(x, , );", "ANY,OMIS,OMIS")]
+    [InlineData("F();", "")]
+    public void Arguments_omis_sont_conserves_en_position_et_en_nombre(string line, string shape)
+    {
+        var o = St(line);
+        var got = string.Join(",", CallOf(o).Args.Select(a => a is Mgr.Core.Ir.IrOmitted ? "OMIS" : "ANY"));
+        Assert.Equal(shape, got);
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Code == "IR-ST-01");   // plus d'erreur de syntaxe
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-RES-02");        // l'appel inconnu reste signalé
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Code == "IR-ST-04");   // pas de double signalement pour un appelé inconnu
+    }
+
+    [Fact]
+    public void Argument_omis_vers_un_appele_connu_est_une_erreur_explicite()
+    {
+        var o = St("r := DINT_TO_REAL();".Replace("()", "(,)"));
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-ST-04" && d.Severity == "ERREUR");
+        Assert.NotEqual("ANALYSEE", o.Ir.Programs[0].Routines[0].Status);
+    }
+
+    [Fact]
+    public void Chemin_prefixe_par_antislash_est_lu_non_interprete_et_signale()
+    {
+        var o = St("x := \\Prog_A.Tag_B[1];");
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Code is "IR-ST-01");
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-RES-05" && d.Severity == "ERREUR" && d.Message.Contains("\\Prog_A"));
+        Assert.Equal("PARTIELLE", o.Ir.Programs[0].Routines[0].Status);
+        // Un antislash seul ou suivi d'un chiffre n'est pas un chemin : erreur lexicale conservée.
+        Assert.Contains(St("x := \\1;").Ir.Diagnostics, d => d.Code == "IR-ST-01");
+    }
+}

@@ -1,5 +1,13 @@
 # État du développement
 
+## Session 2026-12-10 (15) — Claude (Sonnet 5.5, palier P1) — arguments omis et préfixe `\`
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
+Défauts corrigés : arguments omis dans un appel (`IrOmitted`, IR-ST-04 vers un appelé connu) ; chemins préfixés par `\` lus sans interpréter la portée (IR-RES-05).
+Tests : `dotnet test` → 178 réussis / 0 échoué (journal : `docs/journaux/2026-12-10-REEL5-dotnet-test.log`) ; 5 mutations détectées (une, non compilable, rejouée).
+Mesure : LogixLibraries 640/640 routines ST sans instruction inconnue, 0 écart de comptage ; second lot 46/95, 0 écart, restant = `#region` (D-10).
+Manuels Rockwell : hôte ajouté à la liste autorisée de l'environnement, mais le CDN du constructeur répond « Access Denied » (403) : téléchargement impossible ; option restante : PDF fournis par l'utilisateur (voir réponse). Catalogue d'instructions inchangé (non vérifié).
+Prochaine tâche concrète : D-10 (décision) ; catalogue à compléter dès qu'une source vérifiable est disponible.
+
 ## Session 2026-12-10 (14) — Claude (Sonnet 5.5, palier P1) — quatrième lot (3 fichiers) : accès dynamique à un bit, bruit sous appel inconnu
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
 Lot : MorseCode (MIT, export d'AOI et non projet complet), PID (sans licence, programme avec PIDE en FBD), PF527 (sans licence) ; usage local, rien copié.

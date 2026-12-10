@@ -22,6 +22,8 @@ public sealed record StBitVar(StPos Pos, StExpr Target, StExpr Index) : StExpr(P
 public sealed record StIndex(StPos Pos, StExpr Target, IReadOnlyList<StExpr> Indices) : StExpr(Pos);
 public sealed record StUnary(StPos Pos, string Op, StExpr Operand) : StExpr(Pos);
 public sealed record StBinary(StPos Pos, string Op, StExpr Left, StExpr Right) : StExpr(Pos);
+/// <summary>Argument omis dans un appel (<c>f(a, , b)</c>).</summary>
+public sealed record StOmitted(StPos Pos) : StExpr(Pos);
 public sealed record StCall(StPos Pos, string Name, IReadOnlyList<StExpr> Args) : StExpr(Pos);
 
 public abstract record StStmt(StPos Pos);
@@ -76,6 +78,14 @@ public static class StLexer
 
             var pos = Pos();
             int start = i;
+            if (c == '\\' && i + 1 < text.Length && (char.IsAsciiLetter(text[i + 1]) || text[i + 1] == '_'))
+            {
+                // Préfixe « \ » devant un nom (chemin qualifié par programme). Conservé tel quel dans le nom ; sa portée n'est PAS interprétée.
+                Advance(1);
+                while (i < text.Length && (char.IsAsciiLetterOrDigit(text[i]) || text[i] == '_')) Advance(1);
+                tokens.Add(new Token(TokKind.Ident, text[start..i], pos, start));
+                continue;
+            }
             if (char.IsAsciiLetter(c) && ColonTag.Match(text, i) is { Success: true } ct)
             {
                 // Adresse à deux-points documentée de Logix : tag de module « Nom:I », « Nom:4:O », « Nom:C » ou bit d'état système « S:FS ».
@@ -507,8 +517,8 @@ public sealed class StParser
                     var args = new List<StExpr>();
                     if (!IsOp(")"))
                     {
-                        args.Add(Expr());
-                        while (IsOp(",")) { _p++; args.Add(Expr()); }
+                        args.Add(IsOp(",") ? new StOmitted(Cur.Pos) : Expr());
+                        while (IsOp(",")) { _p++; args.Add(IsOp(",") || IsOp(")") ? new StOmitted(Cur.Pos) : Expr()); }
                     }
                     ExpectOp(")");
                     return new StCall(tok.Pos, tok.Text, args);

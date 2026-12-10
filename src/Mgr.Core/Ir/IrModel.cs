@@ -33,12 +33,15 @@ public sealed record IrType(string Name, string Kind, string? Reason = null, IrT
 [JsonDerivedType(typeof(IrUnary), "unaire")]
 [JsonDerivedType(typeof(IrBinary), "binaire")]
 [JsonDerivedType(typeof(IrCall), "appel")]
+[JsonDerivedType(typeof(IrOmitted), "omis")]
 public abstract record IrExpr(IrType Type, SrcRef Src);
 
 public sealed record IrLiteral(IrType Type, SrcRef Src, string Text) : IrExpr(Type, Src);
 /// <summary>Référence résolue : <c>Declaration</c> = portée de déclaration (ex. « Program:Pompage », « Controller », « AOI:X/parametre »).</summary>
 public sealed record IrVarRef(IrType Type, SrcRef Src, string Name, string? Declaration, string? AliasFor) : IrExpr(Type, Src);
 public sealed record IrMember(IrType Type, SrcRef Src, IrExpr Target, string Member) : IrExpr(Type, Src);
+/// <summary>Argument omis dans un appel ; son type est INCONNU (la valeur par défaut des paramètres optionnels n'est pas spécifiée).</summary>
+public sealed record IrOmitted(IrType Type, SrcRef Src) : IrExpr(Type, Src);
 public sealed record IrBit(IrType Type, SrcRef Src, IrExpr Target, int Bit) : IrExpr(Type, Src);
 /// <summary>Accès à un bit dont le numéro est une expression (<c>tag.[indice]</c>).</summary>
 public sealed record IrBitVar(IrType Type, SrcRef Src, IrExpr Target, IrExpr Index) : IrExpr(Type, Src);

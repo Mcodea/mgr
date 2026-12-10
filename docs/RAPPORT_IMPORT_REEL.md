@@ -65,8 +65,8 @@ Pour chaque routine ST **sans instruction inconnue**, le nombre d'instructions d
 
 | Lot | Routines ST | Sans instruction inconnue | Égalité exacte IR = source | Écarts |
 |---|---|---|---|---|
-| LogixLibraries (MIT) | 640 | 592 | 592 | **0** |
-| Second lot (local) | 95 | 42 | 42 | **0** |
+| LogixLibraries (MIT) | 640 | 640 | 640 | **0** |
+| Second lot (local) | 95 | 46 | 46 | **0** |
 
 Dans les routines avec instruction inconnue (57 et 53), l'IR ne contient jamais **plus** d'instructions que la source. Ce contrôle prouve l'absence de perte ou d'invention d'instructions **en nombre** ; il ne prouve pas que chaque instruction est bien comprise. Il est repris en test permanent sur le corpus synthétique (`StatementCountInvariantTests`) ; la mutation « perdre la dernière instruction » est détectée par ce test.
 
@@ -103,6 +103,19 @@ Constats non corrigés :
 - PID : instructions RLL `MOVE`, `ABS`, `NEG`, `GT`, `LT`, `LE` (18) **absentes de mon catalogue** ; je ne peux pas confirmer sans documentation vérifiée qu'elles sont valides (le fichier date de 2026 et peut avoir été produit par un outil) ; bloc FBD `PIDE` inconnu du catalogue (1) ; élément `Description` INCONNU (1).
 - PF527 : `GSV` inconnue (2), `?` (2), `#` lexical (1).
 - Morse : une fonction inconnue (1) ; 16 avertissements de conversion entière → BOOL.
+
+## Cinquième étape : arguments omis et chemins `\` (défauts 8 et 9)
+
+| # | Défaut | Effet avant correction | Correction |
+|---|---|---|---|
+| 8 | Argument omis dans un appel (`F(a, , b)`, `F(, a)`, `F(a, )`) | 136 erreurs de syntaxe : l'instruction entière était perdue en brut | nœud `IrOmitted` (position et nombre conservés, type INCONNU) ; vers un appelé **connu** : erreur explicite IR-ST-04 (valeur par défaut des paramètres optionnels non spécifiée) ; vers un appelé inconnu : pas de double signalement |
+| 9 | Préfixe `\` devant un nom (`\Programme.Tag`) | 1 239 erreurs d'alias illisibles | lu comme nom, **sans interpréter sa portée** ; non déclaré → IR-RES-05 (ERREUR) |
+
+Effet mesuré (versions avant/après) :
+- LogixLibraries : routines ST **sans aucune instruction inconnue : 640 sur 640** (592 avant), égalité IR = source en nombre d'instructions pour les 640, **0 écart** ; IR-ST-01 : 0.
+- Second lot : 46 sur 95 sans instruction inconnue (42 avant), 0 écart ; il ne reste d'erreurs de syntaxe ST que les `#region` / `#endregion` (49, question D-10) ; IR-RES-05 : 1 309 occurrences, toutes signalées.
+
+« Sans instruction inconnue » ne veut **pas** dire « analysée » : ces routines portent encore des diagnostics de catalogue ou de typage, donc restent PARTIELLES.
 
 ## Limites de ce constat
 

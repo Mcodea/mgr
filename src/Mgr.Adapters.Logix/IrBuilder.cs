@@ -663,6 +663,8 @@ public sealed class IrBuilder
                 if (found is null)
                 {
                     if (_quietResolution > 0) { }
+                    else if (n.Name.StartsWith('\\'))
+                        Diag("ERREUR", "IR-RES-05", $"« {n.Name} » : chemin qualifié par « \\ » ; sa règle de portée n'est pas spécifiée et la cible n'est pas déclarée dans la portée courante", src);
                     else if (n.Name.Contains(':'))
                         Diag("ERREUR", "IR-RES-04", $"« {n.Name} » : tag implicite de module d'E/S ou d'état système, non déclaré dans le projet ; la configuration des modules n'est pas analysée (OPAQUE)", src);
                     else
@@ -689,6 +691,9 @@ public sealed class IrBuilder
                 var target = Expr(m.Target, sc);
                 return new IrMember(MemberType(target.Type, m.Member, src), src, target, m.Member);
             }
+
+            case StOmitted:
+                return new IrOmitted(IrType.Unknown("argument omis"), src);
 
             case StBitVar bv:
             {
@@ -760,6 +765,8 @@ public sealed class IrBuilder
         List<IrExpr> args;
         try { args = c.Args.Select(a => Expr(a, sc)).ToList(); }
         finally { if (!known) _quietResolution--; }
+        if (known && args.Any(a => a is IrOmitted))
+            Diag("ERREUR", "IR-ST-04", $"appel de {c.Name} avec un argument omis : la valeur par défaut des paramètres optionnels n'est pas spécifiée", src);
 
         if (_aois.TryGetValue(c.Name, out var aoi))
         {
