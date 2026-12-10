@@ -1,5 +1,14 @@
 # État du développement
 
+## Session 2026-12-10 (7) — Claude (Sonnet 5.5, palier P1) — adaptateur tiers fictif (EX-ARC-04)
+Jalon courant : J1a (inchangé) ; travail préparatoire J2. Aucun jalon J3–J6 franchi.
+Modifications : `tests/Mgr.Core.Tests/ThirdPartyAdapterTests.cs` — adaptateur fictif « TinyPLC/1 » (adressage absolu, types WORD/BIT, périodes en µs, aucun langage Logix) défini dans les tests ; le noyau et le contrat d'équivalence fonctionnent sans modification.
+Tests exécutés : `dotnet test` → 145 réussis / 0 échoué / 0 non exécuté (journal : `docs/journaux/2026-12-10-ADAPTATEUR-TIERS-dotnet-test.log`).
+Mutation : arrondi de période dans l'adaptateur fictif → détecté (elle porte sur le code de test : preuve limitée de la discipline « jamais d'arrondi », pas du noyau).
+Limite : l'adaptateur fictif n'est pas un format industriel ; EX-ARC-04 est démontré pour l'import, le contrat et la sélection par capacités, pas encore pour la génération ni l'exécution.
+Blocages : inchangés (D-05, D-09, D-03/D-06) ; travail poursuivi sur les valeurs par défaut (PROMPT_MAITRE §4).
+Prochaine tâche concrète : source maps (EX-IR-xx) puis sérialisation IEC 61131-10 / PLCopen avec aller-retour.
+
 ## Session 2026-12-10 (6) — Claude (Sonnet 5.5, palier P2) — contrat d'équivalence (brouillon)
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
 Modifications : analyse d'accès certains (ST/RLL/FBD ; tout le reste compté « usage non spécifié »), `EquivalenceContractBuilder` (brouillon haché, indépendant de la cible, 13 éléments A_DECIDER/NON_DETERMINE sur le corpus ST, aucune valeur inventée), commande `migrate contract`.
