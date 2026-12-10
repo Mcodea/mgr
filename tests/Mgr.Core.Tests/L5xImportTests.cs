@@ -214,3 +214,45 @@ public class L5xImportTests
         Assert.True(src.Programs[0].Origin.Line > 1);
     }
 }
+
+[Trait("Exigence", "EX-IMP-01")]
+[Trait("Exigence", "EX-IR-03")]
+public class FormatRobustnessTests
+{
+    public static IEnumerable<object[]> Corpora() =>
+        new[] { TestData.CorpusSt, RllTests.CorpusRll, FbdTests.CorpusFbd, SfcTests.CorpusSfc }.Select(p => new object[] { p });
+
+    private static string IrJson(byte[] bytes) =>
+        System.Text.Json.JsonSerializer.Serialize(
+            new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(bytes, "t.L5X").Ir,
+            Mgr.Core.Import.ImportWriter.Json);
+
+    [Theory]
+    [MemberData(nameof(Corpora))]
+    public void Fins_de_ligne_CRLF_et_BOM_UTF8_donnent_exactement_le_meme_IR(string path)
+    {
+        var text = File.ReadAllText(path);
+        var lf = System.Text.Encoding.UTF8.GetBytes(text.Replace("\r\n", "\n"));
+        var crlf = System.Text.Encoding.UTF8.GetBytes(text.Replace("\r\n", "\n").Replace("\n", "\r\n"));
+        var bom = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(lf).ToArray();
+        var reference = IrJson(lf);
+        Assert.Equal(reference, IrJson(crlf));
+        Assert.Equal(reference, IrJson(bom));
+    }
+
+    [Theory]
+    [MemberData(nameof(Corpora))]
+    public void Encodage_UTF16_declare_est_lu_ou_refuse_jamais_mal_lu(string path)
+    {
+        var text = File.ReadAllText(path).Replace("encoding=\"UTF-8\"", "encoding=\"UTF-16\"");
+        var bytes = new byte[] { 0xFF, 0xFE }.Concat(System.Text.Encoding.Unicode.GetBytes(text)).ToArray();
+        var svc = new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]);
+        try
+        {
+            var o = svc.Import(bytes, "t.L5X");
+            Assert.Equal(IrJson(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(path))),
+                System.Text.Json.JsonSerializer.Serialize(o.Ir, Mgr.Core.Import.ImportWriter.Json));
+        }
+        catch (Mgr.Core.Import.ImportException) { /* refus explicite acceptable */ }
+    }
+}

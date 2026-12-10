@@ -1,5 +1,13 @@
 # État du développement
 
+## Session 2026-12-10 (9) — Claude (Sonnet 5.5, palier P1) — audit : parseur RLL, numérotation, robustesse de format
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
+Audit sans défaut trouvé : grammaire RLL relue (rejet strict, tests dégradés déjà présents) ; numérotation des lignes ST et des rungs tolérante (base 0 ou 1, seulement strictement croissante) — important car la base des exports réels n'est pas vérifiée ici.
+Ajout : tests de robustesse de format sur les 4 corpus — fins de ligne CRLF, BOM UTF-8 : IR identique octet pour octet ; UTF-16 : lu à l'identique ou refusé explicitement.
+Tests : `dotnet test` → 156 réussis / 0 échoué (journal : `docs/journaux/2026-12-10-ROBUSTESSE-FORMAT-dotnet-test.log`). Aucune mutation cette fois : ces tests ne couvrent que l'absence de régression de format, pas une nouvelle fonctionnalité.
+Limite : seuls des corpus synthétiques ont été utilisés ; un export réel (D-05) reste indispensable.
+Prochaine tâche concrète : audit FBD/SFC/tâches, puis source maps.
+
 ## Session 2026-12-10 (8) — Claude (Sonnet 5.5, palier P1) — audit de fiabilité de l'analyse d'accès
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
 Défauts trouvés dans mon propre code de la session (6) et corrigés :

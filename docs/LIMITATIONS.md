@@ -3,7 +3,7 @@
 Principe fixé par l'utilisateur (2026-12-09) : **« un outil fiable, pas d'approximation »**. Il précise R-01, R-02 et R-08 :
 l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqué INCONNU, PARTIEL ou OPAQUE, avec un diagnostic.
 
-## Ce qui est garanti et vérifié par des tests (`dotnet test`, 148 tests)
+## Ce qui est garanti et vérifié par des tests (`dotnet test`, 156 tests)
 | Garantie | Comment c'est vérifié |
 |---|---|
 | Aucun élément XML du fichier source n'est perdu silencieusement : chaque élément est lu, ou conservé brut, ou inventorié INCONNU | filet de sécurité dans l'importeur + test d'injection d'un élément inconnu sous **chacun** des éléments du corpus |
