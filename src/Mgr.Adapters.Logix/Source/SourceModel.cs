@@ -57,6 +57,11 @@ public sealed record StLine(int Number, string Text);
 /// <summary>Rung RLL tel que lu : texte brut conservé sans interprétation.</summary>
 public sealed record RungDef(int Number, string? Type, string? Comment, string Text, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin);
 
+/// <summary>Élément d'une feuille FBD (IRef, ORef, Block, Wire, ICon, OCon) : attributs conservés intégralement.</summary>
+public sealed record FbdElementDef(string Kind, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin);
+
+public sealed record FbdSheetDef(int Number, IReadOnlyList<FbdElementDef> Elements, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin);
+
 public sealed record RoutineDef(
     string Name,
     string Type,
@@ -65,6 +70,7 @@ public sealed record RoutineDef(
     IReadOnlyList<StLine>? StLines,
     string? RawContent,
     IReadOnlyList<RungDef>? Rungs,
+    IReadOnlyList<FbdSheetDef>? Sheets,
     IReadOnlyDictionary<string, string> Attributes,
     XmlOrigin Origin);
 

@@ -1,5 +1,14 @@
 # État du développement
 
+## Session 2026-12-10 (3) — Claude (Sonnet 5.5, palier P1) — lecture FBD (amorce J5)
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi (génération, réimport et exécution différentielle absents).
+Modifications : lecture des feuilles FBD dans l'importeur (`FbdSheetDef`), IR (`IrFbdSheet`, `IrFbdNode`, `IrFbdWire`, `SrcRef.Sheet/ElementId`), catalogue `blocs_fbd` (référencé, non vérifié), contrôles IR-FBD-01…07, corpus `corpus/synthetique/j5-fbd/Projet_FBD_Fictif.L5X`.
+Tests exécutés : `dotnet test` → 97 réussis / 0 échoué / 0 non exécuté (journal : `docs/journaux/2026-12-10-FBD-dotnet-test.log`) ; `migrate import` du corpus FBD (journal : `docs/journaux/2026-12-10-FBD-migrate-import.log`).
+Mutations manuelles : 3 détectées. Une (suppression du diagnostic « fil vers ID absent ») ne l'était PAS au premier essai : le test acceptait un autre diagnostic de même code ; test renforcé puis mutation rejouée et détectée.
+Test modifié : `Elements_non_reconnus_…` passe de FBD à SFC comme exemple de contenu opaque (le FBD est désormais lu).
+Réserve majeure : la structure FBD du L5X est écrite de mémoire (voir LIMITATIONS.md) ; à confronter à un export réel.
+Prochaine tâche concrète : relecture indépendante (J1a + RLL + FBD) ; puis SFC.
+
 ## Session 2026-12-10 — Claude (Sonnet 5.5 selon l'environnement, palier P1)
 Jalon courant : J1a (inchangé, en attente de relecture indépendante)
 Modifications : `tools/gen_tracabilite.py` + `docs/EXIGENCES_TRACABILITE.md` (généré ; 17/99 identifiants ont au moins un test, 82 aucun — « lié » ne veut pas dire « satisfait »), attributs `[Trait("Exigence", …)]` sur les tests, vérification ajoutée à la CI.

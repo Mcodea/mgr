@@ -1,0 +1,11 @@
+# Journal réel — migrate import sur le corpus FBD synthétique — 2026-12-10T15:43Z
+$ dotnet run --project src/Mgr.Cli -- import corpus/synthetique/j5-fbd/Projet_FBD_Fictif.L5X --sortie <tmp>
+Source      : Projet_FBD_Fictif.L5X (3058 octets)
+SHA-256     : c6504d07c48fec236cc2d8e45413dc3da36116f61ab06daf842ccf6d2aef8a7c
+Adaptateur  : Logix5000 0.1.0-j1a
+Contrôleur  : Pompe_Fictive (1756-L83E, v33.00)
+Inventaire  : ANALYSE=7, ANALYSE_PARTIELLE=2, OPAQUE=1
+Diagnostics : 0 erreur(s), 0 avertissement(s)
+Sorties     : <tmp> (inventaire.json, ir.json, manifeste.json)
+Statut      : NON QUALIFIÉ (import et IR uniquement)
+code retour : 0

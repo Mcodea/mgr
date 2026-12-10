@@ -1,5 +1,5 @@
 {
-  "_avertissement": "Catalogue de données (EX-CAT-01). Types et instructions RÉFÉRENCÉS d'après la documentation publique Logix 5000 ; aucune sémantique n'est qualifiée. Les membres listés servent uniquement au typage des références. Instructions ladder (instructions_rll) : noms, arités et type du premier opérande RÉFÉRENCÉS d'après la documentation publique, non vérifiés contre le manuel de la version visée.",
+  "_avertissement": "Catalogue de données (EX-CAT-01). Types et instructions RÉFÉRENCÉS d'après la documentation publique Logix 5000 ; aucune sémantique n'est qualifiée. Les membres listés servent uniquement au typage des références. Instructions ladder (instructions_rll) : noms, arités et type du premier opérande RÉFÉRENCÉS d'après la documentation publique, non vérifiés contre le manuel de la version visée. Blocs FBD (blocs_fbd) : liste RÉFÉRENCÉE, non vérifiée, non exhaustive ; un bloc absent est signalé, jamais accepté.",
   "elementaires": [
     "BOOL",
     "SINT",
@@ -250,5 +250,33 @@
       "arite_min": 0,
       "arite_max": 0
     }
-  }
+  },
+  "blocs_fbd": [
+    "TONR",
+    "TOFR",
+    "RTOR",
+    "CTUD",
+    "ADD",
+    "SUB",
+    "MUL",
+    "DIV",
+    "MOV",
+    "EQU",
+    "NEQ",
+    "GRT",
+    "GEQ",
+    "LES",
+    "LEQ",
+    "BAND",
+    "BOR",
+    "BXOR",
+    "BNOT",
+    "JSR",
+    "SCL",
+    "LIM",
+    "MUX",
+    "SEL",
+    "OSRI",
+    "OSFI"
+  ]
 }

@@ -14,10 +14,11 @@ public sealed class TypeCatalog
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Structures { get; }
     public IReadOnlyDictionary<string, InstructionInfo> Instructions { get; }
     public IReadOnlyDictionary<string, RllInstructionInfo> RllInstructions { get; }
+    public IReadOnlySet<string> FbdBlocks { get; }
 
-    private TypeCatalog(IReadOnlySet<string> e, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> s, IReadOnlyDictionary<string, InstructionInfo> i, IReadOnlyDictionary<string, RllInstructionInfo> r)
+    private TypeCatalog(IReadOnlySet<string> e, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> s, IReadOnlyDictionary<string, InstructionInfo> i, IReadOnlyDictionary<string, RllInstructionInfo> r, IReadOnlySet<string> fbd)
     {
-        Elementary = e; Structures = s; Instructions = i; RllInstructions = r;
+        FbdBlocks = fbd; Elementary = e; Structures = s; Instructions = i; RllInstructions = r;
     }
 
     private static readonly Lazy<TypeCatalog> LogixLazy = new(() => Load("Mgr.Adapters.Logix.Catalog.logix-types.json"));
@@ -51,6 +52,7 @@ public sealed class TypeCatalog
                 max.ValueKind == JsonValueKind.Null ? null : max.GetInt32(),
                 v.TryGetProperty("operande0", out var o) ? o.GetString() : null);
         }
-        return new TypeCatalog(elem, structs, instr, rll);
+        var fbd = new HashSet<string>(root.GetProperty("blocs_fbd").EnumerateArray().Select(x => x.GetString()!), cmp);
+        return new TypeCatalog(elem, structs, instr, rll, fbd);
     }
 }

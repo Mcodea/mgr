@@ -15,8 +15,8 @@ public sealed class LogixL5xAdapter : ISourceAdapter
         Family: "Logix5000",
         AdapterVersion: "0.1.0-j1a",
         Formats: ["L5X"],
-        AnalysedLanguages: ["ST", "RLL"],
-        OpaqueLanguages: ["FBD", "SFC"],
+        AnalysedLanguages: ["ST", "RLL", "FBD"],
+        OpaqueLanguages: ["SFC"],
         QualificationLevel: "importable (fichiers synthétiques uniquement ; aucun export réel Studio 5000 testé)");
 
     public bool CanRead(ReadOnlySpan<byte> head)
@@ -148,6 +148,12 @@ public sealed class LogixL5xAdapter : ISourceAdapter
         {
             VisitS(r.Body);
             if (r.Rungs is not null) foreach (var rg in r.Rungs) if (rg.Elements is not null) VisitR(rg.Elements);
+            if (r.Sheets is not null)
+                foreach (var n in r.Sheets.SelectMany(sh => sh.Nodes))
+                {
+                    if (n is { Kind: "BLOC", BlockType: not null }) counts[(n.BlockType, n.BlockKind!)] = counts.GetValueOrDefault((n.BlockType, n.BlockKind!)) + 1;
+                    if (n.Operand is not null) Visit(n.Operand);
+                }
         }
         return counts.OrderBy(k => k.Key.Item1, StringComparer.Ordinal)
             .Select(k => new InstructionUsage(k.Key.Item1, k.Key.Item2, k.Value,

@@ -129,6 +129,130 @@ public sealed class IrBuilder
         return IrType.Unknown($"type « {name} » absent du projet et du catalogue");
     }
 
+    // ---------- FBD ----------
+
+    private IrRoutine BuildFbd(RoutineDef r, Scope scope)
+    {
+        _container = r.Container;
+        _routine = r.Name;
+        int diagsBefore = _diags.Count;
+        var sheets = new List<IrFbdSheet>();
+        int previous = -1;
+        bool anyUnknown = false;
+        foreach (var sh in r.Sheets!)
+        {
+            var at = new SrcRef(_container, _routine, 0, 0, null, sh.Number);
+            if (sh.Number < 0) Diag("ERREUR", "IR-FBD-01", "numéro de feuille absent ou illisible", at);
+            else if (sh.Number <= previous) Diag("ERREUR", "IR-FBD-01", $"numéros de feuille non strictement croissants ({previous} puis {sh.Number})", at);
+            previous = Math.Max(previous, sh.Number);
+            var (sheet, unknown) = BuildSheet(sh, scope);
+            anyUnknown |= unknown;
+            sheets.Add(sheet);
+        }
+        var codes = _diags.Skip(diagsBefore).Select(d => d.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
+        bool partial = anyUnknown || codes.Count > 0;
+        // L'ordre d'évaluation FBD n'est pas modélisé : la routine ne peut jamais être déclarée entièrement analysée.
+        return new IrRoutine(r.Name, "FBD", "PARTIELLE",
+            "graphe FBD lu (nœuds, fils) ; ordre d'évaluation non modélisé (couche c)" + (partial ? " ; éléments INCONNU ou diagnostics : " + (codes.Count > 0 ? string.Join(", ", codes) : "opérandes de type inconnu") : ""),
+            null, null, sheets);
+    }
+
+    private (IrFbdSheet, bool Unknown) BuildSheet(FbdSheetDef sh, Scope sc)
+    {
+        var at = new SrcRef(_container, _routine, 0, 0, null, sh.Number);
+        bool anyUnknown = false;
+        var nodes = new List<IrFbdNode>();
+        var wires = new List<IrFbdWire>();
+        var byId = new Dictionary<string, IrFbdNode>(StringComparer.Ordinal);
+        string? Get(FbdElementDef e, string k) => e.Attributes.TryGetValue(k, out var v) ? v : null;
+
+        foreach (var e in sh.Elements.Where(e => e.Kind != "Wire"))
+        {
+            var id = Get(e, "ID");
+            var src = new SrcRef(_container, _routine, 0, 0, null, sh.Number, id);
+            if (id is null) { Diag("ERREUR", "IR-FBD-03", $"élément <{e.Kind}> sans attribut ID", src); anyUnknown = true; continue; }
+            var operandText = Get(e, "Operand");
+            IrExpr? operand = null;
+            if (operandText is not null)
+            {
+                try { operand = Expr(StParser.ParseExpression(operandText), sc); }
+                catch (StSyntaxException ex)
+                {
+                    var reason = $"opérande « {operandText} » illisible : {ex.Message}";
+                    Diag("ERREUR", "IR-FBD-04", reason, src);
+                    operand = new IrLiteral(IrType.Unknown(reason), src, operandText);
+                }
+            }
+            string kind = e.Kind switch
+            {
+                "IRef" => "ENTREE", "ORef" => "SORTIE", "Block" => "BLOC", "ICon" => "CONNECTEUR_ENTREE", _ => "CONNECTEUR_SORTIE",
+            };
+            string? blockType = null, blockKind = null;
+            if (e.Kind is "IRef" or "ORef" && operandText is null)
+            {
+                Diag("ERREUR", "IR-FBD-04", $"<{e.Kind}> {id} sans opérande", src);
+                anyUnknown = true;
+            }
+            if (e.Kind == "Block")
+            {
+                blockType = Get(e, "Type");
+                if (blockType is null) { Diag("ERREUR", "IR-FBD-02", $"bloc {id} sans attribut Type", src); blockKind = "INCONNU"; }
+                else if (_aois.ContainsKey(blockType)) { blockType = _aois[blockType].Name; blockKind = "AOI"; }
+                else if (_cat.FbdBlocks.Contains(blockType)) { blockType = _cat.FbdBlocks.First(b => Cmp.Equals(b, blockType)); blockKind = "INSTRUCTION"; }
+                else { Diag("ERREUR", "IR-FBD-02", $"bloc {id} : type « {blockType} » inconnu du projet et du catalogue FBD", src); blockKind = "INCONNU"; }
+                if (blockKind == "INCONNU") anyUnknown = true;
+            }
+            if (operand is not null && Unknown(operand)) anyUnknown = true;
+            var node = new IrFbdNode(src, id, kind, blockType, blockKind, Get(e, "Name"), operand);
+            if (!byId.TryAdd(id, node)) Diag("ERREUR", "IR-FBD-03", $"identifiant {id} dupliqué sur la feuille {sh.Number}", src);
+            nodes.Add(node);
+        }
+
+        foreach (var w in sh.Elements.Where(e => e.Kind == "Wire"))
+        {
+            var from = Get(w, "FromID"); var to = Get(w, "ToID");
+            var fromP = Get(w, "FromParam"); var toP = Get(w, "ToParam");
+            var src = new SrcRef(_container, _routine, 0, 0, null, sh.Number, null);
+            if (from is null || to is null)
+            {
+                Diag("ERREUR", "IR-FBD-05", "fil sans FromID ou sans ToID", src);
+                anyUnknown = true;
+                continue;
+            }
+            wires.Add(new IrFbdWire(src, from, fromP, to, toP));
+            foreach (var (id, param, role) in new[] { (from, fromP, "source"), (to, toP, "destination") })
+            {
+                if (!byId.TryGetValue(id, out var n))
+                {
+                    Diag("ERREUR", "IR-FBD-05", $"fil {from}→{to} : {role} {id} absente de la feuille {sh.Number}", src);
+                    anyUnknown = true;
+                    continue;
+                }
+                if (n.Kind == "BLOC" && param is null)
+                {
+                    Diag("ERREUR", "IR-FBD-06", $"fil {from}→{to} : broche non précisée sur le bloc {id} ({role})", src);
+                    anyUnknown = true;
+                }
+                else if (n.Kind == "BLOC" && param is not null) CheckPin(n, param, from, to, src);
+                else if (n.Kind != "BLOC" && param is not null)
+                    Diag("ERREUR", "IR-FBD-06", $"fil {from}→{to} : broche « {param} » précisée sur un élément {n.Kind} ({role})", src);
+            }
+        }
+        return (new IrFbdSheet(at, sh.Number, nodes, wires), anyUnknown);
+    }
+
+    /// <summary>Vérifie le nom de broche seulement quand il est démontrable : opérande de type structure du catalogue, ou AOI du projet.</summary>
+    private void CheckPin(IrFbdNode block, string pin, string from, string to, SrcRef src)
+    {
+        IEnumerable<string>? valid = null;
+        if (block.BlockKind == "AOI" && _aois.TryGetValue(block.BlockType!, out var aoi))
+            valid = aoi.Parameters.Select(p => p.Name).Concat(["EnableIn", "EnableOut"]);
+        else if (block.Operand is { Type: { IsUnknown: false, Kind: IrType.Structure } t } && _cat.Structures.TryGetValue(t.Name, out var members))
+            valid = members.Keys;
+        if (valid is not null && !valid.Contains(pin, Cmp))
+            Diag("ERREUR", "IR-FBD-07", $"fil {from}→{to} : broche « {pin} » absente de {block.BlockType} (bloc {block.Id})", src);
+    }
+
     // ---------- RLL ----------
 
     private IrRoutine BuildRll(RoutineDef r, Scope scope)
@@ -271,6 +395,7 @@ public sealed class IrBuilder
     {
         _siblings = siblings;
         if (r.Type == "RLL" && r.Rungs is not null) return BuildRll(r, scope);
+        if (r.Type == "FBD" && r.Sheets is not null) return BuildFbd(r, scope);
         if (r.Type != "ST" || r.StLines is null)
             return new IrRoutine(r.Name, r.Type, "OPAQUE", $"langage {r.Type} non analysé en J1a (jalons J3–J6)", null);
         _container = r.Container;

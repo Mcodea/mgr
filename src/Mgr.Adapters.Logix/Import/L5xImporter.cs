@@ -314,6 +314,7 @@ public sealed class L5xImporter
             List<StLine>? lines = null;
             string? raw = null;
             List<RungDef>? rungs = null;
+            List<FbdSheetDef>? sheets = null;
             if (type == "ST")
             {
                 lines = [];
@@ -344,11 +345,40 @@ public sealed class L5xImporter
                         rungs = [];
                         foreach (var rung in content.Elements("Rung")) rungs.Add(ReadRung(rung));
                     }
+                    else if (type == "FBD")
+                    {
+                        Mark(content);
+                        sheets = [];
+                        foreach (var sh in content.Elements("Sheet")) sheets.Add(ReadSheet(sh));
+                    }
                     else MarkSubtree(content);
                 }
             }
-            yield return new RoutineDef(Req(r, "Name"), type, container, Desc(r), lines, raw, rungs, Attrs(r), Origin(r));
+            yield return new RoutineDef(Req(r, "Name"), type, container, Desc(r), lines, raw, rungs, sheets, Attrs(r), Origin(r));
         }
+    }
+
+    private static readonly HashSet<string> FbdElements = new(StringComparer.Ordinal) { "IRef", "ORef", "Block", "Wire", "ICon", "OCon" };
+
+    private FbdSheetDef ReadSheet(XElement sheet)
+    {
+        Mark(sheet);
+        var elements = new List<FbdElementDef>();
+        foreach (var c in sheet.Elements())
+        {
+            var n = c.Name.LocalName;
+            if (FbdElements.Contains(n))
+            {
+                Mark(c);
+                elements.Add(new FbdElementDef(n, Attrs(c), Origin(c)));
+            }
+            else if (n is "TextBox" or "Attachment")
+                Other(c, CategoryOpaque, "annotation graphique FBD : conservée brute, non analysée");
+            // tout autre élément : signalé INCONNU par le filet final
+        }
+        var number = Attr(sheet, "Number");
+        int num = int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : -1;
+        return new FbdSheetDef(num, elements, Attrs(sheet), Origin(sheet));
     }
 
     private RungDef ReadRung(XElement rung)

@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Mgr.Core.Ir;
 
 /// <summary>Référence vers la source : conteneur (Program:X / AOI:Y), routine, ligne L5X (ST), colonne. En RLL : Rung = numéro du rung, Line = 0 (sans objet), Column = décalage de caractère (base 1) dans le texte du rung.</summary>
-public sealed record SrcRef(string Container, string Routine, int Line, int Column, int? Rung = null);
+public sealed record SrcRef(string Container, string Routine, int Line, int Column, int? Rung = null, int? Sheet = null, string? ElementId = null);
 
 /// <summary>Type IR. <c>Kind</c> ∈ ELEMENTAIRE, STRUCTURE, AOI, TABLEAU, LITTERAL, INCONNU. Un type INCONNU porte sa raison (R-08).</summary>
 public sealed record IrType(string Name, string Kind, string? Reason = null, IrType? Element = null)
@@ -78,7 +78,7 @@ public sealed record IrStructType(string Name, string Origin, IReadOnlyList<IrFi
 public sealed record IrVariable(string Name, string Scope, string Kind, IrType Type, string? Dimensions, string? AliasFor, string? Usage, bool Required);
 
 /// <summary>Corps d'une routine. <c>Status</c> ∈ ANALYSEE, PARTIELLE (contient des INCONNU), OPAQUE (langage non analysé).</summary>
-public sealed record IrRoutine(string Name, string Language, string Status, string? Reason, IReadOnlyList<IrStmt>? Body, IReadOnlyList<IrRung>? Rungs = null);
+public sealed record IrRoutine(string Name, string Language, string Status, string? Reason, IReadOnlyList<IrStmt>? Body, IReadOnlyList<IrRung>? Rungs = null, IReadOnlyList<IrFbdSheet>? Sheets = null);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "noeud")]
 [JsonDerivedType(typeof(IrRllInstr), "instruction")]
@@ -87,6 +87,11 @@ public abstract record IrRllNode(SrcRef Src);
 /// <summary><c>Kind</c> ∈ INSTRUCTION, AOI, INCONNU. Les opérandes sont résolus et typés ; la sémantique n'est pas qualifiée.</summary>
 public sealed record IrRllInstr(SrcRef Src, string Name, string Kind, IReadOnlyList<IrExpr> Operands) : IrRllNode(Src);
 public sealed record IrRllBranch(SrcRef Src, IReadOnlyList<IReadOnlyList<IrRllNode>> Legs) : IrRllNode(Src);
+
+/// <summary>Nœud FBD. <c>Kind</c> ∈ ENTREE (IRef), SORTIE (ORef), BLOC, CONNECTEUR_ENTREE (ICon), CONNECTEUR_SORTIE (OCon). <c>BlockKind</c> ∈ INSTRUCTION, AOI, INCONNU (blocs seulement). L'ordre d'évaluation n'est PAS modélisé.</summary>
+public sealed record IrFbdNode(SrcRef Src, string Id, string Kind, string? BlockType, string? BlockKind, string? Name, IrExpr? Operand);
+public sealed record IrFbdWire(SrcRef Src, string FromId, string? FromParam, string ToId, string? ToParam);
+public sealed record IrFbdSheet(SrcRef Src, int Number, IReadOnlyList<IrFbdNode> Nodes, IReadOnlyList<IrFbdWire> Wires);
 
 /// <summary>Rung RLL. Si le texte n'a pas pu être analysé, <c>Elements</c> est null et <c>RawText</c> + <c>UnknownReason</c> le conservent (R-08).</summary>
 public sealed record IrRung(SrcRef Src, int Number, string? Type, string? Comment, string RawText, IReadOnlyList<IrRllNode>? Elements, string? UnknownReason);

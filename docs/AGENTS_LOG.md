@@ -6,3 +6,4 @@
 | 2026-12-09 | Claude | Opus (famille Claude 5) | non déterminé (MODELES.md vide) ; tâche de type P1 | J1a : solution .NET 10, import L5X sécurisé, analyseur ST, IR typée, inventaire, SHA-256, CLI `migrate import`, 40 tests verts, CI .NET |
 | 2026-12-09 | Claude | Opus (famille Claude 5) | non déterminé | J1a durcissement « aucune approximation » : importeur exhaustif, typage strict, 6 défauts corrigés, 62 tests verts, `docs/LIMITATIONS.md` |
 | 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Matrice de traçabilité générée ; parseur RLL (grammaire stricte, IR, inventaire), corpus RLL, 88 tests verts |
+| 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Lecture FBD (graphe, contrôles IR-FBD), corpus FBD, 97 tests ; un test trop faible détecté par mutation et renforcé |
