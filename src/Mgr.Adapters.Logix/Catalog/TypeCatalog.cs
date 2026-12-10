@@ -25,6 +25,18 @@ public sealed class TypeCatalog
     public IReadOnlyDictionary<string, DocInstruction> DocRll { get; private init; } = new Dictionary<string, DocInstruction>();
     /// <summary>Nouveaux mnémoniques ladder (v36+) -> ancien nom du catalogue. Source partielle, voir logix-types.json.</summary>
     public IReadOnlyDictionary<string, string> RllRenamedV36 { get; private init; } = new Dictionary<string, string>();
+    /// <summary>Ancien mnémonique (v35-) -> nouveau (v36+).</summary>
+    public IReadOnlyDictionary<string, string> RenamedOldToNew { get; private init; } = new Dictionary<string, string>();
+    /// <summary>Version de Logix Designer à partir de laquelle les nouveaux mnémoniques sont utilisés (36).</summary>
+    public int RenameVersion { get; private init; } = 36;
+
+    /// <summary>
+    /// Identité interne commune d'un mnémonique : l'ancien nom pour une paire renommée (« MOVE » et « MOV » → « MOV »), sinon le nom lui-même.
+    /// Hypothèse de travail « même instruction renommée » : l'équivalence sémantique (signature, types, effets, limites) n'est PAS vérifiée.
+    /// </summary>
+    public string SemanticIdentity(string mnemonic) =>
+        RllRenamedV36.TryGetValue(mnemonic, out var old) ? old.ToUpperInvariant() : mnemonic.ToUpperInvariant();
+
     public IReadOnlyDictionary<string, DocFbdBlock> DocFbd { get; private init; } = new Dictionary<string, DocFbdBlock>();
     /// <summary>Instructions ST documentées par RM014 (forme « appel » ou « fonction » : liste d'opérandes ; opérateurs et constructions : voir Form).</summary>
     public IReadOnlyDictionary<string, DocInstruction> DocSt { get; private init; } = new Dictionary<string, DocInstruction>();
@@ -85,7 +97,11 @@ public sealed class TypeCatalog
                 var pins = b.Value.GetProperty("broches_par_defaut");
                 docFbd[b.Name] = new DocFbdBlock(b.Name, pins.ValueKind == JsonValueKind.Null ? null : pins.EnumerateArray().Select(x => x.GetString()!).ToList(), b.Value.GetProperty("page").GetInt32());
             }
+        var renames = root.TryGetProperty("renommages_v36", out var rn0)
+            ? rn0.GetProperty("table").EnumerateArray().Select(x => (Old: x.GetProperty("ancien").GetString()!, New: x.GetProperty("nouveau").GetString()!)).ToList()
+            : [];
         return new TypeCatalog(elem, structs, instr, rll, fbd) { DocRll = docRll, DocSt = docSt, DocFbd = docFbd,
-            RllRenamedV36 = root.TryGetProperty("renommages_v36", out var rn) ? rn.GetProperty("rll").EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetString()!, cmp) : new Dictionary<string, string>() };
+            RllRenamedV36 = renames.ToDictionary(x => x.New, x => x.Old, cmp), RenamedOldToNew = renames.ToDictionary(x => x.Old, x => x.New, cmp),
+            RenameVersion = root.TryGetProperty("renommages_v36", out var rv) ? rv.GetProperty("version_changement").GetInt32() : 36};
     }
 }

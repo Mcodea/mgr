@@ -445,6 +445,12 @@ public sealed class IrBuilder
                 blockType = Get(e, "Type");
                 if (blockType is null) { Diag("ERREUR", "IR-FBD-02", $"bloc {id} sans attribut Type", src); blockKind = "INCONNU"; }
                 else if (_aois.ContainsKey(blockType)) { blockType = _aois[blockType].Name; blockKind = "AOI"; }
+                else if (_cat.RllRenamedV36.TryGetValue(blockType, out var oldBlock) && (_cat.FbdBlocks.Contains(oldBlock) || _cat.DocFbd.ContainsKey(oldBlock)))
+                {
+                    // Nouveau mnémonique v36+ : appliqué aux blocs FBD par analogie, NON vérifié pour FBD ; mnémonique d'origine conservé.
+                    CheckMnemonicVersion(blockType, "IR-FBD-12", src);
+                    blockType = blockType.ToUpperInvariant(); blockKind = "INSTRUCTION";
+                }
                 else if (_cat.FbdBlocks.Contains(blockType)) { blockType = _cat.FbdBlocks.First(b => Cmp.Equals(b, blockType)); blockKind = "INSTRUCTION"; }
                 else if (_cat.DocFbd.TryGetValue(blockType, out var docBlk)) { blockType = docBlk.Name; blockKind = "INSTRUCTION"; }
                 else { Diag("ERREUR", "IR-FBD-02", $"bloc {id} : type « {blockType} » inconnu du projet et du catalogue FBD", src); blockKind = "INCONNU"; }
@@ -623,6 +629,24 @@ public sealed class IrBuilder
         throw new InvalidOperationException("nœud RLL inattendu");
     }
 
+    /// <summary>Version majeure de Logix Designer de l'export (« 36.00 » → 36), null si absente ou illisible.</summary>
+    private int? SoftwareMajor() =>
+        int.TryParse((_src.SoftwareRevision ?? "").Split('.')[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : null;
+
+    /// <summary>
+    /// Contrôle de cohérence mnémonique/version (renommages v36 : tableau fourni par l'utilisateur, voir logix-types.json) : un nouveau nom dans un export antérieur à la v36,
+    /// ou un ancien nom dans un export v36+, est signalé en AVERTISSEMENT (jamais rejeté : la disponibilité par langage, CPU et firmware n'est pas vérifiée).
+    /// </summary>
+    private void CheckMnemonicVersion(string mnemonic, string code, SrcRef src)
+    {
+        var major = SoftwareMajor();
+        if (major is null) return;
+        if (_cat.RllRenamedV36.ContainsKey(mnemonic) && major < _cat.RenameVersion)
+            Diag("AVERTISSEMENT", code, $"mnémonique « {mnemonic} » (v{_cat.RenameVersion}+) dans un export de version {_src.SoftwareRevision} : incohérence de version à vérifier", src);
+        else if (_cat.RenamedOldToNew.TryGetValue(mnemonic, out var nw) && major >= _cat.RenameVersion)
+            Diag("AVERTISSEMENT", code, $"ancien mnémonique « {mnemonic} » (v{_cat.RenameVersion - 1} et antérieures ; nouveau nom « {nw} ») dans un export de version {_src.SoftwareRevision} : incohérence de version à vérifier", src);
+    }
+
     /// <summary>Instructions dont la liste d'opérandes varie (RM014 en donne la forme maximale) : aucun contrôle d'arité.</summary>
     private static readonly string[] VariableArity = ["JSR", "SBR", "RET"];
 
@@ -640,6 +664,7 @@ public sealed class IrBuilder
             kind = "INCONNU";
             Diag("ERREUR", "IR-RLL-02", $"instruction « {i.Name} » inconnue du projet et du catalogue RLL", src);
         }
+        if (aoi is null && (info is not null || docInfo is not null)) CheckMnemonicVersion(i.Name, "IR-RLL-10", src);
         var name = aoi?.Name ?? (legacy != i.Name ? i.Name.ToUpperInvariant() : info?.Name ?? docInfo?.Name ?? i.Name);
 
         if (info is not null)

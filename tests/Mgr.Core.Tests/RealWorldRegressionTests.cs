@@ -398,17 +398,100 @@ public class CatalogueBlocsFbdRm014Tests
 
 public class RenommagesV36Tests
 {
-    private static Mgr.Core.Import.ImportOutcome Rll(string rung) => new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(
-        TestData.L5x("<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Tags>" + TestData.Tag("a", "DINT") + TestData.Tag("b", "DINT") +
-            "</Tags><Routines><Routine Name=\"R\" Type=\"RLL\"><RLLContent><Rung Number=\"0\" Type=\"N\"><Text><![CDATA[" + rung + "]]></Text></Rung></RLLContent></Routine></Routines></Program></Programs>"), "t.L5X");
+    private static readonly (string Old, string New)[] Pairs =
+    [
+        ("ACS", "ACOS"), ("ASN", "ASIN"), ("ATN", "ATAN"), ("TOD", "TO_BCD"), ("FRD", "BCD_TO"), ("EQU", "EQ"), ("GRT", "GT"), ("GEQ", "GE"),
+        ("LEQ", "LE"), ("LES", "LT"), ("LIM", "LIMIT"), ("MOV", "MOVE"), ("NEQ", "NE"), ("SQR", "SQRT"), ("TRN", "TRUNC"), ("XPY", "EXPT"),
+    ];
+
+    private static Mgr.Core.Import.ImportOutcome Rll(string rung, string revision = "36.00")
+    {
+        var bytes = TestData.L5x("<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Tags>" + TestData.Tag("a", "DINT") + TestData.Tag("b", "DINT") +
+            "</Tags><Routines><Routine Name=\"R\" Type=\"RLL\"><RLLContent><Rung Number=\"0\" Type=\"N\"><Text><![CDATA[" + rung + "]]></Text></Rung></RLLContent></Routine></Routines></Program></Programs>");
+        var text = System.Text.Encoding.UTF8.GetString(bytes).Replace("SoftwareRevision=\"33.00\"", $"SoftwareRevision=\"{revision}\"");
+        return new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(System.Text.Encoding.UTF8.GetBytes(text), "t.L5X");
+    }
 
     [Fact]
-    public void Nouveaux_mnemoniques_cites_sont_connus_les_autres_restent_inconnus()
+    public void Les_16_paires_documentees_sont_au_catalogue_et_leurs_anciens_noms_sont_documentes_par_RM014()
     {
-        Assert.DoesNotContain(Rll("MOVE(a,b);").Ir.Diagnostics, d => d.Code is "IR-RLL-02" or "IR-RLL-03");
-        Assert.DoesNotContain(Rll("GT(a,b);").Ir.Diagnostics, d => d.Code == "IR-RLL-02");
-        Assert.Contains(Rll("MOVE(a);").Ir.Diagnostics, d => d.Code == "IR-RLL-03");
-        // GE/LE : non cités par les sources lues -> jamais supposés.
-        Assert.Contains(Rll("LE(a,b);").Ir.Diagnostics, d => d.Code == "IR-RLL-02");
+        var cat = Mgr.Adapters.Logix.Catalog.TypeCatalog.Logix;
+        Assert.Equal(16, cat.RenamedOldToNew.Count);
+        Assert.Equal(36, cat.RenameVersion);
+        foreach (var (o, n) in Pairs)
+        {
+            Assert.Equal(n, cat.RenamedOldToNew[o]);
+            Assert.Equal(o, cat.RllRenamedV36[n]);
+            Assert.True(cat.DocRll.ContainsKey(o) || cat.RllInstructions.ContainsKey(o), $"{o} : ancien nom absent des tables RM014");
+        }
+    }
+
+    [Fact]
+    public void Anciens_et_nouveaux_mnemoniques_sont_reconnus_avec_la_meme_arite_et_gardent_leur_nom_d_origine()
+    {
+        var cat = Mgr.Adapters.Logix.Catalog.TypeCatalog.Logix;
+        foreach (var (o, n) in Pairs)
+        {
+            int arity = cat.RllInstructions.TryGetValue(o, out var ci) ? ci.MinArity : cat.DocRll[o].Operands!.Value;
+            var args = string.Join(",", Enumerable.Repeat("a", arity));
+            foreach (var (name, rev) in new[] { (o, "35.00"), (n, "36.00") })
+            {
+                var ir = Rll($"{name}({args});", rev).Ir;
+                Assert.DoesNotContain(ir.Diagnostics, d => d.Code is "IR-RLL-02" or "IR-RLL-03" or "IR-RLL-10");
+                var instr = ir.Programs[0].Routines[0].Rungs![0].Elements!.OfType<Mgr.Core.Ir.IrRllInstr>().Single();
+                Assert.Equal(name, instr.Name);                                   // mnémonique d'origine préservé
+            }
+            Assert.Contains(Rll($"{n}();").Ir.Diagnostics, d => d.Code == "IR-RLL-03" || arity == 0);   // arité de l'ancien nom appliquée au nouveau
+            Assert.Equal(cat.SemanticIdentity(o), cat.SemanticIdentity(n));       // identité interne commune (hypothèse, non vérifiée sémantiquement)
+        }
+    }
+
+    [Fact]
+    public void Incoherence_mnemonique_version_signalee_en_avertissement_sans_rejet()
+    {
+        var recent = Rll("MOVE(a,b);", "33.00").Ir.Diagnostics;
+        Assert.Contains(recent, d => d.Code == "IR-RLL-10" && d.Severity == "AVERTISSEMENT");
+        var ancien = Rll("MOV(a,b);", "37.00").Ir.Diagnostics;
+        Assert.Contains(ancien, d => d.Code == "IR-RLL-10" && d.Severity == "AVERTISSEMENT" && d.Message.Contains("MOVE"));
+        Assert.DoesNotContain(Rll("MOVE(a,b);", "36.00").Ir.Diagnostics, d => d.Code == "IR-RLL-10");
+        Assert.DoesNotContain(Rll("MOV(a,b);", "35.00").Ir.Diagnostics, d => d.Code == "IR-RLL-10");
+        Assert.DoesNotContain(Rll("MOVE(a,b);", "inconnue").Ir.Diagnostics, d => d.Code == "IR-RLL-10");   // version illisible : rien de supposé
+        Assert.DoesNotContain(recent, d => d.Code == "IR-RLL-02");
+    }
+
+    [Fact]
+    public void Un_nom_hors_table_reste_inconnu_et_aucune_equivalence_semantique_n_est_affirmee()
+    {
+        Assert.Contains(Rll("GREATER(a,b);").Ir.Diagnostics, d => d.Code == "IR-RLL-02");
+        var cat = Mgr.Adapters.Logix.Catalog.TypeCatalog.Logix;
+        Assert.DoesNotContain("MOVE", cat.RllInstructions.Keys);              // pas copié comme entrée curée : alias seulement
+        Assert.Equal("ZZZ", cat.SemanticIdentity("zzz"));
+    }
+}
+
+public class RenommagesV36FbdTests
+{
+    private static Mgr.Core.Ir.IrFbdNode Block(string type, string revision)
+    {
+        var bytes = TestData.L5x("<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Routines><Routine Name=\"R\" Type=\"FBD\"><FBDContent><Sheet Number=\"0\"><Block Type=\"" + type + "\" ID=\"0\"/></Sheet></FBDContent></Routine></Routines></Program></Programs>");
+        var text = System.Text.Encoding.UTF8.GetString(bytes).Replace("SoftwareRevision=\"33.00\"", $"SoftwareRevision=\"{revision}\"");
+        var o = new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(System.Text.Encoding.UTF8.GetBytes(text), "t.L5X");
+        BlockDiags = o.Ir.Diagnostics.Select(d => d.Code).ToArray();
+        return o.Ir.Programs[0].Routines[0].Sheets![0].Nodes[0];
+    }
+    private static string[] BlockDiags = [];
+
+    [Fact]
+    public void Nouveau_nom_de_bloc_FBD_connu_par_analogie_avec_version_controlee_et_nom_d_origine_conserve()
+    {
+        var n = Block("LIMIT", "36.00");
+        Assert.Equal("LIMIT", n.BlockType);
+        Assert.Equal("INSTRUCTION", n.BlockKind);
+        Assert.DoesNotContain("IR-FBD-02", BlockDiags);
+        Assert.DoesNotContain("IR-FBD-12", BlockDiags);
+        Block("LIMIT", "33.00");
+        Assert.Contains("IR-FBD-12", BlockDiags);
+        Block("ZZZ", "36.00");
+        Assert.Contains("IR-FBD-02", BlockDiags);
     }
 }

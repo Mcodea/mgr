@@ -2759,17 +2759,81 @@
     }
   },
   "renommages_v36": {
-    "source": "Extraits de recherche web de pages Rockwell : « Updated instruction mnemonics » (Studio 5000 Logix Designer, mnémoniques alignés sur IEC 61131-3/PLCopen à partir de la v36), manuel de sécurité Logix SIS et notes de version v36.00. Seules les paires CITÉES dans ces extraits sont listées ; le tableau officiel complet n'a PAS pu être lu (hôte du constructeur hors liste réseau autorisée). Arité supposée identique à l'ancien nom : non vérifié.",
-    "rll": {
-      "MOVE": "MOV",
-      "EQ": "EQU",
-      "GT": "GRT",
-      "LT": "LES",
-      "LIMIT": "LIM",
-      "NE": "NEQ",
-      "SQRT": "SQR",
-      "TRUNC": "TRN",
-      "EXPT": "XPY"
-    }
+    "version_changement": 36,
+    "plage_anciens": "Logix Designer v35 et antérieures",
+    "plage_nouveaux": "Logix Designer v36 et ultérieures",
+    "provenance": "Tableau des 16 correspondances fourni par l'utilisateur, qui l'indique issu des pages Rockwell « Updated instruction mnemonics » (Studio 5000 Logix Designer 37.00 et 39.00). Ces pages n'ont PAS pu être lues directement par la session (CDN du constructeur : accès refusé aux clients automatisés) ; recoupement partiel avec des extraits de recherche Rockwell (EQ, GT, LT, MOVE, LIMIT, NE, SQRT, TRUNC, EXPT) et avec un export réel utilisant MOVE. Motif cité : alignement sur IEC 61131-3 et PLCopen. Un renommage ne démontre PAS l'équivalence sémantique.",
+    "langages": {
+      "RLL": "appliqué ; MOVE confirmé par un export réel",
+      "FBD": "appliqué aux types de bloc par analogie : NON vérifié",
+      "ST": "non appliqué (la table ST de RM014 utilise déjà ACOS, ASIN, ATAN)"
+    },
+    "disponibilite_cpu_firmware": "non vérifiée : aucune source lue ne la précise",
+    "table": [
+      {
+        "ancien": "ACS",
+        "nouveau": "ACOS"
+      },
+      {
+        "ancien": "ASN",
+        "nouveau": "ASIN"
+      },
+      {
+        "ancien": "ATN",
+        "nouveau": "ATAN"
+      },
+      {
+        "ancien": "TOD",
+        "nouveau": "TO_BCD"
+      },
+      {
+        "ancien": "FRD",
+        "nouveau": "BCD_TO"
+      },
+      {
+        "ancien": "EQU",
+        "nouveau": "EQ"
+      },
+      {
+        "ancien": "GRT",
+        "nouveau": "GT"
+      },
+      {
+        "ancien": "GEQ",
+        "nouveau": "GE"
+      },
+      {
+        "ancien": "LEQ",
+        "nouveau": "LE"
+      },
+      {
+        "ancien": "LES",
+        "nouveau": "LT"
+      },
+      {
+        "ancien": "LIM",
+        "nouveau": "LIMIT"
+      },
+      {
+        "ancien": "MOV",
+        "nouveau": "MOVE"
+      },
+      {
+        "ancien": "NEQ",
+        "nouveau": "NE"
+      },
+      {
+        "ancien": "SQR",
+        "nouveau": "SQRT"
+      },
+      {
+        "ancien": "TRN",
+        "nouveau": "TRUNC"
+      },
+      {
+        "ancien": "XPY",
+        "nouveau": "EXPT"
+      }
+    ]
   }
 }

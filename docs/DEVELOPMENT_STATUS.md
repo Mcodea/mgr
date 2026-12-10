@@ -1,5 +1,15 @@
 # État du développement
 
+## Session 2026-12-10 (19) — Claude (Sonnet 5.5, palier P1) — 16 renommages de mnémoniques v36 (adaptateur Rockwell)
+Jalon courant : J1a (inchangé). EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié.
+Table des 16 paires fournie par l'utilisateur (pages Rockwell 37.00/39.00 non lisibles par la session : CDN, non contourné) ; provenance, plages de versions et limites dans `logix-types.json`, `docs/MATRICE_COMPATIBILITE_MNEMONIQUES.md`, `docs/REFERENCES_RM014.md`, `docs/LIMITATIONS.md`.
+Implémenté dans l'adaptateur uniquement (noyau inchangé) : reconnaissance ancien/nouveau (ladder ; FBD par analogie, non vérifié), mnémonique d'origine conservé, identité interne commune `SemanticIdentity` (hypothèse, sans équivalence sémantique affirmée), contrôle mnémonique/version (IR-RLL-10, IR-FBD-12, avertissements).
+Mesure réelle : un export v36.00 (local, sans licence) passe de nombreuses erreurs IR-RLL-02 à 0 erreur / 0 avertissement ; second lot : 35 fichiers sur 43 avec erreur (inchangé).
+Tests : 202 réussis / 0 échoué (journal : `docs/journaux/2026-12-10-RM014-4-dotnet-test.log`) ; mutations détectées : contrôle de version, alias FBD.
+Non vérifié (déclaré) : équivalence sémantique, signatures/types/effets de bord/limites, disponibilité par CPU/firmware/langage, ST.
+Rappel : le logiciel MGR final reste entièrement hors ligne ; l'accès réseau n'est qu'un outil de développement (aucune dépendance réseau dans le produit).
+Prochaine tâche concrète : exports L5X réels avec SFC/FBD ; rôles des opérandes ; poursuivre le prompt maître (J1a → J1b/J2).
+
 ## Session 2026-12-10 (18) — Claude (Sonnet 5.5, palier P1) — FBD, RLL, ST et catalogue d'instructions d'après RM014
 Jalon courant : J1a (inchangé). EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié sur Studio 5000. Références : `docs/REFERENCES_RM014.md`.
 FBD (chap. 10) : lus `FeedbackWire`, `AddOnInstruction`, `JSR`/`SBR`/`RET`, `<Array>` des blocs, nom de feuille (`<Description>`) ; broches « In »/« Out » documentées acceptées ; tableaux requis (DEDT, FGEN, MAVE, RMPS), unicité des connecteurs de sortie, ordre des fils vérifiés (IR-FBD-08..11).
