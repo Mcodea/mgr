@@ -7,7 +7,8 @@ Catalogue : `tools/extrait_instructions_rm014.py` extrait les tables Neutral Tex
 Mesure sur données réelles : `MSO` (157) et `GSV` (128) ne sont plus « inconnues » ; second lot : 35 fichiers sur 43 avec erreur (38 avant). Écarts d'arité manuel/exports réels : MAJ, MAM, MAS, MCLM, MAVE → avertissements, pas erreurs (le manuel n'est pas un oracle).
 Tests : 196 réussis / 0 échoué (journal : `docs/journaux/2026-12-10-RM014-2-dotnet-test.log`) ; mutations détectées : FeedbackWire, ordre des fils, tableaux requis, arité documentée, forme ST « opérateur » (une mutation non compilable rejouée).
 Non fait (déclaré) : paramètres/broches des blocs FBD (p. 248-255), rôles lecture/écriture des opérandes d'instructions, sémantique (RM003 manquant), `XRP`, types de rung ≠ N (éditions en ligne), contenus `OnlineEditType` multiples.
-Prochaine tâche concrète : exploiter p. 248-255 (broches des blocs FBD) pour vérifier les noms de broches ; rechercher des exports L5X réels avec SFC.
+Complément : 84 blocs FBD documentés (p. 248-255, existence seulement) et renommages v36 cités par des extraits Rockwell (MOVE, GT, LT, EQ, NE, LIMIT, SQRT, TRUNC, EXPT ; source partielle, tableau officiel non lu : hôte bloqué, non contourné). Journal : `docs/journaux/2026-12-10-RM014-3-dotnet-test.log` (198 tests).
+Prochaine tâche concrète : obtenir le tableau officiel « Updated instruction mnemonics » (autoriser l'hôte du constructeur ou fournir le texte) ; rechercher des exports L5X réels avec SFC.
 
 ## Session 2026-12-10 (17) — Claude (Sonnet 5.5, palier P1) — SFC d'après la documentation Rockwell 1756-RM014 (chap. 11)
 Jalon courant : J1a (inchangé) ; travail préparatoire J6. EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié sur Studio 5000.

@@ -60,8 +60,32 @@ def top_level_args(text, name):
         cur += ch
     return 0 if cur.strip() == "" and n == 0 else n + 1
 
+FBD_ROW = re.compile(r"^\s*([A-Z][A-Z0-9_]*)\s+Operand := ")
+
+def fbd_blocks(pg):
+    """Table « Default Operand and VisiblePins formats » (chap. 10, p. 248-255) : bloc -> broches visibles PAR DÉFAUT (pas forcément toutes les broches existantes).
+    Le NOM du bloc est toujours retenu ; si le texte des broches est illisible (coquilles du manuel : guillemet manquant, texte parasite), broches = None."""
+    out = {}
+    for no, text in enumerate(pg, start=1):
+        if not (240 <= no <= 262) or "Operand :=" not in text:
+            continue
+        lines = text.split("\n")
+        for i, ln in enumerate(lines):
+            m = FBD_ROW.match(ln)
+            if not m:
+                continue
+            name, buf = m.group(1), ln
+            j = i + 1
+            while j < len(lines) and not FBD_ROW.match(lines[j]) and "Chapter " not in lines[j] and "Publication 1756" not in lines[j] and len(buf) < 1500:
+                buf += " " + lines[j].strip(); j += 1
+            mm = re.search(r'VisiblePins := "([^"]*)"', buf)
+            pins = [x.strip() for x in mm.group(1).split(",") if x.strip()] if mm else None
+            out.setdefault(name, {"broches_par_defaut": pins, "page": no})
+    return out
+
 def main(pdf):
     pg = pages(pdf)
+    fbd = fbd_blocks(pg)
     rll, st, unknown = {}, {}, []
     for no, text in enumerate(pg, start=1):
         lines = text.split("\n")
@@ -89,7 +113,7 @@ def main(pdf):
                 else:
                     form = "construction"
                 st.setdefault(name.upper(), {"forme": form, "operandes": n if form in ("appel", "fonction") else None, "page": no})
-    json.dump({"source": "Rockwell 1756-RM014 (tables Neutral Text Format)", "rll": dict(sorted(rll.items())), "st": dict(sorted(st.items())), "non_reconnu": unknown},
+    json.dump({"source": "Rockwell 1756-RM014 (tables Neutral Text Format)", "rll": dict(sorted(rll.items())), "st": dict(sorted(st.items())), "fbd": dict(sorted(fbd.items())), "non_reconnu": unknown},
               sys.stdout, ensure_ascii=False, indent=1)
     print()
 

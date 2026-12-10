@@ -8,6 +8,9 @@ public sealed record InstructionInfo(string Name, string Category, string? Retur
 /// <summary>Instruction documentée par RM014 (table Neutral Text Format) : existence, forme et nombre d'opérandes seulement. <c>Operands</c> = null : forme sans liste d'opérandes (opérateur, construction).</summary>
 public sealed record DocInstruction(string Name, string Form, int? Operands, int Page);
 
+/// <summary>Bloc FBD documenté (RM014 p. 248-255) ; <c>DefaultPins</c> = broches visibles par défaut (PAS la liste complète des broches), null si le texte du manuel est illisible.</summary>
+public sealed record DocFbdBlock(string Name, IReadOnlyList<string>? DefaultPins, int Page);
+
 public sealed record RllInstructionInfo(string Name, string Category, int MinArity, int? MaxArity, string? Operand0Type);
 
 /// <summary>Catalogue de types et d'instructions chargé depuis des données embarquées (pas codé en dur).</summary>
@@ -20,6 +23,9 @@ public sealed class TypeCatalog
     public IReadOnlySet<string> FbdBlocks { get; }
     /// <summary>Instructions ladder documentées par RM014 (nombre d'opérandes exact, hors JSR/SBR/RET à liste variable).</summary>
     public IReadOnlyDictionary<string, DocInstruction> DocRll { get; private init; } = new Dictionary<string, DocInstruction>();
+    /// <summary>Nouveaux mnémoniques ladder (v36+) -> ancien nom du catalogue. Source partielle, voir logix-types.json.</summary>
+    public IReadOnlyDictionary<string, string> RllRenamedV36 { get; private init; } = new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, DocFbdBlock> DocFbd { get; private init; } = new Dictionary<string, DocFbdBlock>();
     /// <summary>Instructions ST documentées par RM014 (forme « appel » ou « fonction » : liste d'opérandes ; opérateurs et constructions : voir Form).</summary>
     public IReadOnlyDictionary<string, DocInstruction> DocSt { get; private init; } = new Dictionary<string, DocInstruction>();
 
@@ -72,6 +78,14 @@ public sealed class TypeCatalog
                 docSt[i.Name] = new DocInstruction(i.Name, i.Value.GetProperty("forme").GetString()!, o.ValueKind == JsonValueKind.Null ? null : o.GetInt32(), i.Value.GetProperty("page").GetInt32());
             }
         }
-        return new TypeCatalog(elem, structs, instr, rll, fbd) { DocRll = docRll, DocSt = docSt };
+        var docFbd = new Dictionary<string, DocFbdBlock>(cmp);
+        if (root.TryGetProperty("documentees_rm014", out var docRm2) && docRm2.TryGetProperty("fbd", out var fb))
+            foreach (var b in fb.EnumerateObject())
+            {
+                var pins = b.Value.GetProperty("broches_par_defaut");
+                docFbd[b.Name] = new DocFbdBlock(b.Name, pins.ValueKind == JsonValueKind.Null ? null : pins.EnumerateArray().Select(x => x.GetString()!).ToList(), b.Value.GetProperty("page").GetInt32());
+            }
+        return new TypeCatalog(elem, structs, instr, rll, fbd) { DocRll = docRll, DocSt = docSt, DocFbd = docFbd,
+            RllRenamedV36 = root.TryGetProperty("renommages_v36", out var rn) ? rn.GetProperty("rll").EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetString()!, cmp) : new Dictionary<string, string>() };
     }
 }

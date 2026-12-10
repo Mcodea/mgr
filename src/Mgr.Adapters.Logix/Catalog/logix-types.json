@@ -280,7 +280,7 @@
     "OSFI"
   ],
   "documentees_rm014": {
-    "source": "Rockwell 1756-RM014 (Logix 5000 Controllers Import/Export), tables Neutral Text Format : ladder p. 211-222, ST p. 291-300",
+    "source": "Rockwell 1756-RM014 (Logix 5000 Controllers Import/Export), tables Neutral Text Format : ladder p. 211-222, ST p. 291-300 ; blocs FBD p. 248-255",
     "rll": {
       "ABL": {
         "operandes": 3,
@@ -1965,6 +1965,811 @@
         "operandes": null,
         "page": 300
       }
+    },
+    "fbd": {
+      "ABS": {
+        "broches_par_defaut": null,
+        "page": 248
+      },
+      "ACS": {
+        "broches_par_defaut": [
+          "Source",
+          "Destination"
+        ],
+        "page": 249
+      },
+      "ADD": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB",
+          "Destination"
+        ],
+        "page": 249
+      },
+      "ALM": {
+        "broches_par_defaut": [
+          "In",
+          "HHAlarm",
+          "HAlarm",
+          "LAlarm",
+          "LLAlarm",
+          "ROCPosAlarm",
+          "ROCNegAlarm"
+        ],
+        "page": 249
+      },
+      "ALMA": {
+        "broches_par_defaut": [
+          "In",
+          "HHInAlarm",
+          "HInAlarm",
+          "LInAlarm",
+          "LLInAlarm",
+          "ROCPosInAlarm",
+          "ROCNegInAlarm",
+          "HHAcked",
+          "HAcked",
+          "LAcked",
+          "LLAcked",
+          "ROCPosAcked",
+          "ROCNegAcked",
+          "Suppressed",
+          "Disabled"
+        ],
+        "page": 249
+      },
+      "ALMD": {
+        "broches_par_defaut": [
+          "In",
+          "InAlarm",
+          "Acked",
+          "Suppressed",
+          "Disabled"
+        ],
+        "page": 249
+      },
+      "AND": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB",
+          "Destination"
+        ],
+        "page": 249
+      },
+      "ASN": {
+        "broches_par_defaut": [
+          "Source",
+          "Destination"
+        ],
+        "page": 249
+      },
+      "ATN": {
+        "broches_par_defaut": [
+          "Source",
+          "Destination"
+        ],
+        "page": 249
+      },
+      "BAND": {
+        "broches_par_defaut": [
+          "In1",
+          "In2",
+          "In3",
+          "In4",
+          "Out"
+        ],
+        "page": 249
+      },
+      "BNOT": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 249
+      },
+      "BOR": {
+        "broches_par_defaut": [
+          "In1",
+          "In2",
+          "In3",
+          "In4",
+          "Out"
+        ],
+        "page": 249
+      },
+      "BTDT": {
+        "broches_par_defaut": [
+          "Source",
+          "SourceBit",
+          "Length",
+          "DestBit",
+          "Target",
+          "Dest"
+        ],
+        "page": 249
+      },
+      "BXOR": {
+        "broches_par_defaut": [
+          "In1",
+          "In2",
+          "Out"
+        ],
+        "page": 249
+      },
+      "COS": {
+        "broches_par_defaut": null,
+        "page": 249
+      },
+      "CTUD": {
+        "broches_par_defaut": [
+          "CUEnable",
+          "CDEnable",
+          "PRE",
+          "Reset",
+          "ACC",
+          "DN"
+        ],
+        "page": 250
+      },
+      "D2SD": {
+        "broches_par_defaut": [
+          "ProgCommand",
+          "State0Perm",
+          "State1Perm",
+          "FB0",
+          "FB1",
+          "HandFB",
+          "ProgProgReq",
+          "ProgOperReq",
+          "ProgOverrideReq",
+          "ProgHandReq",
+          "Out",
+          "Device0State",
+          "Device1State",
+          "CommandStatus",
+          "FaultAlarm",
+          "ModeAlarm",
+          "ProgOper",
+          "Override",
+          "Hand"
+        ],
+        "page": 250
+      },
+      "D3SD": {
+        "broches_par_defaut": [
+          "Prog0Command",
+          "Prog1Command",
+          "Prog2Command",
+          "State0Perm",
+          "State1Perm",
+          "State2Perm",
+          "FB0",
+          "FB1",
+          "FB2",
+          "FB3",
+          "HandFB0",
+          "HandFB1",
+          "HandFB2",
+          "ProgProgReq",
+          "ProgOperReq",
+          "ProgOverrideReq",
+          "ProgHandReq",
+          "Out0",
+          "Out1",
+          "Out2",
+          "Device0State",
+          "Device1State",
+          "Device2State",
+          "Command0Status",
+          "Command1Status",
+          "Command2Status",
+          "FaultAlarm",
+          "ModeAlarm",
+          "ProgOper",
+          "Override",
+          "Hand"
+        ],
+        "page": 250
+      },
+      "DEDT": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 250
+      },
+      "DEG": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 250
+      },
+      "DERV": {
+        "broches_par_defaut": [
+          "In",
+          "ByPass",
+          "Out"
+        ],
+        "page": 250
+      },
+      "DFF": {
+        "broches_par_defaut": [
+          "D",
+          "Clear",
+          "Clock",
+          "Q",
+          "QNot"
+        ],
+        "page": 250
+      },
+      "DIV": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB",
+          "Dest"
+        ],
+        "page": 250
+      },
+      "EQU": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB"
+        ],
+        "page": 250
+      },
+      "ESEL": {
+        "broches_par_defaut": [
+          "In1",
+          "In2",
+          "In3",
+          "In4",
+          "In5",
+          "In6",
+          "ProgSelector",
+          "ProgProgReq",
+          "ProgOperReq",
+          "ProgOverrideReq",
+          "Out",
+          "SelectedIn",
+          "ProgOper",
+          "Override"
+        ],
+        "page": 250
+      },
+      "FGEN": {
+        "broches_par_defaut": null,
+        "page": 250
+      },
+      "FRD": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 251
+      },
+      "GEQ": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB"
+        ],
+        "page": 251
+      },
+      "GRT": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB"
+        ],
+        "page": 251
+      },
+      "HLL": {
+        "broches_par_defaut": [
+          "In",
+          "Out",
+          "HighAlarm",
+          "LowAlarm"
+        ],
+        "page": 251
+      },
+      "HPF": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 251
+      },
+      "INTG": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 251
+      },
+      "JKFF": {
+        "broches_par_defaut": [
+          "Clear",
+          "Clock",
+          "Q",
+          "QNot"
+        ],
+        "page": 251
+      },
+      "LEQ": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB"
+        ],
+        "page": 251
+      },
+      "LES": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB"
+        ],
+        "page": 251
+      },
+      "LIM": {
+        "broches_par_defaut": [
+          "LowLlimit",
+          "Test",
+          "HighLimit"
+        ],
+        "page": 251
+      },
+      "LN": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 251
+      },
+      "LOG": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 251
+      },
+      "LPF": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 251
+      },
+      "MAVE": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 252
+      },
+      "MAXC": {
+        "broches_par_defaut": [
+          "In",
+          "Reset",
+          "ResetValue",
+          "Out"
+        ],
+        "page": 252
+      },
+      "MEQ": {
+        "broches_par_defaut": [
+          "Source",
+          "Mask",
+          "Compare"
+        ],
+        "page": 252
+      },
+      "MINC": {
+        "broches_par_defaut": [
+          "In",
+          "Reset",
+          "ResetValue",
+          "Out"
+        ],
+        "page": 252
+      },
+      "MOD": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB",
+          "Dest"
+        ],
+        "page": 252
+      },
+      "MSTD": {
+        "broches_par_defaut": [
+          "In",
+          "SampleEnable",
+          "Out"
+        ],
+        "page": 252
+      },
+      "MUL": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB",
+          "Dest"
+        ],
+        "page": 252
+      },
+      "MUX": {
+        "broches_par_defaut": [
+          "In1",
+          "In2",
+          "In3",
+          "In4",
+          "In5",
+          "In6",
+          "In7",
+          "In8",
+          "Selector",
+          "Out"
+        ],
+        "page": 252
+      },
+      "MVMT": {
+        "broches_par_defaut": [
+          "Source",
+          "Mask",
+          "Target",
+          "Dest"
+        ],
+        "page": 252
+      },
+      "NEG": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 252
+      },
+      "NEQ": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB"
+        ],
+        "page": 252
+      },
+      "NOT": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 252
+      },
+      "NTCH": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 252
+      },
+      "OR": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB",
+          "Dest"
+        ],
+        "page": 252
+      },
+      "OSFI": {
+        "broches_par_defaut": [
+          "InputBit",
+          "OutputBit"
+        ],
+        "page": 253
+      },
+      "OSRI": {
+        "broches_par_defaut": [
+          "InputBit",
+          "OutputBit"
+        ],
+        "page": 253
+      },
+      "PI": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 253
+      },
+      "PIDE": {
+        "broches_par_defaut": [
+          "PV",
+          "SPProg",
+          "SPCascade",
+          "RatioProg",
+          "CVProg",
+          "FF",
+          "HandFB",
+          "ProgProgReq",
+          "ProgOperReq",
+          "ProgCasRatReq",
+          "ProgAutoReq",
+          "ProgManuaReq",
+          "ProgOverrideReq",
+          "ProgHandReq",
+          "CVEU",
+          "SP",
+          "PVHHAlarm",
+          "PVHAlarm",
+          "PVLAlarm",
+          "PVLLAlarm",
+          "PVROCPosAlarm",
+          "PVROCNegAlarm",
+          "DevHHAlarm",
+          "DevHAlarm",
+          "DevLAlarm",
+          "DevLLAlarm",
+          "ProgOper",
+          "CasRat",
+          "Auto",
+          "Manual",
+          "Override",
+          "Hand"
+        ],
+        "page": 253
+      },
+      "PMUL": {
+        "broches_par_defaut": [
+          "In",
+          "Multipler",
+          "Out"
+        ],
+        "page": 253
+      },
+      "POSP": {
+        "broches_par_defaut": [
+          "SP",
+          "Position",
+          "OpenedFB",
+          "ClosedFB",
+          "OpenOut",
+          "CloseOut"
+        ],
+        "page": 253
+      },
+      "RAD": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 253
+      },
+      "RESD": {
+        "broches_par_defaut": [
+          "Set",
+          "Reset",
+          "Out",
+          "OutNot"
+        ],
+        "page": 253
+      },
+      "RLIM": {
+        "broches_par_defaut": [
+          "In",
+          "ByPass",
+          "Out"
+        ],
+        "page": 253
+      },
+      "RMPS": {
+        "broches_par_defaut": [
+          "PV",
+          "CurrentSegProg",
+          "OutProg",
+          "SoakTimeProg",
+          "ProgProgReq",
+          "ProgOperReq",
+          "ProgAutoReq",
+          "ProgManualReq",
+          "ProgHoldReq",
+          "Out",
+          "CurrentSeg",
+          "SoakTimeLeft",
+          "GuarRampOn",
+          "GuarSoakOn",
+          "ProgOper",
+          "Auto",
+          "Manual",
+          "Hold"
+        ],
+        "page": 253
+      },
+      "RTOR": {
+        "broches_par_defaut": null,
+        "page": 253
+      },
+      "SCL": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 254
+      },
+      "SCRV": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 254
+      },
+      "SEL": {
+        "broches_par_defaut": [
+          "In1",
+          "In2",
+          "SelectorIn",
+          "Out"
+        ],
+        "page": 254
+      },
+      "SETD": {
+        "broches_par_defaut": [
+          "Set",
+          "Reset",
+          "Out",
+          "OutNot"
+        ],
+        "page": 254
+      },
+      "SIN": {
+        "broches_par_defaut": null,
+        "page": 254
+      },
+      "SNEG": {
+        "broches_par_defaut": [
+          "In",
+          "NegateEnable",
+          "Out"
+        ],
+        "page": 254
+      },
+      "SOC": {
+        "broches_par_defaut": [
+          "In",
+          "Out"
+        ],
+        "page": 254
+      },
+      "SQR": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 254
+      },
+      "SRTP": {
+        "broches_par_defaut": [
+          "In",
+          "HeatOut",
+          "CoolOut",
+          "HeatTimePercent",
+          "CoolTimePercent"
+        ],
+        "page": 254
+      },
+      "SSUM": {
+        "broches_par_defaut": [
+          "In1",
+          "Select1",
+          "In2",
+          "Select2",
+          "In3",
+          "Select3",
+          "In4",
+          "Select4",
+          "Out"
+        ],
+        "page": 254
+      },
+      "SUB": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB",
+          "Dest"
+        ],
+        "page": 254
+      },
+      "TAN": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 254
+      },
+      "TOD": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 254
+      },
+      "TOFR": {
+        "broches_par_defaut": [
+          "TimerEnable",
+          "PRE",
+          "Reset",
+          "ACC",
+          "DN"
+        ],
+        "page": 254
+      },
+      "TONR": {
+        "broches_par_defaut": [
+          "TimerEnable",
+          "PRE",
+          "Reset",
+          "ACC",
+          "DN"
+        ],
+        "page": 255
+      },
+      "TOT": {
+        "broches_par_defaut": [
+          "In",
+          "ProgProgReq",
+          "ProgOperReq",
+          "ProgStartReq",
+          "ProgStopReq",
+          "ProgResetReq",
+          "Total",
+          "OldTotal",
+          "ProgOper",
+          "RunStop",
+          "ProgResetDone",
+          "TargetFlag",
+          "TargetDev1Flag",
+          "TargetDev2Flag"
+        ],
+        "page": 255
+      },
+      "TRN": {
+        "broches_par_defaut": [
+          "Source",
+          "Dest"
+        ],
+        "page": 255
+      },
+      "UPDN": {
+        "broches_par_defaut": [
+          "InPlus",
+          "InMinus",
+          "Out"
+        ],
+        "page": 255
+      },
+      "XOR": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB",
+          "Dest"
+        ],
+        "page": 255
+      },
+      "XPY": {
+        "broches_par_defaut": [
+          "SourceA",
+          "SourceB",
+          "Dest"
+        ],
+        "page": 255
+      }
+    }
+  },
+  "renommages_v36": {
+    "source": "Extraits de recherche web de pages Rockwell : « Updated instruction mnemonics » (Studio 5000 Logix Designer, mnémoniques alignés sur IEC 61131-3/PLCopen à partir de la v36), manuel de sécurité Logix SIS et notes de version v36.00. Seules les paires CITÉES dans ces extraits sont listées ; le tableau officiel complet n'a PAS pu être lu (hôte du constructeur hors liste réseau autorisée). Arité supposée identique à l'ancien nom : non vérifié.",
+    "rll": {
+      "MOVE": "MOV",
+      "EQ": "EQU",
+      "GT": "GRT",
+      "LT": "LES",
+      "LIMIT": "LIM",
+      "NE": "NEQ",
+      "SQRT": "SQR",
+      "TRUNC": "TRN",
+      "EXPT": "XPY"
     }
   }
 }

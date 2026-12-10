@@ -446,6 +446,7 @@ public sealed class IrBuilder
                 if (blockType is null) { Diag("ERREUR", "IR-FBD-02", $"bloc {id} sans attribut Type", src); blockKind = "INCONNU"; }
                 else if (_aois.ContainsKey(blockType)) { blockType = _aois[blockType].Name; blockKind = "AOI"; }
                 else if (_cat.FbdBlocks.Contains(blockType)) { blockType = _cat.FbdBlocks.First(b => Cmp.Equals(b, blockType)); blockKind = "INSTRUCTION"; }
+                else if (_cat.DocFbd.TryGetValue(blockType, out var docBlk)) { blockType = docBlk.Name; blockKind = "INSTRUCTION"; }
                 else { Diag("ERREUR", "IR-FBD-02", $"bloc {id} : type « {blockType} » inconnu du projet et du catalogue FBD", src); blockKind = "INCONNU"; }
                 if (blockKind == "INCONNU") anyUnknown = true;
             }
@@ -628,8 +629,9 @@ public sealed class IrBuilder
     private IrRllInstr RllInstrToIr(RllInstr i, SrcRef src, int rung, Scope sc)
     {
         _aois.TryGetValue(i.Name, out var aoi);
-        _cat.RllInstructions.TryGetValue(i.Name, out var info);
-        _cat.DocRll.TryGetValue(i.Name, out var docInfo);
+        var legacy = _cat.RllRenamedV36.TryGetValue(i.Name, out var old) ? old : i.Name;   // MOVE -> MOV, etc. (v36+, source partielle)
+        _cat.RllInstructions.TryGetValue(legacy, out var info);
+        _cat.DocRll.TryGetValue(legacy, out var docInfo);
         string kind;
         if (aoi is not null) kind = "AOI";
         else if (info is not null || docInfo is not null) kind = "INSTRUCTION";
@@ -638,7 +640,7 @@ public sealed class IrBuilder
             kind = "INCONNU";
             Diag("ERREUR", "IR-RLL-02", $"instruction « {i.Name} » inconnue du projet et du catalogue RLL", src);
         }
-        var name = aoi?.Name ?? info?.Name ?? docInfo?.Name ?? i.Name;
+        var name = aoi?.Name ?? (legacy != i.Name ? i.Name.ToUpperInvariant() : info?.Name ?? docInfo?.Name ?? i.Name);
 
         if (info is not null)
         {

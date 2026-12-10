@@ -376,3 +376,39 @@ public class CatalogueRm014Tests
         }
     }
 }
+
+public class CatalogueBlocsFbdRm014Tests
+{
+    [Fact]
+    public void Blocs_FBD_documentes_par_le_manuel_sont_connus_et_un_bloc_absent_du_manuel_reste_inconnu()
+    {
+        var cat = Mgr.Adapters.Logix.Catalog.TypeCatalog.Logix;
+        Assert.True(cat.DocFbd.Count >= 80);
+        Assert.Contains("PIDE", cat.DocFbd.Keys);
+        Assert.Contains("RTOR", cat.DocFbd.Keys);                 // coquille du manuel (guillemet manquant) : le nom est retenu, les broches sont illisibles
+        Assert.Null(cat.DocFbd["RTOR"].DefaultPins);
+        string Imp(string type) => string.Join(",", new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(
+            TestData.L5x("<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Routines><Routine Name=\"R\" Type=\"FBD\"><FBDContent><Sheet Number=\"0\"><Block Type=\"" + type + "\" ID=\"0\"/></Sheet></FBDContent></Routine></Routines></Program></Programs>"), "t.L5X")
+            .Ir.Diagnostics.Where(d => d.Code == "IR-FBD-02").Select(d => d.Code));
+        Assert.Equal("", Imp("PIDE"));
+        Assert.Equal("", Imp("SNEG"));
+        Assert.Equal("IR-FBD-02", Imp("ZZZ"));
+    }
+}
+
+public class RenommagesV36Tests
+{
+    private static Mgr.Core.Import.ImportOutcome Rll(string rung) => new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(
+        TestData.L5x("<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Tags>" + TestData.Tag("a", "DINT") + TestData.Tag("b", "DINT") +
+            "</Tags><Routines><Routine Name=\"R\" Type=\"RLL\"><RLLContent><Rung Number=\"0\" Type=\"N\"><Text><![CDATA[" + rung + "]]></Text></Rung></RLLContent></Routine></Routines></Program></Programs>"), "t.L5X");
+
+    [Fact]
+    public void Nouveaux_mnemoniques_cites_sont_connus_les_autres_restent_inconnus()
+    {
+        Assert.DoesNotContain(Rll("MOVE(a,b);").Ir.Diagnostics, d => d.Code is "IR-RLL-02" or "IR-RLL-03");
+        Assert.DoesNotContain(Rll("GT(a,b);").Ir.Diagnostics, d => d.Code == "IR-RLL-02");
+        Assert.Contains(Rll("MOVE(a);").Ir.Diagnostics, d => d.Code == "IR-RLL-03");
+        // GE/LE : non cités par les sources lues -> jamais supposés.
+        Assert.Contains(Rll("LE(a,b);").Ir.Diagnostics, d => d.Code == "IR-RLL-02");
+    }
+}
