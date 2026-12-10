@@ -156,3 +156,54 @@ public class ColonTagTests
         Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Severity == "ERREUR");
     }
 }
+
+/// <summary>Contrôle de non-perte, indépendant du parseur : instructions de l'IR == « ; » du source (hors commentaires/chaînes).</summary>
+[Trait("Exigence", "EX-IR-01")]
+[Trait("Exigence", "EX-IMP-01")]
+public class StatementCountInvariantTests
+{
+    private static string Strip(string t)
+    {
+        var o = new System.Text.StringBuilder(); int i = 0;
+        while (i < t.Length)
+        {
+            if (t.AsSpan(i).StartsWith("//")) { while (i < t.Length && t[i] != '\n') i++; }
+            else if (t.AsSpan(i).StartsWith("(*")) { var j = t.IndexOf("*)", i + 2, StringComparison.Ordinal); i = j < 0 ? t.Length : j + 2; }
+            else if (t.AsSpan(i).StartsWith("/*")) { var j = t.IndexOf("*/", i + 2, StringComparison.Ordinal); i = j < 0 ? t.Length : j + 2; }
+            else if (t[i] is '\'' or '"') { var q = t[i++]; while (i < t.Length && t[i] != q) { if (t[i] == '$') i++; i++; } i++; }
+            else o.Append(t[i++]);
+        }
+        return o.ToString();
+    }
+
+    private static int Count(IEnumerable<Mgr.Core.Ir.IrStmt>? s) => s is null ? 0 : s.Sum(x => 1 + x switch
+    {
+        Mgr.Core.Ir.IrIf i => i.Branches.Sum(b => Count(b.Body)) + Count(i.Else),
+        Mgr.Core.Ir.IrCase c => c.Branches.Sum(b => Count(b.Body)) + Count(c.Else),
+        Mgr.Core.Ir.IrFor f => Count(f.Body),
+        Mgr.Core.Ir.IrWhile w => Count(w.Body),
+        Mgr.Core.Ir.IrRepeat r => Count(r.Body),
+        _ => 0,
+    });
+
+    [Fact]
+    public void Corpus_ST_aucune_instruction_perdue_ni_inventee()
+    {
+        var path = TestData.CorpusSt;
+        var o = new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).ImportFile(path);
+        var doc = System.Xml.Linq.XDocument.Load(path);
+        var sources = doc.Descendants("Routine").Where(r => (string?)r.Attribute("Type") == "ST")
+            .ToDictionary(r => (string)r.Attribute("Name")! + "@" + (string)(r.Ancestors().First(a => a.Name == "Program" || a.Name == "AddOnInstructionDefinition").Attribute("Name")!));
+        int checkedCount = 0;
+        foreach (var r in o.Ir.Programs.SelectMany(p => p.Routines.Select(x => (Owner: p.Name, R: x)))
+                     .Concat(o.Ir.Aois.SelectMany(a => a.Routines.Select(x => (Owner: a.Name, R: x)))))
+        {
+            if (r.R.Language != "ST" || r.R.Body is null) continue;
+            var text = string.Join("\n", sources[r.R.Name + "@" + r.Owner].Descendants("Line").Select(l => l.Value));
+            var semis = Strip(text).Count(c => c == ';');
+            Assert.Equal(semis, Count(r.R.Body));
+            checkedCount++;
+        }
+        Assert.True(checkedCount > 0 && checkedCount == sources.Count, $"toutes les routines ST du source doivent être contrôlées ({checkedCount} sur {sources.Count})");
+    }
+}

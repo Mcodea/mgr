@@ -3,7 +3,7 @@
 Principe fixé par l'utilisateur (2026-12-09) : **« un outil fiable, pas d'approximation »**. Il précise R-01, R-02 et R-08 :
 l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqué INCONNU, PARTIEL ou OPAQUE, avec un diagnostic.
 
-## Ce qui est garanti et vérifié par des tests (`dotnet test`, 166 tests)
+## Ce qui est garanti et vérifié par des tests (`dotnet test`, 167 tests)
 | Garantie | Comment c'est vérifié |
 |---|---|
 | Aucun élément XML du fichier source n'est perdu silencieusement : chaque élément est lu, ou conservé brut, ou inventorié INCONNU | filet de sécurité dans l'importeur + test d'injection d'un élément inconnu sous **chacun** des éléments du corpus |
@@ -58,3 +58,4 @@ l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqu
 
 - 485 exports réels importés sans plantage, mais seules 160 routines ST sur 640 et 2 routines RLL sur 42 sont entièrement analysées ; le reste porte des diagnostics (catalogue incomplet, arguments omis, tags de modules).
 - FBD : confronté à 7 routines réelles seulement (toutes PARTIELLES, fonctions non spécifiées) ; SFC : **jamais** confronté à du réel.
+- Non-perte des instructions ST vérifiée en nombre sur des routines réelles (0 écart sur 625 routines sans instruction inconnue) ; cela ne vaut pas preuve de compréhension sémantique.

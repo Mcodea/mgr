@@ -1,5 +1,12 @@
 # État du développement
 
+## Session 2026-12-10 (12) — Claude (Sonnet 5.5, palier P1) — contrôle de non-perte des instructions ST sur données réelles
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
+Constat : sur 625 routines ST réelles sans instruction inconnue (deux lots), IR = source en nombre d'instructions, 0 écart ; aucune routine avec plus d'instructions dans l'IR que dans la source. Contrôle indépendant du parseur (script séparé), repris en test permanent.
+Tests : `dotnet test` → 167 réussis / 0 échoué ; 1 mutation (perte de la dernière instruction) détectée par le nouveau test seul.
+Limite : égalité en nombre, pas en sémantique.
+Prochaine tâche concrète : `\Programme.Tag`, arguments omis ; D-10 attend une décision.
+
 ## Session 2026-12-10 (11) — Claude (Sonnet 5.5, palier P1) — second lot réel (FBD) et adresses à deux-points
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
 Second lot : 43 L5X d'un dépôt **sans licence** (usage local seulement, rien copié ni cité ; comptages dans `docs/RAPPORT_IMPORT_REEL.md`). Premier FBD réel : 7 routines, toutes PARTIELLES.

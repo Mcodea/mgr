@@ -59,6 +59,17 @@ Non traités, constatés dans ce lot (signalés, jamais devinés) :
 - `#region` / `#endregion` dans le ST : 53 — non ignorés, car on ne peut pas prouver sans documentation vérifiée que ce sont de purs marqueurs d'éditeur (question D-10) ;
 - instruction RLL `MSO` (157), arguments de GSV (265), type de tâche absent (1), 103 appels d'AOI en RLL non vérifiés.
 
+## Contrôle de non-perte des instructions ST (indépendant du parseur)
+
+Pour chaque routine ST **sans instruction inconnue**, le nombre d'instructions de l'IR (imbriquées comprises) est comparé au nombre de « ; » du texte source (hors commentaires et chaînes), compté par un script séparé (`tools/verif_comptage_st.py`).
+
+| Lot | Routines ST | Sans instruction inconnue | Égalité exacte IR = source | Écarts |
+|---|---|---|---|---|
+| LogixLibraries (MIT) | 640 | 583 | 583 | **0** |
+| Second lot (local) | 95 | 42 | 42 | **0** |
+
+Dans les routines avec instruction inconnue (57 et 53), l'IR ne contient jamais **plus** d'instructions que la source. Ce contrôle prouve l'absence de perte ou d'invention d'instructions **en nombre** ; il ne prouve pas que chaque instruction est bien comprise. Il est repris en test permanent sur le corpus synthétique (`StatementCountInvariantTests`) ; la mutation « perdre la dernière instruction » est détectée par ce test.
+
 ## Limites de ce constat
 
 - Aucune sémantique n'a été vérifiée contre un oracle : cette campagne mesure la **lecture** (syntaxe, résolution, typage), pas l'équivalence.
