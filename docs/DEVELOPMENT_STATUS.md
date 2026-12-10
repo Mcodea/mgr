@@ -1,5 +1,13 @@
 # État du développement
 
+## Session 2026-12-10 (10) — Claude (Sonnet 5.5, palier P1) — premier import sur fichiers L5X RÉELS
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
+Source : bibliothèque publique sous licence MIT (485 exports réels), clonée hors dépôt ; détail et limites dans `docs/RAPPORT_IMPORT_REEL.md`.
+Résultat : 485/485 importés sans plantage ; 3 défauts réels de l'outil trouvés et corrigés (membre d'UDT tableau ignoré, paramètre AOI alias sans DataType, affectation tableau→scalaire trop permissive) ; 1 517 fausses erreurs supprimées.
+Tests : `dotnet test` → 161 réussis / 0 échoué (journal : `docs/journaux/2026-12-10-REEL-dotnet-test.log`) ; 4 mutations rejouées dont 1 non détectée au départ (test renforcé).
+Reste non lu (déclaré, jamais deviné) : catalogue d'instructions incomplet, arguments omis, tags de modules `Nom:I`, XRP, métadonnées Dependencies/CustomProperties. Aucun FBD/SFC dans ce lot.
+Prochaine tâche concrète : grammaire des arguments omis et des tags de modules ; ne pas ajouter d'instruction au catalogue sans source vérifiée.
+
 ## Session 2026-12-10 (9) — Claude (Sonnet 5.5, palier P1) — audit : parseur RLL, numérotation, robustesse de format
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
 Audit sans défaut trouvé : grammaire RLL relue (rejet strict, tests dégradés déjà présents) ; numérotation des lignes ST et des rungs tolérante (base 0 ou 1, seulement strictement croissante) — important car la base des exports réels n'est pas vérifiée ici.

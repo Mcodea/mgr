@@ -600,6 +600,8 @@ public sealed class IrBuilder
         var value = Expr(a.Value, sc);
         if (target is not (IrVarRef or IrMember or IrBit or IrIndex))
             Diag("ERREUR", "IR-AFF-01", "la cible de l'affectation n'est pas une variable", src);
+        else if (!target.Type.IsUnknown && !value.Type.IsUnknown && (target.Type.Kind == IrType.Array) != (value.Type.Kind == IrType.Array))
+            Diag("ERREUR", "IR-TYP-09", $"affectation {value.Type.Name} → {target.Type.Name} : un tableau et un non-tableau ne sont pas de même forme", src);
         else if (!target.Type.IsUnknown && !value.Type.IsUnknown && !AssignCompatible(target.Type, value))
             Diag("AVERTISSEMENT", "IR-TYP-07",
                 $"affectation {value.Type.Name} → {target.Type.Name} : conversion implicite dont la sémantique n'est pas encore spécifiée", src);
@@ -662,7 +664,7 @@ public sealed class IrBuilder
                 var type = tag.TagType == "Alias" ? ResolveAlias(tag, found.Value.Scope)
                     : tag.DataType is null ? IrType.Unknown("DataType absent") : ResolveTypeName(tag.DataType);
                 if (!string.IsNullOrEmpty(tag.Dimensions) && tag.Dimensions != "0")
-                    type = new IrType($"ARRAY[{string.Join(',', tag.Dimensions.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries))}] OF {type.Name}", IrType.Array, null, type);
+                    type = ArrayOf(type, tag.Dimensions);
                 return new IrVarRef(type, src, tag.Name, scopeName, tag.AliasFor);
             }
 
@@ -786,17 +788,29 @@ public sealed class IrBuilder
         }
     }
 
+    /// <summary>Type tableau pour une dimension déclarée (« 8 » ou « 2,3 »). « 0 » ou absent = scalaire, traité par l'appelant.</summary>
+    private static IrType ArrayOf(IrType element, string dimensions) =>
+        new($"ARRAY[{string.Join(',', dimensions.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries))}] OF {element.Name}", IrType.Array, null, element);
+
     private IrType MemberType(IrType target, string member, SrcRef src)
     {
         if (target.IsUnknown) return IrType.Unknown("cible du membre non typée");
         if (_udts.TryGetValue(target.Name, out var udt))
         {
             var m = udt.Members.FirstOrDefault(x => !x.Hidden && Cmp.Equals(x.Name, member));
-            if (m is not null) return ResolveTypeName(m.DataType == "BIT" ? "BOOL" : m.DataType);
+            if (m is not null)
+            {
+                var mt = ResolveTypeName(m.DataType == "BIT" ? "BOOL" : m.DataType);
+                return string.IsNullOrWhiteSpace(m.Dimension) || m.Dimension == "0" ? mt : ArrayOf(mt, m.Dimension);
+            }
         }
         else if (_aois.TryGetValue(target.Name, out var aoi))
         {
             var p = aoi.Parameters.FirstOrDefault(x => Cmp.Equals(x.Name, member));
+            if (p is not null && p.DataType is null && p.TagType == "Alias" && p.AliasFor is not null
+                && !string.Equals(p.Usage, "InOut", StringComparison.OrdinalIgnoreCase))
+                // Paramètre alias (sans DataType) : son type est celui de sa cible, résolue dans la portée de l'AOI qui le déclare.
+                return ResolveAlias(p, new Scope(null, aoi.Parameters.Concat(aoi.LocalTags), $"AOI:{aoi.Name}"));
             if (p is not null && p.DataType is not null)
             {
                 if (string.Equals(p.Usage, "InOut", StringComparison.OrdinalIgnoreCase))

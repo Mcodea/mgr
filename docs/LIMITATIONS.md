@@ -3,7 +3,7 @@
 Principe fixé par l'utilisateur (2026-12-09) : **« un outil fiable, pas d'approximation »**. Il précise R-01, R-02 et R-08 :
 l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqué INCONNU, PARTIEL ou OPAQUE, avec un diagnostic.
 
-## Ce qui est garanti et vérifié par des tests (`dotnet test`, 156 tests)
+## Ce qui est garanti et vérifié par des tests (`dotnet test`, 161 tests)
 | Garantie | Comment c'est vérifié |
 |---|---|
 | Aucun élément XML du fichier source n'est perdu silencieusement : chaque élément est lu, ou conservé brut, ou inventorié INCONNU | filet de sécurité dans l'importeur + test d'injection d'un élément inconnu sous **chacun** des éléments du corpus |
@@ -53,3 +53,8 @@ l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqu
 - Le rôle (entrée/sortie/interne) des variables est `INCONNU` : seule l'utilisateur ou un E/S réel peut le fixer.
 - Les comptages de lectures/écritures par variable sont des **bornes inférieures** dès que `AccessCountsAreLowerBounds` est vrai (usages non spécifiés, routines partielles, erreurs). Ils ne sont exacts que si cet indicateur est faux.
 - Les instructions à valeur de retour ne sont PAS tenues pour pures (catalogue non vérifié) ; seules les conversions X_TO_Y le sont.
+
+## Confrontation à des fichiers réels (voir `docs/RAPPORT_IMPORT_REEL.md`)
+
+- 485 exports réels importés sans plantage, mais seules 160 routines ST sur 640 et 2 routines RLL sur 42 sont entièrement analysées ; le reste porte des diagnostics (catalogue incomplet, arguments omis, tags de modules).
+- FBD et SFC n'ont **jamais** été confrontés à du réel (aucun dans ce lot).
