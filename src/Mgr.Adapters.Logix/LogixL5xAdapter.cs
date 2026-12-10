@@ -63,7 +63,7 @@ public sealed class LogixL5xAdapter : ISourceAdapter
             AddRoutines(e, p.Routines, irP.Routines);
         }
         foreach (var t in src.Tasks)
-            e.Add(new("Tache", t.Name, InventoryStatus.Partial, "attributs lus ; ordonnancement (priorités, préemption, cadence) non modélisé en J1a (couche c)", O(t.Origin)));
+            e.Add(new("Tache", t.Name, InventoryStatus.Partial, "paramètres lus et vérifiés (type, période, priorité, watchdog) ; modèle d'exécution (préemption, cycle) non construit (couche c)", O(t.Origin)));
         foreach (var o in src.OtherElements)
             e.Add(new(o.ElementName, o.Name ?? "", o.Category switch
             {

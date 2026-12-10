@@ -3,7 +3,7 @@
 Principe fixé par l'utilisateur (2026-12-09) : **« un outil fiable, pas d'approximation »**. Il précise R-01, R-02 et R-08 :
 l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqué INCONNU, PARTIEL ou OPAQUE, avec un diagnostic.
 
-## Ce qui est garanti et vérifié par des tests (`dotnet test`, 105 tests)
+## Ce qui est garanti et vérifié par des tests (`dotnet test`, 120 tests)
 | Garantie | Comment c'est vérifié |
 |---|---|
 | Aucun élément XML du fichier source n'est perdu silencieusement : chaque élément est lu, ou conservé brut, ou inventorié INCONNU | filet de sécurité dans l'importeur + test d'injection d'un élément inconnu sous **chacun** des éléments du corpus |
@@ -24,7 +24,8 @@ l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqu
 | Une routine FBD n'est **jamais** déclarée « ANALYSEE » : l'ordre d'évaluation n'est pas modélisé | test sur le corpus + mutation détectée |
 | SFC : graphe lu (étapes, transitions, branches/jambes, liens, arrêts) ; ID absent/dupliqué, lien pendant ou incomplet, nombre d'étapes initiales ≠ 1, opérande absent/illisible/non résolu, BranchType/BranchFlow non reconnus signalés ; **corps d'actions et conditions de transition inventoriés INCONNU avec leur contenu brut (jamais perdus)** | 7 tests dédiés + corpus `corpus/synthetique/j6-sfc/` + injection exhaustive |
 | Une routine SFC n'est **jamais** déclarée « ANALYSEE » | test sur le corpus + mutation détectée |
-| Les tests détectent effectivement une régression | 12 mutations manuelles introduites puis retirées : toutes détectées (une d'entre elles ne l'était pas au départ : le test a été renforcé, puis la mutation rejouée) |
+| Tâches : type, période, priorité (1..15), watchdog, inhibition lus et validés ; un paramètre absent reste `null` (aucune valeur par défaut inventée) ; période absente d'une tâche périodique, valeurs illisibles ou hors plage, type inconnu, plus d'une tâche continue, programme planifié deux fois ou inexistant signalés ; déclencheur d'une tâche événementielle conservé brut et signalé | 15 cas de test + corpus ST |
+| Les tests détectent effectivement une régression | 15 mutations manuelles introduites puis retirées : toutes détectées (une d'entre elles ne l'était pas au départ : le test a été renforcé, puis la mutation rejouée) |
 
 ## Ce qui n'est PAS encore garanti (et ne doit pas être présenté comme tel)
 | Limite | Conséquence | Ce qui lèverait la limite |
@@ -41,6 +42,6 @@ l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqu
 | Les opérandes d'étape ont un type INCONNU : `SFC_STEP` n'est pas dans le catalogue (membres non vérifiés) | — | manuel Rockwell (D-01) |
 | La sémantique des instructions (TONR, AOI, conversions) n'est **pas** modélisée | l'IR décrit la structure et les types, pas le comportement | fiches EX-CNV-01 (P2) + relecture indépendante |
 | Les commentaires ST ne sont pas portés dans l'IR (ils restent dans le texte source conservé) | non bloquant pour l'import ; requis pour la génération | J2 (source maps) |
-| L'ordonnancement des tâches n'est pas modélisé (tâches marquées PARTIELLES) | — | couche (c), J2/J7 |
+| Le **modèle d'exécution** des tâches n'est pas construit (préemption, ordre d'exécution, cycle, watchdog en fonctionnement) : les tâches restent PARTIELLES. Les bornes vérifiées (priorité 1..15, une seule tâche continue, un programme dans une seule tâche) viennent de la documentation publique, non vérifiées contre le manuel de la version visée | une règle fausse produirait un faux diagnostic | couche (c), J7 ; manuel Rockwell (D-01) |
 | Pas de relecture indépendante (R-12) : un seul agent a écrit le code et les tests | le travail reste « EN ATTENTE DE RELECTURE INDÉPENDANTE » | relecture par un autre agent ou modèle, avec ses propres tests |
 | Aucune génération, compilation ni exécution côté cible | aucune migration n'est qualifiée | J1b (Control Expert, D-03/D-06) |

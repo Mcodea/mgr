@@ -102,7 +102,9 @@ public sealed record IrSfc(IReadOnlyList<IrSfcElement> Elements, IReadOnlyList<I
 public sealed record IrRung(SrcRef Src, int Number, string? Type, string? Comment, string RawText, IReadOnlyList<IrRllNode>? Elements, string? UnknownReason);
 public sealed record IrAoi(string Name, string? Revision, IReadOnlyList<IrVariable> Parameters, IReadOnlyList<IrVariable> Locals, IReadOnlyList<IrRoutine> Routines);
 public sealed record IrProgram(string Name, string? MainRoutine, IReadOnlyList<IrVariable> Variables, IReadOnlyList<IrRoutine> Routines);
-public sealed record IrTask(string Name, string? Type, IReadOnlyDictionary<string, string> Attributes, IReadOnlyList<string> Programs);
+/// <summary>Tâche : paramètres lus et validés (RateMs, Priority, WatchdogMs, Inhibited sont null si absents ou illisibles — jamais remplacés par une valeur par défaut). Le modèle d'exécution (préemption, cycle) n'est PAS construit.</summary>
+public sealed record IrTask(string Name, string? Type, IReadOnlyDictionary<string, string> Attributes, IReadOnlyList<string> Programs,
+    int? RateMs = null, int? Priority = null, int? WatchdogMs = null, bool? Inhibited = null);
 public sealed record IrDiagnostic(string Severity, string Code, string Message, SrcRef? Src);
 
 public sealed record IrProject(

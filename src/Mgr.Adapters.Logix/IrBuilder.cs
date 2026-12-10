@@ -97,15 +97,69 @@ public sealed class IrBuilder
                 p.Routines.Select(r => BuildRoutine(r, scope, p.Routines)).ToList());
         }).ToList();
 
-        var tasks = _src.Tasks.Select(t =>
-        {
-            foreach (var sp in t.ScheduledPrograms.Where(sp => !_src.Programs.Any(p => Cmp.Equals(p.Name, sp))))
-                Diag("AVERTISSEMENT", "IR-TSK-01", $"la tâche {t.Name} planifie le programme « {sp} » absent ou non analysé", null);
-            return new IrTask(t.Name, t.Type, t.Attributes, t.ScheduledPrograms);
-        }).ToList();
+        var tasks = BuildTasks();
 
         return new IrProject(IrVersion, "Logix5000", _src.Controller.Name, _src.Controller.ProcessorType, _src.SoftwareRevision,
             types, globals, aois, programs, tasks, _diags);
+    }
+
+    private List<IrTask> BuildTasks()
+    {
+        var result = new List<IrTask>();
+        int continuous = 0;
+        var scheduledIn = new Dictionary<string, string>(Cmp);
+        foreach (var t in _src.Tasks)
+        {
+            string? A(string k) => t.Attributes.TryGetValue(k, out var v) ? v : null;
+            var at = new SrcRef("Task:" + t.Name, "", t.Origin.Line, t.Origin.Column);
+            int? Int(string key, int min, int max)
+            {
+                var v = A(key);
+                if (v is null) return null;
+                if (!int.TryParse(v, System.Globalization.NumberStyles.None, CultureInfo.InvariantCulture, out var n))
+                {
+                    Diag("ERREUR", "IR-TSK-02", $"tâche {t.Name} : {key}=\"{v}\" n'est pas un entier positif", at);
+                    return null;
+                }
+                if (n < min || n > max)
+                {
+                    Diag("ERREUR", "IR-TSK-03", $"tâche {t.Name} : {key}={n} hors de la plage {min}..{max}", at);
+                    return null;
+                }
+                return n;
+            }
+            var type = A("Type");
+            if (type is not ("CONTINUOUS" or "PERIODIC" or "EVENT"))
+                Diag("ERREUR", "IR-TSK-04", $"tâche {t.Name} : Type « {type ?? "(absent)"} » non reconnu (CONTINUOUS, PERIODIC ou EVENT attendu)", at);
+            int? rate = Int("Rate", 1, int.MaxValue);
+            int? priority = Int("Priority", 1, 15);
+            int? watchdog = Int("Watchdog", 1, int.MaxValue);
+            if (type == "PERIODIC" && A("Rate") is null) Diag("ERREUR", "IR-TSK-05", $"tâche périodique {t.Name} sans période (Rate)", at);
+            if (type == "CONTINUOUS") continuous++;
+            if (type == "EVENT")
+                Diag("AVERTISSEMENT", "IR-TSK-06", $"tâche événementielle {t.Name} : déclencheur (EventInfo) non analysé", at);
+            bool? inhibited = A("InhibitTask") switch
+            {
+                null => null,
+                var v when v.Equals("true", StringComparison.OrdinalIgnoreCase) => true,
+                var v when v.Equals("false", StringComparison.OrdinalIgnoreCase) => false,
+                var v => Bad(v),
+            };
+            bool? Bad(string v) { Diag("ERREUR", "IR-TSK-02", $"tâche {t.Name} : InhibitTask=\"{v}\" n'est pas un booléen", at); return null; }
+
+            foreach (var sp in t.ScheduledPrograms)
+            {
+                if (!_src.Programs.Any(p => Cmp.Equals(p.Name, sp)))
+                    Diag("AVERTISSEMENT", "IR-TSK-01", $"la tâche {t.Name} planifie le programme « {sp} » absent ou non analysé", at);
+                else if (scheduledIn.TryGetValue(sp, out var other))
+                    Diag("ERREUR", "IR-TSK-07", $"le programme « {sp} » est planifié dans plusieurs tâches ({other} et {t.Name}) ou deux fois dans la même", at);
+                else scheduledIn[sp] = t.Name;
+            }
+            result.Add(new IrTask(t.Name, type, t.Attributes, t.ScheduledPrograms, rate, priority, watchdog, inhibited));
+        }
+        if (continuous > 1)
+            Diag("ERREUR", "IR-TSK-08", $"{continuous} tâches continues (une seule autorisée)", null);
+        return result;
     }
 
     private IrVariable ToVariable(TagDef t)

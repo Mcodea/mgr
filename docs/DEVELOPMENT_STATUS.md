@@ -1,5 +1,14 @@
 # État du développement
 
+## Session 2026-12-10 (5) — Claude (Sonnet 5.5, palier P1) — tâches + questions utilisateur
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
+Modifications : validation des paramètres de tâches (`IrTask` : RateMs, Priority, WatchdogMs, Inhibited ; IR-TSK-01…08), `docs/QUESTIONS_UTILISATEUR.md` (lot D-01…D-09 avec valeurs par défaut et décisions en attente).
+Tests exécutés : `dotnet test` → 120 réussis / 0 échoué / 0 non exécuté (journal : `docs/journaux/2026-12-10-TACHES-dotnet-test.log`).
+Mutations manuelles : 3 détectées (dont une qui inventait une période par défaut).
+Correction d'un défaut de test : noms de tâches dérivés de `GetHashCode()` (aléatoire par processus en .NET) → compteur déterministe.
+Blocages : inchangés ; D-05 (export L5X réel) et D-09 (second agent) sont les plus décisifs.
+Prochaine tâche concrète : réponses aux questions ; relecture indépendante ; contrat d'équivalence (P2).
+
 ## Session 2026-12-10 (4) — Claude (Sonnet 5.5, palier P1) — lecture SFC (amorce J6)
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi. Les quatre langages ST, RLL, FBD, SFC sont désormais lus par l'importeur ; seul le ST est analysé en profondeur (instructions et expressions typées).
 Modifications : lecture du graphe SFC (`SfcElementDef`), IR (`IrSfc`, `IrSfcElement`, `IrSfcLink`), contrôles IR-SFC-01…05, corpus `corpus/synthetique/j6-sfc/Projet_SFC_Fictif.L5X`.
