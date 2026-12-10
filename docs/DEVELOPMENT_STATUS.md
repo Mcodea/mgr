@@ -1,5 +1,14 @@
 # État du développement
 
+## Session 2026-12-10 (21) — Claude (Sonnet 5.5, palier P1) — référentiel sémantique des instructions (RM018B, RM006Q, RM003Z)
+Jalon courant : J1a (inchangé). EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié ; l'extraction n'est pas relue humainement.
+Réseau : hôtes documentaires ouverts à la demande de l'utilisateur ; RM003Z lu via nhp.com.au (miroir nhpnz.co.nz de même hash) = copie tierce, authenticité non vérifiable auprès de l'éditeur (Rockwell et studylib : 403, non contourné). RM018B et RM006Q (novembre 2026) fournis par l'utilisateur.
+Réalisé : `tools/extrait_semantique_rm.py` (tables d'opérandes/membres/exécution/défauts, continuation de tables sur sauts de page) ; `tools/construit_referentiel_semantique.py` ; `logix-semantique.json` (199 mnémoniques, 3 éditions, prescan/postscan, effets d'état structurés, défauts, écarts de génération, contrôle croisé RM014) ; API `SemanticCatalog` ; `docs/REFERENTIEL_SEMANTIQUE.md`.
+Constats : RM018B/RM003Z confirment 15 des 16 renommages v36 ; pour LE les deux manuels disent « LES to LE » (contradiction avec LEQ, non résolue) ; les manuels utilisent les nouveaux noms.
+Tests : 222 réussis ; valeurs attendues relues à la main dans les manuels (TON, OTE, ADD, COS, MOVE) ; mutations détectées (JSON, résolution des renommages).
+Non établi (déclaré) : rôles lecture/écriture ladder (non déduits), limites, mouvement/E-S, disponibilité par CPU/firmware, relecture de l'extraction. Décision D-11 (extraits de manuels dans le dépôt public) posée, défaut : conservés.
+Prochaine tâche concrète : relire l'extraction (second agent, R-12) ; tables RM006Q (paramètres) ; réconciliation des branches Git ; IR/source maps/contrat d'équivalence selon le prompt maître.
+
 ## Session 2026-12-10 (20) — Claude (Sonnet 5.5, palier P1) — confrontation à deux exports SFC/FBD publics (L5Sharp, MIT)
 Jalon courant : J1a (inchangé). EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié ; authenticité des fichiers et compilation Studio 5000 NON démontrées. Provenance (dépôt, commit, SHA-256, licence) : `docs/REFERENCES_RM014.md`.
 Corrigé : condition SFC `:=` conservée (instructions + accès) avec ERREUR, condition vide en AVERTISSEMENT ; FBD : `TextBox`/`Attachment` modélisés (plus opaques), broches JSR issues de `In`/`Ret`, `StorageArray` et fonctions `__F` en AVERTISSEMENT, opérande vide signalé ; routine RLL sans contenu = vide analysé ; stub `Use="Reference"` OPAQUE avec raison ; déclarations `Class="ProductDefined"` de types prédéfinis ne sont plus des doublons (IR-DUP-03).

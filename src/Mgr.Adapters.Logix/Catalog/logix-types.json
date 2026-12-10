@@ -2762,7 +2762,7 @@
     "version_changement": 36,
     "plage_anciens": "Logix Designer v35 et antérieures",
     "plage_nouveaux": "Logix Designer v36 et ultérieures",
-    "provenance": "Tableau des 16 correspondances fourni par l'utilisateur, qui l'indique issu des pages Rockwell « Updated instruction mnemonics » (Studio 5000 Logix Designer 37.00 et 39.00). Ces pages n'ont PAS pu être lues directement par la session (CDN du constructeur : accès refusé aux clients automatisés) ; recoupement partiel avec des extraits de recherche Rockwell (EQ, GT, LT, MOVE, LIMIT, NE, SQRT, TRUNC, EXPT) et avec un export réel utilisant MOVE. Motif cité : alignement sur IEC 61131-3 et PLCopen. Un renommage ne démontre PAS l'équivalence sémantique.",
+    "provenance": "Tableau des 16 correspondances fourni par l'utilisateur, qui l'indique issu des pages Rockwell « Updated instruction mnemonics » (Studio 5000 Logix Designer 37.00 et 39.00). Ces pages n'ont PAS pu être lues directement par la session (CDN du constructeur : accès refusé aux clients automatisés) ; recoupement partiel avec des extraits de recherche Rockwell (EQ, GT, LT, MOVE, LIMIT, NE, SQRT, TRUNC, EXPT) et avec un export réel utilisant MOVE. Depuis, les manuels officiels RM018B (nov. 2026) et RM003Z (sept. 2024, copie tierce) ont été lus : ils confirment 15 des 16 paires par la phrase « In Logix Designer version 36, the mnemonic for this instruction changed from X to Y » ; pour LE, les deux manuels écrivent « LES to LE » (contradiction avec LEQ, non résolue). Motif cité : alignement sur IEC 61131-3 et PLCopen. Un renommage ne démontre PAS l'équivalence sémantique.",
     "langages": {
       "RLL": "appliqué ; MOVE confirmé par un export réel",
       "FBD": "appliqué aux types de bloc par analogie : NON vérifié",
@@ -2772,67 +2772,83 @@
     "table": [
       {
         "ancien": "ACS",
-        "nouveau": "ACOS"
+        "nouveau": "ACOS",
+        "confirmation_manuels": "RM018B p. PDF 673 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from ACS to ACOS »"
       },
       {
         "ancien": "ASN",
-        "nouveau": "ASIN"
+        "nouveau": "ASIN",
+        "confirmation_manuels": "RM018B p. PDF 678 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from ASN to ASIN »"
       },
       {
         "ancien": "ATN",
-        "nouveau": "ATAN"
+        "nouveau": "ATAN",
+        "confirmation_manuels": "RM018B p. PDF 683 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from ATN to ATAN »"
       },
       {
         "ancien": "TOD",
-        "nouveau": "TO_BCD"
+        "nouveau": "TO_BCD",
+        "confirmation_manuels": "RM018B p. PDF 722 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from TOD to TO_BCD »"
       },
       {
         "ancien": "FRD",
-        "nouveau": "BCD_TO"
+        "nouveau": "BCD_TO",
+        "confirmation_manuels": "RM018B p. PDF 727 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from FRD to BCD_TO »"
       },
       {
         "ancien": "EQU",
-        "nouveau": "EQ"
+        "nouveau": "EQ",
+        "confirmation_manuels": "RM018B p. PDF 309 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from EQU to EQ »"
       },
       {
         "ancien": "GRT",
-        "nouveau": "GT"
+        "nouveau": "GT",
+        "confirmation_manuels": "RM018B p. PDF 320 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from GRT to GT »"
       },
       {
         "ancien": "GEQ",
-        "nouveau": "GE"
+        "nouveau": "GE",
+        "confirmation_manuels": "RM018B p. PDF 328 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from GEQ to GE »"
       },
       {
         "ancien": "LEQ",
-        "nouveau": "LE"
+        "nouveau": "LE",
+        "confirmation_manuels": "RM018B p. PDF 345 et RM003Z : le texte du manuel dit « changed from LES to LE » (et non LEQ) : contradiction avec le tableau fourni et RM014 (LEQ) ; non résolue, probable coquille éditoriale"
       },
       {
         "ancien": "LES",
-        "nouveau": "LT"
+        "nouveau": "LT",
+        "confirmation_manuels": "RM018B p. PDF 338 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from LES to LT »"
       },
       {
         "ancien": "LIM",
-        "nouveau": "LIMIT"
+        "nouveau": "LIMIT",
+        "confirmation_manuels": "RM018B p. PDF 353 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from LIM to LIMIT »"
       },
       {
         "ancien": "MOV",
-        "nouveau": "MOVE"
+        "nouveau": "MOVE",
+        "confirmation_manuels": "RM018B p. PDF 468 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from MOV to MOVE »"
       },
       {
         "ancien": "NEQ",
-        "nouveau": "NE"
+        "nouveau": "NE",
+        "confirmation_manuels": "RM018B p. PDF 368 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from NEQ to NE »"
       },
       {
         "ancien": "SQR",
-        "nouveau": "SQRT"
+        "nouveau": "SQRT",
+        "confirmation_manuels": "RM018B p. PDF 416 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from SQR to SQRT »"
       },
       {
         "ancien": "TRN",
-        "nouveau": "TRUNC"
+        "nouveau": "TRUNC",
+        "confirmation_manuels": "RM018B p. PDF 739 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from TRN to TRUNC »"
       },
       {
         "ancien": "XPY",
-        "nouveau": "EXPT"
+        "nouveau": "EXPT",
+        "confirmation_manuels": "RM018B p. PDF 716 (et RM003Z) : « In Logix Designer version 36, the mnemonic for this instruction changed from XPY to EXPT »"
       }
     ]
   }

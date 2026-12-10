@@ -8,5 +8,6 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Catalog\logix-types.json" LogicalName="Mgr.Adapters.Logix.Catalog.logix-types.json" />
+    <EmbeddedResource Include="Catalog\logix-semantique.json" LogicalName="Mgr.Adapters.Logix.Catalog.logix-semantique.json" />
   </ItemGroup>
 </Project>

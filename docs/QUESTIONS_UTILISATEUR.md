@@ -18,10 +18,13 @@ Date : 2026-12-10. Les travaux continuent sur les **valeurs par défaut** ci-des
 1. **ADR-0001** (pile .NET 10, 3 projets) : approuver, modifier ou refuser.
 2. **« 1 TON » du critère J1a** : en ST Logix le temporisateur s'écrit `TONR` ; le corpus J1a utilise `TONR`, et `TON` est exercé en ladder (corpus RLL). Acceptez-vous cette lecture du critère ?
 3. **Prompt maître** : corriger le commentaire de fin (`v2.0` → `v2.1`) et créer `docs/CHANGELOG_EXIGENCES.md` ? (Toute modification du prompt passe par vous.)
-4. **Hôtes réseau** : `literature.rockwellautomation.com` et `www.plcopen.org` sont refusés par le réseau de la session de développement ; leur ouverture permettrait de citer les documents exacts (EX-NOR-05).
+4. **Hôtes réseau** : ouverts à votre demande (session 21) ; `www.plcopen.org` répond, mais `literature.rockwellautomation.com`, `www.rockwellautomation.com` et `studylib.net` renvoient 403 aux clients automatisés (non contourné). RM003Z a été lu via `www.nhp.com.au`.
 
 ## D-10 — `#region` / `#endregion` dans le ST (RÉSOLU par source vérifiable, à confirmer)
 
 La documentation Rockwell « About outlining in Structured Text routines » (Studio 5000 Logix Designer 37.00, https://www.rockwellautomation.com/en-no/docs/studio-5000-logix-designer/37-00/contents-ditamap/studio-5000-logix-designer/structured-text-editor/enter-structured-text-logic/about-outlining-in-structured-text-routines.html) décrit `#region` / `#endregion` comme marqueurs de segments repliables de l'éditeur (le repli automatique couvre aussi `if`, `while`, `repeat`, `for`, `case`), et les liste parmi les extraits de code prédéfinis. Ce sont donc des aides d'édition sans effet d'exécution.
 **Appliqué :** reconnus uniquement en début de ligne, suivis d'une fin de mot, insensibles à la casse, traités comme un commentaire (tests `RegionDirectiveTests`, mutation détectée). `#` ailleurs, `#regions`, `#pragma` restent des erreurs lexicales.
 **Réserve :** page lue via un moteur de recherche, non téléchargée (CDN du constructeur bloqué) ; relecture indépendante en attente. Contredire cette décision ne demande que de retirer la reconnaissance dans `StLexer`.
+
+## D-11 — Redistribution d'extraits de manuels dans le dépôt public (décision de licence)
+`logix-semantique.json` contient de courts extraits factuels de manuels Rockwell (descriptions d'opérandes, conditions/actions d'exécution), sans les PDF. Le dépôt est public. **Valeur par défaut retenue** : conservés (usage de recherche et d'interopérabilité, extraits courts, provenance et pages citées). **Question** : confirmez-vous, ou faut-il réduire le fichier aux seuls faits structurés (noms, types, effets codés, pages) et retirer les phrases du manuel ? La réduction est un simple paramètre de `tools/construit_referentiel_semantique.py`.
