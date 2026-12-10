@@ -3,7 +3,7 @@
 Plateforme locale de migration et de qualification de programmes d'automates industriels.
 V1 : Allen-Bradley (Studio 5000 / RSLogix 5000) vers Schneider Modicon M580 (Control Expert), en ST, LD, FBD et SFC.
 
-**Statut : J1a (import L5X ST → inventaire + IR + SHA-256, sous Linux), en attente de relecture indépendante. Aucune migration n'est qualifiée.** Voir `docs/DEVELOPMENT_STATUS.md`.
+**Statut : J1a (import L5X → inventaire + IR + SHA-256, sous Linux) ; ST analysé, RLL/FBD/SFC lus structurellement ; en attente de relecture indépendante. Aucune migration n'est qualifiée.** Garanties et limites : `docs/LIMITATIONS.md`. Voir `docs/DEVELOPMENT_STATUS.md`.
 
 ## Démarrage rapide
 ```

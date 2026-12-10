@@ -129,6 +129,75 @@ public sealed class IrBuilder
         return IrType.Unknown($"type « {name} » absent du projet et du catalogue");
     }
 
+    // ---------- SFC ----------
+
+    private IrRoutine BuildSfc(RoutineDef r, Scope scope)
+    {
+        _container = r.Container;
+        _routine = r.Name;
+        int diagsBefore = _diags.Count;
+        var elements = new List<IrSfcElement>();
+        var links = new List<IrSfcLink>();
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal); // ID -> Kind
+        string? Get(SfcElementDef e, string k) => e.Attributes.TryGetValue(k, out var v) ? v : null;
+        int initial = 0;
+
+        foreach (var e in r.SfcElements!.Where(e => e.Kind != "DirectedLink"))
+        {
+            var id = Get(e, "ID");
+            var src = new SrcRef(_container, _routine, 0, 0, null, null, id);
+            if (id is null) { Diag("ERREUR", "IR-SFC-01", $"élément <{e.Kind}> sans attribut ID", src); continue; }
+            string kind = e.Kind switch { "Step" => "ETAPE", "Tran" => "TRANSITION", "Branch" => "BRANCHE", "Leg" => "JAMBE", _ => "ARRET" };
+            if (!ids.TryAdd(id, kind)) Diag("ERREUR", "IR-SFC-01", $"identifiant {id} dupliqué dans la routine SFC {r.Name}", src);
+
+            IrExpr? operand = null;
+            var operandText = Get(e, "Operand");
+            if (e.Kind is "Step" or "Tran")
+            {
+                if (operandText is null) Diag("ERREUR", "IR-SFC-04", $"<{e.Kind}> {id} sans opérande", src);
+                else
+                {
+                    try { operand = Expr(StParser.ParseExpression(operandText), scope); }
+                    catch (StSyntaxException ex)
+                    {
+                        var reason = $"opérande « {operandText} » illisible : {ex.Message}";
+                        Diag("ERREUR", "IR-SFC-04", reason, src);
+                        operand = new IrLiteral(IrType.Unknown(reason), src, operandText);
+                    }
+                }
+            }
+            bool? init = e.Kind == "Step" ? string.Equals(Get(e, "InitialStep"), "true", StringComparison.OrdinalIgnoreCase) : null;
+            if (init == true) initial++;
+            var bType = Get(e, "BranchType"); var bFlow = Get(e, "BranchFlow");
+            if (e.Kind == "Branch")
+            {
+                if (bType is not ("Selection" or "Simultaneous")) Diag("ERREUR", "IR-SFC-05", $"branche {id} : BranchType « {bType ?? "(absent)"} » non reconnu (Selection ou Simultaneous attendu)", src);
+                if (bFlow is not ("Diverge" or "Converge")) Diag("ERREUR", "IR-SFC-05", $"branche {id} : BranchFlow « {bFlow ?? "(absent)"} » non reconnu (Diverge ou Converge attendu)", src);
+            }
+            elements.Add(new IrSfcElement(src, id, kind, operandText, init, bType, bFlow, e.ParentId, operand));
+        }
+
+        foreach (var l in r.SfcElements!.Where(e => e.Kind == "DirectedLink"))
+        {
+            var from = Get(l, "FromID"); var to = Get(l, "ToID");
+            var src = new SrcRef(_container, _routine, 0, 0);
+            if (from is null || to is null) { Diag("ERREUR", "IR-SFC-02", "lien sans FromID ou sans ToID", src); continue; }
+            links.Add(new IrSfcLink(src, from, to));
+            foreach (var (id, role) in new[] { (from, "source"), (to, "destination") })
+                if (!ids.ContainsKey(id)) Diag("ERREUR", "IR-SFC-02", $"lien {from}→{to} : {role} {id} absente de la routine SFC {r.Name}", src);
+        }
+
+        if (initial != 1)
+            Diag("ERREUR", "IR-SFC-03", $"{initial} étape(s) initiale(s) dans {r.Name} (exactement 1 attendue)", new SrcRef(_container, _routine, 0, 0));
+
+        var codes = _diags.Skip(diagsBefore).Select(d => d.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
+        // Actions, qualificatifs, conditions de transition et ordre d'exécution ne sont pas modélisés : jamais « ANALYSEE ».
+        return new IrRoutine(r.Name, "SFC", "PARTIELLE",
+            "graphe SFC lu (étapes, transitions, branches, liens) ; actions, qualificatifs et conditions de transition non analysés" +
+            (codes.Count > 0 ? " ; diagnostics : " + string.Join(", ", codes) : ""),
+            null, null, null, new IrSfc(elements, links));
+    }
+
     // ---------- FBD ----------
 
     private IrRoutine BuildFbd(RoutineDef r, Scope scope)
@@ -396,6 +465,7 @@ public sealed class IrBuilder
         _siblings = siblings;
         if (r.Type == "RLL" && r.Rungs is not null) return BuildRll(r, scope);
         if (r.Type == "FBD" && r.Sheets is not null) return BuildFbd(r, scope);
+        if (r.Type == "SFC" && r.SfcElements is not null) return BuildSfc(r, scope);
         if (r.Type != "ST" || r.StLines is null)
             return new IrRoutine(r.Name, r.Type, "OPAQUE", $"langage {r.Type} non analysé en J1a (jalons J3–J6)", null);
         _container = r.Container;

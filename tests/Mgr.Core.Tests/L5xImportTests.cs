@@ -130,7 +130,7 @@ public class L5xImportTests
               <Program Name="Sec" Class="Safety" MainRoutineName="R"/>
               <Program Name="Std" MainRoutineName="L">
                 <Routines>
-                  <Routine Name="L" Type="SFC"><SFCContent><Step ID="0" Operand="S0"/></SFCContent></Routine>
+                  <Routine Name="L" Type="LANGAGE_INCONNU"><Contenu><X/></Contenu></Routine>
                 </Routines>
               </Program>
             </Programs>

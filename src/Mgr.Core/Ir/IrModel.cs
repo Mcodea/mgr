@@ -78,7 +78,7 @@ public sealed record IrStructType(string Name, string Origin, IReadOnlyList<IrFi
 public sealed record IrVariable(string Name, string Scope, string Kind, IrType Type, string? Dimensions, string? AliasFor, string? Usage, bool Required);
 
 /// <summary>Corps d'une routine. <c>Status</c> ∈ ANALYSEE, PARTIELLE (contient des INCONNU), OPAQUE (langage non analysé).</summary>
-public sealed record IrRoutine(string Name, string Language, string Status, string? Reason, IReadOnlyList<IrStmt>? Body, IReadOnlyList<IrRung>? Rungs = null, IReadOnlyList<IrFbdSheet>? Sheets = null);
+public sealed record IrRoutine(string Name, string Language, string Status, string? Reason, IReadOnlyList<IrStmt>? Body, IReadOnlyList<IrRung>? Rungs = null, IReadOnlyList<IrFbdSheet>? Sheets = null, IrSfc? Sfc = null);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "noeud")]
 [JsonDerivedType(typeof(IrRllInstr), "instruction")]
@@ -92,6 +92,11 @@ public sealed record IrRllBranch(SrcRef Src, IReadOnlyList<IReadOnlyList<IrRllNo
 public sealed record IrFbdNode(SrcRef Src, string Id, string Kind, string? BlockType, string? BlockKind, string? Name, IrExpr? Operand);
 public sealed record IrFbdWire(SrcRef Src, string FromId, string? FromParam, string ToId, string? ToParam);
 public sealed record IrFbdSheet(SrcRef Src, int Number, IReadOnlyList<IrFbdNode> Nodes, IReadOnlyList<IrFbdWire> Wires);
+
+/// <summary>Élément SFC. <c>Kind</c> ∈ ETAPE, TRANSITION, BRANCHE, JAMBE, ARRET. Actions, qualificatifs et conditions de transition ne sont PAS modélisés.</summary>
+public sealed record IrSfcElement(SrcRef Src, string Id, string Kind, string? Name, bool? Initial, string? BranchType, string? BranchFlow, string? ParentId, IrExpr? Operand);
+public sealed record IrSfcLink(SrcRef Src, string FromId, string ToId);
+public sealed record IrSfc(IReadOnlyList<IrSfcElement> Elements, IReadOnlyList<IrSfcLink> Links);
 
 /// <summary>Rung RLL. Si le texte n'a pas pu être analysé, <c>Elements</c> est null et <c>RawText</c> + <c>UnknownReason</c> le conservent (R-08).</summary>
 public sealed record IrRung(SrcRef Src, int Number, string? Type, string? Comment, string RawText, IReadOnlyList<IrRllNode>? Elements, string? UnknownReason);

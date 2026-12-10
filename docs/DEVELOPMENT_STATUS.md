@@ -1,5 +1,14 @@
 # État du développement
 
+## Session 2026-12-10 (4) — Claude (Sonnet 5.5, palier P1) — lecture SFC (amorce J6)
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi. Les quatre langages ST, RLL, FBD, SFC sont désormais lus par l'importeur ; seul le ST est analysé en profondeur (instructions et expressions typées).
+Modifications : lecture du graphe SFC (`SfcElementDef`), IR (`IrSfc`, `IrSfcElement`, `IrSfcLink`), contrôles IR-SFC-01…05, corpus `corpus/synthetique/j6-sfc/Projet_SFC_Fictif.L5X`.
+Tests exécutés : `dotnet test` → 105 réussis / 0 échoué / 0 non exécuté (journal : `docs/journaux/2026-12-10-SFC-dotnet-test.log`) ; `migrate import` du corpus SFC (journal : `docs/journaux/2026-12-10-SFC-migrate-import.log`).
+Mutations manuelles : 4 détectées du premier coup.
+Test modifié : `Elements_non_reconnus_…` utilise un type de routine inconnu (`LANGAGE_INCONNU`) comme exemple d'« opaque » (le SFC est désormais lu).
+Réserve majeure : structure SFC écrite de mémoire, la moins sûre ; actions et conditions non analysées (INCONNU).
+Prochaine tâche concrète : relecture indépendante (J1a + RLL + FBD + SFC) ; puis modèle d'ordonnancement des tâches (couche c) et contrat d'équivalence (P2).
+
 ## Session 2026-12-10 (3) — Claude (Sonnet 5.5, palier P1) — lecture FBD (amorce J5)
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi (génération, réimport et exécution différentielle absents).
 Modifications : lecture des feuilles FBD dans l'importeur (`FbdSheetDef`), IR (`IrFbdSheet`, `IrFbdNode`, `IrFbdWire`, `SrcRef.Sheet/ElementId`), catalogue `blocs_fbd` (référencé, non vérifié), contrôles IR-FBD-01…07, corpus `corpus/synthetique/j5-fbd/Projet_FBD_Fictif.L5X`.

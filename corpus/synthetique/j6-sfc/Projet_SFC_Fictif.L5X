@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- CORPUS SYNTHÉTIQUE — projet entièrement fictif écrit à la main par un agent (2026-12-10).
+     Il n'a PAS été exporté par Studio 5000 : la structure SFC ci-dessous est reconstituée de mémoire à partir de la
+     documentation publique, sans export réel pour la comparer (les corps d'actions et conditions sont absents).
+     Importabilité réelle non démontrée. -->
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="33.00" TargetName="Sequence_Fictive" TargetType="Controller" ContainsContext="false" ExportDate="Thu Dec 10 00:00:00 2026" ExportOptions="NoRawData L5KData DecoratedData">
+  <Controller Use="Target" Name="Sequence_Fictive" ProcessorType="1756-L83E" MajorRev="33" MinorRev="11">
+    <Programs>
+      <Program Name="Sequence" TestEdits="false" MainRoutineName="Cycle" Disabled="false" UseAsFolder="false">
+        <Tags>
+          <Tag Name="Attente" TagType="Base" DataType="SFC_STEP" Constant="false" ExternalAccess="Read/Write"/>
+          <Tag Name="Remplissage" TagType="Base" DataType="SFC_STEP" Constant="false" ExternalAccess="Read/Write"/>
+          <Tag Name="Vidange" TagType="Base" DataType="SFC_STEP" Constant="false" ExternalAccess="Read/Write"/>
+          <Tag Name="T_Plein" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+          <Tag Name="T_Vide" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+          <Tag Name="T_Depart" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+        </Tags>
+        <Routines>
+          <Routine Name="Cycle" Type="SFC">
+            <SFCContent SheetSize="Letter - 8.5 x 11 in" SheetOrientation="Portrait">
+              <Step ID="0" X="100" Y="40" Operand="Attente" InitialStep="true"/>
+              <Tran ID="1" X="100" Y="100" Operand="T_Depart"/>
+              <Step ID="2" X="100" Y="160" Operand="Remplissage" InitialStep="false"/>
+              <Tran ID="3" X="100" Y="220" Operand="T_Plein"/>
+              <Step ID="4" X="100" Y="280" Operand="Vidange" InitialStep="false"/>
+              <Tran ID="5" X="100" Y="340" Operand="T_Vide"/>
+              <DirectedLink FromID="0" ToID="1"/>
+              <DirectedLink FromID="1" ToID="2"/>
+              <DirectedLink FromID="2" ToID="3"/>
+              <DirectedLink FromID="3" ToID="4"/>
+              <DirectedLink FromID="4" ToID="5"/>
+              <DirectedLink FromID="5" ToID="0"/>
+            </SFCContent>
+          </Routine>
+        </Routines>
+      </Program>
+    </Programs>
+  </Controller>
+</RSLogix5000Content>

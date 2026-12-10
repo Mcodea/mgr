@@ -62,6 +62,9 @@ public sealed record FbdElementDef(string Kind, IReadOnlyDictionary<string, stri
 
 public sealed record FbdSheetDef(int Number, IReadOnlyList<FbdElementDef> Elements, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin);
 
+/// <summary>Élément du graphe SFC (Step, Tran, Branch, Leg, DirectedLink, Stop) : attributs conservés intégralement. <c>ParentId</c> : ID de la branche pour une jambe.</summary>
+public sealed record SfcElementDef(string Kind, string? ParentId, IReadOnlyDictionary<string, string> Attributes, XmlOrigin Origin);
+
 public sealed record RoutineDef(
     string Name,
     string Type,
@@ -71,6 +74,7 @@ public sealed record RoutineDef(
     string? RawContent,
     IReadOnlyList<RungDef>? Rungs,
     IReadOnlyList<FbdSheetDef>? Sheets,
+    IReadOnlyList<SfcElementDef>? SfcElements,
     IReadOnlyDictionary<string, string> Attributes,
     XmlOrigin Origin);
 

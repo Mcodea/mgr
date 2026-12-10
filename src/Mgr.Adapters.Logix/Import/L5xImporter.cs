@@ -315,6 +315,7 @@ public sealed class L5xImporter
             string? raw = null;
             List<RungDef>? rungs = null;
             List<FbdSheetDef>? sheets = null;
+            List<SfcElementDef>? sfc = null;
             if (type == "ST")
             {
                 lines = [];
@@ -351,14 +352,43 @@ public sealed class L5xImporter
                         sheets = [];
                         foreach (var sh in content.Elements("Sheet")) sheets.Add(ReadSheet(sh));
                     }
+                    else if (type == "SFC")
+                    {
+                        Mark(content);
+                        sfc = ReadSfc(content);
+                    }
                     else MarkSubtree(content);
                 }
             }
-            yield return new RoutineDef(Req(r, "Name"), type, container, Desc(r), lines, raw, rungs, sheets, Attrs(r), Origin(r));
+            yield return new RoutineDef(Req(r, "Name"), type, container, Desc(r), lines, raw, rungs, sheets, sfc, Attrs(r), Origin(r));
         }
     }
 
     private static readonly HashSet<string> FbdElements = new(StringComparer.Ordinal) { "IRef", "ORef", "Block", "Wire", "ICon", "OCon" };
+
+    private static readonly HashSet<string> SfcElements = new(StringComparer.Ordinal) { "Step", "Tran", "Branch", "DirectedLink", "Stop" };
+
+    /// <summary>
+    /// Seuls les éléments de graphe sont lus. Leurs sous-éléments (corps d'actions, conditions de transition…) et tout
+    /// autre élément ne sont PAS traités : le filet final les inventorie INCONNU avec leur contenu brut.
+    /// </summary>
+    private List<SfcElementDef> ReadSfc(XElement content)
+    {
+        var list = new List<SfcElementDef>();
+        foreach (var c in content.Elements())
+        {
+            if (!SfcElements.Contains(c.Name.LocalName)) continue;
+            Mark(c);
+            list.Add(new SfcElementDef(c.Name.LocalName, null, Attrs(c), Origin(c)));
+            if (c.Name.LocalName == "Branch")
+                foreach (var leg in c.Elements("Leg"))
+                {
+                    Mark(leg);
+                    list.Add(new SfcElementDef("Leg", Attr(c, "ID"), Attrs(leg), Origin(leg)));
+                }
+        }
+        return list;
+    }
 
     private FbdSheetDef ReadSheet(XElement sheet)
     {

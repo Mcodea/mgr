@@ -15,8 +15,8 @@ public sealed class LogixL5xAdapter : ISourceAdapter
         Family: "Logix5000",
         AdapterVersion: "0.1.0-j1a",
         Formats: ["L5X"],
-        AnalysedLanguages: ["ST", "RLL", "FBD"],
-        OpaqueLanguages: ["SFC"],
+        AnalysedLanguages: ["ST", "RLL", "FBD", "SFC (graphe seulement)"],
+        OpaqueLanguages: [],
         QualificationLevel: "importable (fichiers synthétiques uniquement ; aucun export réel Studio 5000 testé)");
 
     public bool CanRead(ReadOnlySpan<byte> head)

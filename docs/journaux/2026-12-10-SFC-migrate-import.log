@@ -1,0 +1,11 @@
+# Journal réel — migrate import sur le corpus SFC synthétique — 2026-12-10T17:33Z
+$ dotnet run --project src/Mgr.Cli -- import corpus/synthetique/j6-sfc/Projet_SFC_Fictif.L5X --sortie <tmp>
+Source      : Projet_SFC_Fictif.L5X (2676 octets)
+SHA-256     : 4f329182ab5ba897c70cf1b8193af3c8c2bfcf356315285ebe557e960fa59a03
+Adaptateur  : Logix5000 0.1.0-j1a
+Contrôleur  : Sequence_Fictive (1756-L83E, v33.00)
+Inventaire  : ANALYSE=4, ANALYSE_PARTIELLE=5
+Diagnostics : 0 erreur(s), 0 avertissement(s)
+Sorties     : <tmp> (inventaire.json, ir.json, manifeste.json)
+Statut      : NON QUALIFIÉ (import et IR uniquement)
+code retour : 0

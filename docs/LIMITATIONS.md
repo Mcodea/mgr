@@ -3,7 +3,7 @@
 Principe fixé par l'utilisateur (2026-12-09) : **« un outil fiable, pas d'approximation »**. Il précise R-01, R-02 et R-08 :
 l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqué INCONNU, PARTIEL ou OPAQUE, avec un diagnostic.
 
-## Ce qui est garanti et vérifié par des tests (`dotnet test`, 97 tests)
+## Ce qui est garanti et vérifié par des tests (`dotnet test`, 105 tests)
 | Garantie | Comment c'est vérifié |
 |---|---|
 | Aucun élément XML du fichier source n'est perdu silencieusement : chaque élément est lu, ou conservé brut, ou inventorié INCONNU | filet de sécurité dans l'importeur + test d'injection d'un élément inconnu sous **chacun** des éléments du corpus |
@@ -22,7 +22,9 @@ l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqu
 | RLL : instruction inconnue, arité fausse, type du premier opérande incorrect (TON/TOF/RTO → TIMER, CTU/CTD → COUNTER), opérande illisible (ex. `?`), JSR vers routine absente, numéros et types de rung incohérents sont signalés | tests dédiés + corpus `corpus/synthetique/j4-rll/` (résultat exact vérifié) |
 | FBD : graphe lu (blocs, entrées, sorties, connecteurs, fils) ; ID dupliqué, fil pendant, bloc inconnu, broche non précisée, opérande absent/illisible/non résolu signalés ; broche inexistante signalée seulement quand elle est démontrable (structure du catalogue ou AOI du projet) ; annotations graphiques conservées brutes (OPAQUE) | 9 tests dédiés + corpus `corpus/synthetique/j5-fbd/` + injection exhaustive |
 | Une routine FBD n'est **jamais** déclarée « ANALYSEE » : l'ordre d'évaluation n'est pas modélisé | test sur le corpus + mutation détectée |
-| Les tests détectent effectivement une régression | 8 mutations manuelles introduites puis retirées : toutes détectées (une d'entre elles ne l'était pas au départ : le test a été renforcé, puis la mutation rejouée) |
+| SFC : graphe lu (étapes, transitions, branches/jambes, liens, arrêts) ; ID absent/dupliqué, lien pendant ou incomplet, nombre d'étapes initiales ≠ 1, opérande absent/illisible/non résolu, BranchType/BranchFlow non reconnus signalés ; **corps d'actions et conditions de transition inventoriés INCONNU avec leur contenu brut (jamais perdus)** | 7 tests dédiés + corpus `corpus/synthetique/j6-sfc/` + injection exhaustive |
+| Une routine SFC n'est **jamais** déclarée « ANALYSEE » | test sur le corpus + mutation détectée |
+| Les tests détectent effectivement une régression | 12 mutations manuelles introduites puis retirées : toutes détectées (une d'entre elles ne l'était pas au départ : le test a été renforcé, puis la mutation rejouée) |
 
 ## Ce qui n'est PAS encore garanti (et ne doit pas être présenté comme tel)
 | Limite | Conséquence | Ce qui lèverait la limite |
@@ -34,7 +36,9 @@ l'outil ne devine jamais. Ce qu'il ne sait pas établir avec certitude est marqu
 | **La structure FBD de L5X (éléments IRef/ORef/Block/Wire/ICon/OCon, attributs ID/Operand/FromParam/ToParam…) est reconstituée de mémoire** d'après la documentation publique, sans export réel pour la comparer | un export réel peut contenir d'autres éléments ou attributs (ils seraient signalés INCONNU, jamais ignorés) ou nommer différemment ce que l'outil attend | export L5X FBD réel et fictif (D-05) |
 | Le catalogue des blocs FBD est référencé, non exhaustif et non vérifié ; les broches ne sont vérifiées que pour les structures du catalogue et les AOI | un bloc valide absent du catalogue est signalé à tort ; une broche fausse sur ADD, MOV… n'est pas détectée | manuel Rockwell (D-01) |
 | Ordre d'évaluation FBD, rétroactions, ICon/OCon inter-feuilles : non modélisés | — | couche (c), J5 |
-| SFC reste OPAQUE (conservé brut, non analysé) | — | J6 |
+| **La structure SFC de L5X est reconstituée de mémoire** et c'est la moins sûre des trois langages : seuls Step, Tran, Branch/Leg, DirectedLink et Stop sont reconnus ; tout le reste (Action, Condition, Body, SbrRet, annotations…) est signalé INCONNU. Sur un export réel, la plupart des actions et conditions de transition seront donc listées INCONNU | l'outil ne comprend ni les actions, ni les qualificatifs, ni les conditions de transition ; il ne les perd pas | export L5X SFC réel et fictif (D-05), puis modélisation des corps ST associés |
+| Règles d'alternance étape/transition, de cohérence des branches (divergence/convergence appariées), d'accessibilité des étapes : non vérifiées | un SFC structurellement invalide mais aux liens existants n'est pas détecté | J6 |
+| Les opérandes d'étape ont un type INCONNU : `SFC_STEP` n'est pas dans le catalogue (membres non vérifiés) | — | manuel Rockwell (D-01) |
 | La sémantique des instructions (TONR, AOI, conversions) n'est **pas** modélisée | l'IR décrit la structure et les types, pas le comportement | fiches EX-CNV-01 (P2) + relecture indépendante |
 | Les commentaires ST ne sont pas portés dans l'IR (ils restent dans le texte source conservé) | non bloquant pour l'import ; requis pour la génération | J2 (source maps) |
 | L'ordonnancement des tâches n'est pas modélisé (tâches marquées PARTIELLES) | — | couche (c), J2/J7 |
