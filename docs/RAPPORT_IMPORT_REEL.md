@@ -70,6 +70,20 @@ Pour chaque routine ST **sans instruction inconnue**, le nombre d'instructions d
 
 Dans les routines avec instruction inconnue (57 et 53), l'IR ne contient jamais **plus** d'instructions que la source. Ce contrôle prouve l'absence de perte ou d'invention d'instructions **en nombre** ; il ne prouve pas que chaque instruction est bien comprise. Il est repris en test permanent sur le corpus synthétique (`StatementCountInvariantTests`) ; la mutation « perdre la dernière instruction » est détectée par ce test.
 
+## Troisième lot : 2 projets contrôleur complets (exemples du wiki « Logicly ») — usage local uniquement
+
+- Source : wiki public du dépôt `zanotra/logicly-releases` (dépôt principal sous Apache-2.0 ; le **wiki est un dépôt séparé sans licence propre** : usage local seulement, rien copié ni cité). Fichiers `MotorBench.L5X` (7 Ko) et `Conveyor.L5X` (13 Ko), présentés par l'auteur comme « projets génériques pour apprendre ».
+- **Réserve d'origine :** l'attribut `Owner="logicly"` et la date de création 2026 indiquent des fichiers **générés par l'outil de l'auteur**, pas exportés par un Studio 5000 réel. Ils ne prouvent donc pas la fidélité aux vrais exports.
+- Intérêt : ce sont les premiers **projets contrôleur complets** (`TargetType="Controller"`) du corpus de constats : tâche périodique lue (50 ms, priorité 10), UDT, AOI, programmes RLL et ST, cartographie d'E/S.
+
+| Fichier | Diagnostics | Routines | Remarques |
+|---|---|---|---|
+| MotorBench | 0 erreur, 0 avertissement | 1 RLL analysée | import propre ; contrat d'équivalence généré (10 éléments, tous à décider) |
+| Conveyor | 4 erreurs, 1 avertissement | RLL 2 analysées / 1 partielle, ST 1 partielle, AOI RLL 1 partielle | 2 × `?` (opérandes non renseignés d'un TON d'AOI), 2 × tag de module `Local:1:I` / `Local:2:O` non déclarés (IR-RES-04, modules opaques) ; contrat généré (15 éléments) |
+
+- Les modules d'E/S restent OPAQUES (hors périmètre déclaré) ; l'élément de contrôleur `OpcUaInfo` est signalé INCONNU par le filet de sécurité.
+- `TON(Timer,?,?)` : le `?` est signalé « illisible ». Le libellé est perfectible (il s'agit d'un opérande non renseigné) ; le comportement n'est pas modifié pour ne pas changer un résultat attendu du corpus synthétique (R-03).
+
 ## Limites de ce constat
 
 - Aucune sémantique n'a été vérifiée contre un oracle : cette campagne mesure la **lecture** (syntaxe, résolution, typage), pas l'équivalence.

@@ -1,5 +1,11 @@
 # État du développement
 
+## Session 2026-12-10 (13) — Claude (Sonnet 5.5, palier P1) — troisième lot : projets contrôleur complets (local)
+Jalon courant : J1a (inchangé). Aucun code modifié : constat seulement.
+Lot : 2 projets contrôleur complets d'un wiki public (licence du wiki non établie → usage local, rien copié). Fichiers probablement générés par un outil tiers (Owner="logicly"), non exportés par un Studio 5000 réel.
+Résultat : MotorBench importé sans diagnostic ; Conveyor : 4 erreurs et 1 avertissement tous attendus (opérandes `?`, tags de module opaques) ; contrats d'équivalence générés pour les deux (brouillons non approuvés).
+Prochaine tâche concrète : `\Programme.Tag`, arguments omis ; D-10 attend une décision ; SFC réel toujours manquant.
+
 ## Session 2026-12-10 (12) — Claude (Sonnet 5.5, palier P1) — contrôle de non-perte des instructions ST sur données réelles
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
 Constat : sur 625 routines ST réelles sans instruction inconnue (deux lots), IR = source en nombre d'instructions, 0 écart ; aucune routine avec plus d'instructions dans l'IR que dans la source. Contrôle indépendant du parseur (script séparé), repris en test permanent.

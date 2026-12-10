@@ -16,3 +16,4 @@
 | 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Import de 485 L5X réels (MIT, hors dépôt) : 3 défauts de l'outil corrigés, rapport agrégé, 161 tests |
 | 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Second lot réel avec FBD (sans licence, local seulement) : élément Function et adresses à deux-points corrigés, 166 tests, 5 mutations détectées |
 | 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Contrôle de non-perte des instructions ST sur 625 routines réelles (0 écart), test permanent, 167 tests |
+| 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Troisième lot : 2 projets contrôleur complets (local, origine générée), constat consigné, aucun code modifié |
