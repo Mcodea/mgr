@@ -359,12 +359,18 @@ public sealed class L5xImporter
                     }
                     else MarkSubtree(content);
                 }
+                else if (type == "RLL")
+                {
+                    // Routine RLL exportée sans élément de contenu (observé dans un export réel : routine Prescan vide d'une AOI) :
+                    // aucun contenu n'est caché, la routine est analysée comme vide ; tout autre sous-élément reste signalé par le filet.
+                    rungs = [];
+                }
             }
             yield return new RoutineDef(Req(r, "Name"), type, container, Desc(r), lines, raw, rungs, sheets, sfc, Attrs(r), Origin(r));
         }
     }
 
-    private static readonly HashSet<string> FbdElements = new(StringComparer.Ordinal) { "IRef", "ORef", "Block", "Function", "Wire", "FeedbackWire", "ICon", "OCon", "AddOnInstruction", "JSR", "SBR", "RET" };
+    private static readonly HashSet<string> FbdElements = new(StringComparer.Ordinal) { "IRef", "ORef", "Block", "Function", "Wire", "FeedbackWire", "ICon", "OCon", "AddOnInstruction", "JSR", "SBR", "RET", "TextBox", "Attachment" };
 
     private static readonly HashSet<string> SfcElements = new(StringComparer.Ordinal) { "Step", "Transition", "Branch", "DirectedLink", "Stop", "SbrRet", "TextBox", "Attachment" };
 
@@ -455,7 +461,16 @@ public sealed class L5xImporter
                 // Sous-éléments documentés (RM014 p. 233-236) : <Array Name Operand/> d'un bloc, <InOutParameter Name Argument/> d'une instruction Add-On.
                 List<FbdElementDef>? kids = null;
                 var childName = n == "Block" ? "Array" : n == "AddOnInstruction" ? "InOutParameter" : null;
-                if (childName is not null)
+                if (n == "TextBox")
+                {
+                    // Texte : enfant <Text> (export réel) ou texte direct (RM014 p. 242) ; zone vide possible.
+                    kids = [];
+                    var t = c.Element("Text");
+                    if (t is not null) { Mark(t); kids.Add(new FbdElementDef("Text", new Dictionary<string, string> { ["valeur"] = string.Concat(t.Nodes().OfType<XText>().Select(x => x.Value)) }, Origin(t))); }
+                    var direct = string.Concat(c.Nodes().OfType<XText>().Select(x => x.Value));
+                    if (direct.Trim().Length > 0) kids.Add(new FbdElementDef("Text", new Dictionary<string, string> { ["valeur"] = direct }, Origin(c)));
+                }
+                else if (childName is not null)
                 {
                     kids = [];
                     foreach (var k in c.Elements(childName)) { Mark(k); kids.Add(new FbdElementDef(childName, Attrs(k), Origin(k))); }
@@ -468,8 +483,6 @@ public sealed class L5xImporter
                 Mark(c);
                 sheetName = Text(c);
             }
-            else if (n is "TextBox" or "Attachment")
-                Other(c, CategoryOpaque, "annotation graphique FBD : conservée brute, non analysée");
             // tout autre élément : signalé INCONNU par le filet final
         }
         var number = Attr(sheet, "Number");

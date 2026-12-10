@@ -33,7 +33,10 @@ public class FbdTests
         Assert.Contains("ordre d'évaluation non modélisé", r.Reason);
         Assert.Equal(2, r.Sheets!.Count);
         var s1 = r.Sheets[0];
-        Assert.Equal(4, s1.Nodes.Count);
+        // 4 nœuds de logique + 1 zone de texte : TextBox est désormais modélisé (kind ZONE_TEXTE) au lieu d'être conservé opaque ; la logique n'a pas changé.
+        Assert.Equal(5, s1.Nodes.Count);
+        Assert.Equal(4, s1.Nodes.Count(n => n.Kind != "ZONE_TEXTE"));
+        Assert.Equal("Temporisation de démarrage", s1.Nodes.Single(n => n.Kind == "ZONE_TEXTE").Args!.Single().Raw);
         Assert.Equal(3, s1.Wires.Count);
         var tonr = s1.Nodes.Single(n => n.Kind == "BLOC");
         Assert.Equal("TONR", tonr.BlockType);
@@ -41,8 +44,8 @@ public class FbdTests
         Assert.Equal("FBD_TIMER", tonr.Operand!.Type.Name);
         Assert.Equal("BOOL", s1.Nodes.Single(n => n.Id == "0").Operand!.Type.Name);
         Assert.Equal("ANY_INT", s1.Nodes.Single(n => n.Id == "1").Operand!.Type.Name);
-        // Le TextBox est inventorié comme opaque, jamais perdu.
-        Assert.Contains(o.Inventory.Entries, e => e.Kind == "TextBox" && e.Status == "OPAQUE");
+        // Le TextBox est désormais modélisé (ZONE_TEXTE, texte conservé) : plus d'entrée OPAQUE, mais aucune perte (texte vérifié ci-dessus).
+        Assert.DoesNotContain(o.Inventory.Entries, e => e.Kind == "TextBox" && e.Status == "OPAQUE");
         Assert.Contains(o.Inventory.Instructions, i => i.Name == "TONR");
         Assert.Contains(o.Inventory.Instructions, i => i.Name == "ADD");
     }

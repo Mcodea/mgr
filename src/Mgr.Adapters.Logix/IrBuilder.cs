@@ -29,7 +29,16 @@ public sealed class IrBuilder
         _src = src;
         _cat = cat;
         // Un nom défini plusieurs fois est ambigu : il n'est jamais résolu « au premier trouvé ».
-        _udts = Unique(src.DataTypes, d => d.Name, "type utilisateur (UDT)");
+        // Les exports de projet complets contiennent des déclarations « Class="ProductDefined" » des types prédéfinis (BOOL, TIMER…).
+        // Une telle déclaration d'un type que le catalogue connaît n'est pas un doublon de type utilisateur : le catalogue prévaut,
+        // la déclaration n'est pas utilisée et reste signalée (avertissement agrégé) ; ses membres ne sont pas comparés au catalogue.
+        var productDefined = src.DataTypes.Where(d => string.Equals(d.Class, "ProductDefined", StringComparison.OrdinalIgnoreCase)
+            && (cat.Elementary.Contains(d.Name) || cat.Structures.ContainsKey(d.Name))).ToList();
+        if (productDefined.Count > 0)
+            Diag("AVERTISSEMENT", "IR-DUP-03", $"{productDefined.Count} déclaration(s) de type prédéfini (Class=\"ProductDefined\") ignorée(s) au profit du catalogue (membres non comparés) : "
+                + string.Join(", ", productDefined.Select(d => d.Name).Take(8)) + (productDefined.Count > 8 ? ", …" : ""), null);
+        var pdSet = productDefined.ToHashSet();
+        _udts = Unique(src.DataTypes.Where(d => !pdSet.Contains(d)), d => d.Name, "type utilisateur (UDT)");
         _aois = Unique(src.AddOnInstructions, a => a.Name, "AOI");
         foreach (var n in _udts.Keys.Where(_aois.ContainsKey).Concat(_udts.Keys.Concat(_aois.Keys).Where(k => cat.Elementary.Contains(k) || cat.Structures.ContainsKey(k))).ToList())
         {
@@ -229,7 +238,8 @@ public sealed class IrBuilder
         IrExpr? ExprOf(IReadOnlyList<StLine> lines, string what, SrcRef src)
         {
             var text = string.Join("\n", lines.Select(l => l.Text)).Trim().TrimEnd(';').Trim();
-            if (text.Length == 0) { Diag("ERREUR", "IR-SFC-08", $"{what} vide", src); return null; }
+            // Contenu vide : état observé dans un export réel (condition non renseignée) ; sa sémantique d'exécution n'est PAS spécifiée.
+            if (text.Length == 0) { Diag("AVERTISSEMENT", "IR-SFC-08", $"{what} vide : sémantique d'exécution non spécifiée", src); return null; }
             try { return Expr(StParser.ParseExpression(text), scope); }
             catch (StSyntaxException ex)
             {
@@ -247,6 +257,15 @@ public sealed class IrBuilder
             {
                 case "Condition":
                 {
+                    // Un export réel contient une AFFECTATION (« tag := expr; ») dans une condition : forme non documentée comme expression.
+                    // Elle est conservée comme instruction (aucune perte, accès analysés) et signalée ; jamais interprétée comme condition booléenne.
+                    var ctext = string.Join("\n", (p.Lines ?? []).Select(l => l.Text));
+                    if (ctext.Contains(":=", StringComparison.Ordinal) && (p.Lines?.Count ?? 0) > 0)
+                    {
+                        var stmts = StParser.Parse(p.Lines!).Select(st => Stmt(st, scope)).ToList();
+                        Diag("ERREUR", "IR-SFC-08", "condition de transition contenant une instruction (« := ») : forme non documentée comme expression booléenne ; instruction conservée, rôle non spécifié", psrc);
+                        return new IrSfcPart("CONDITION", psrc, p.Attributes, null, null, stmts, null, null, null);
+                    }
                     var e = ExprOf(p.Lines ?? [], "condition de transition", psrc);
                     if (e is not null && !e.Type.IsUnknown && e.Type.Name != "BOOL")
                         Diag("AVERTISSEMENT", "IR-SFC-08", $"condition de type {e.Type.Name} et non BOOL : règle de typage des conditions non vérifiée", psrc);
@@ -405,21 +424,28 @@ public sealed class IrBuilder
         foreach (var e in sh.Elements)
         {
             // RM014 p. 228 : les fils (Wire, FeedbackWire) doivent venir après tous les autres composants.
+            // Les zones de texte et rattachements suivent les fils dans un export réel : exemptés (le manuel p. 228 ne les mentionne pas).
             if (e.Kind is "Wire" or "FeedbackWire") wireSeen = true;
-            else if (wireSeen && !orderReported)
+            else if (wireSeen && !orderReported && e.Kind is not ("TextBox" or "Attachment"))
             {
                 orderReported = true;
                 Diag("AVERTISSEMENT", "IR-FBD-10", $"feuille {sh.Number} : <{e.Kind}> placé après des fils ; RM014 p. 228 exige les fils après tous les autres composants", at);
             }
         }
-        foreach (var e in sh.Elements.Where(e => e.Kind is not ("Wire" or "FeedbackWire")))
+        foreach (var e in sh.Elements.Where(e => e.Kind is not ("Wire" or "FeedbackWire" or "Attachment")))
         {
             var id = Get(e, "ID");
             var src = new SrcRef(_container, _routine, 0, 0, null, sh.Number, id);
             if (id is null) { Diag("ERREUR", "IR-FBD-03", $"élément <{e.Kind}> sans attribut ID", src); anyUnknown = true; continue; }
             var operandText = Get(e, "Operand");
             IrExpr? operand = null;
-            if (operandText is not null)
+            if (operandText is not null && operandText.Trim().Length == 0)
+            {
+                // Opérande vide : état observé dans un export réel (référence non affectée) ; sémantique non spécifiée.
+                Diag("AVERTISSEMENT", "IR-FBD-04", $"<{e.Kind}> {id} : opérande vide (référence non affectée), sémantique non spécifiée", src);
+                operand = new IrLiteral(IrType.Unknown("opérande vide"), src, "");
+            }
+            else if (operandText is not null)
             {
                 try { operand = Expr(StParser.ParseExpression(operandText), sc); }
                 catch (StSyntaxException ex)
@@ -432,7 +458,7 @@ public sealed class IrBuilder
             string kind = e.Kind switch
             {
                 "IRef" => "ENTREE", "ORef" => "SORTIE", "Block" => "BLOC", "AddOnInstruction" => "BLOC", "Function" => "FONCTION", "ICon" => "CONNECTEUR_ENTREE",
-                "JSR" => "JSR", "SBR" => "SBR", "RET" => "RET", _ => "CONNECTEUR_SORTIE",
+                "JSR" => "JSR", "SBR" => "SBR", "RET" => "RET", "TextBox" => "ZONE_TEXTE", _ => "CONNECTEUR_SORTIE",
             };
             string? blockType = null, blockKind = null;
             if (e.Kind is "IRef" or "ORef" && operandText is null)
@@ -457,6 +483,8 @@ public sealed class IrBuilder
                 if (blockKind == "INCONNU") anyUnknown = true;
             }
             var args = new List<IrFbdArg>();
+            if (e.Kind == "TextBox")
+                foreach (var t in e.Children ?? []) args.Add(new IrFbdArg("TEXTE", "", t.Attributes.GetValueOrDefault("valeur"), null));
             if (e.Kind == "Block")
             {
                 foreach (var a in e.Children ?? [])
@@ -468,9 +496,9 @@ public sealed class IrBuilder
                 if (blockType is not null && FbdRequiredArrays.TryGetValue(blockType.ToUpperInvariant(), out var spec))
                 {
                     foreach (var req in spec.Required.Where(rq => !args.Any(a => a.Name == rq)))
-                        Diag("ERREUR", "IR-FBD-09", $"bloc {id} ({blockType}) : tableau « {req} » requis (RM014 p. 234) absent", src);
+                        Diag("AVERTISSEMENT", "IR-FBD-09", $"bloc {id} ({blockType}) : tableau « {req} » indiqué requis par RM014 p. 234, absent (le nom peut différer dans les exports réels)", src);
                     foreach (var a in args.Where(a => !spec.Required.Concat(spec.Optional).Contains(a.Name)))
-                        Diag("ERREUR", "IR-FBD-09", $"bloc {id} ({blockType}) : tableau « {a.Name} » non prévu (RM014 p. 234)", src);
+                        Diag("AVERTISSEMENT", "IR-FBD-09", $"bloc {id} ({blockType}) : tableau « {a.Name} » absent de la liste de RM014 p. 234 (un export réel nomme le tableau de DEDT « StorageArray »)", src);
                 }
             }
             if (e.Kind == "AddOnInstruction")
@@ -498,9 +526,14 @@ public sealed class IrBuilder
                 // Élément <Function Type="…"> observé dans des exports réels : lu comme nœud ; sa sémantique n'est dans aucun catalogue vérifié.
                 blockType = Get(e, "Type");
                 blockKind = "INCONNU";
-                Diag("ERREUR", "IR-FBD-02", blockType is null
-                    ? $"fonction {id} sans attribut Type"
-                    : $"fonction {id} : type « {blockType} » non spécifié (aucun catalogue vérifié des fonctions FBD)", src);
+                var fbase = blockType is not null && blockType.EndsWith("__F", StringComparison.Ordinal) ? blockType[..^3] : null;
+                if (fbase is not null && (_cat.FbdBlocks.Contains(fbase) || _cat.DocFbd.ContainsKey(fbase)))
+                    // Suffixe « __F » observé dans des exports réels, NON documenté par RM014 : base documentée, sémantique non spécifiée.
+                    Diag("AVERTISSEMENT", "IR-FBD-02", $"fonction {id} : type « {blockType} » = forme fonction observée du bloc documenté {fbase} (suffixe « __F » non documenté) ; sémantique non spécifiée", src);
+                else
+                    Diag("ERREUR", "IR-FBD-02", blockType is null
+                        ? $"fonction {id} sans attribut Type"
+                        : $"fonction {id} : type « {blockType} » non spécifié (aucun catalogue vérifié des fonctions FBD)", src);
                 anyUnknown = true;
             }
             if (operand is not null && Unknown(operand)) anyUnknown = true;
@@ -509,6 +542,15 @@ public sealed class IrBuilder
             nodes.Add(node);
         }
 
+        foreach (var at2 in sh.Elements.Where(e => e.Kind == "Attachment"))
+        {
+            var fa = Get(at2, "FromID"); var ta = Get(at2, "ToID");
+            var asrc = new SrcRef(_container, _routine, 0, 0, null, sh.Number, null);
+            if (fa is null || ta is null) { Diag("ERREUR", "IR-FBD-05", "rattachement sans FromID ou sans ToID", asrc); continue; }
+            wires.Add(new IrFbdWire(asrc, fa, null, ta, null, false, "ATTACHEMENT"));
+            foreach (var (id, role) in new[] { (fa, "source"), (ta, "destination") })
+                if (!byId.ContainsKey(id)) Diag("ERREUR", "IR-FBD-05", $"rattachement {fa}→{ta} : {role} {id} absente de la feuille {sh.Number}", asrc);
+        }
         foreach (var w in sh.Elements.Where(e => e.Kind is "Wire" or "FeedbackWire"))
         {
             var from = Get(w, "FromID"); var to = Get(w, "ToID");
@@ -537,6 +579,13 @@ public sealed class IrBuilder
                     anyUnknown = true;
                 }
                 else if (n.Kind == "BLOC" && param is not null) CheckPin(n, param, from, to, src);
+                else if (n.Kind is "JSR" or "SBR" or "RET" && param is not null)
+                {
+                    // Export réel : les broches d'un JSR portent les noms de ses listes In/Ret (séparés par des espaces).
+                    var names = ((n.Attributes?.GetValueOrDefault("In") ?? "") + " " + (n.Attributes?.GetValueOrDefault("Ret") ?? "")).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (!names.Contains(param, StringComparer.Ordinal))
+                        Diag("ERREUR", "IR-FBD-07", $"fil {from}→{to} : broche « {param} » absente des listes In/Ret de {n.Kind} {n.Id}", src);
+                }
                 else if (n.Kind is not ("BLOC" or "FONCTION") && param is not null)
                     Diag("ERREUR", "IR-FBD-06", $"fil {from}→{to} : broche « {param} » précisée sur un élément {n.Kind} ({role})", src);
             }
@@ -747,7 +796,12 @@ public sealed class IrBuilder
         if (r.Type == "FBD" && r.Sheets is not null) return BuildFbd(r, scope);
         if (r.Type == "SFC" && r.SfcElements is not null) return BuildSfc(r, scope);
         if (r.Type != "ST" || r.StLines is null)
-            return new IrRoutine(r.Name, r.Type, "OPAQUE", $"langage {r.Type} non analysé en J1a (jalons J3–J6)", null);
+        {
+            var reason = r.Type.Length == 0
+                ? "routine sans attribut Type (référence sans contenu exporté, Use=\"Reference\" dans les exports réels observés) : contenu absent, rien à analyser"
+                : $"langage {r.Type} non analysé en J1a (jalons J3–J6)";
+            return new IrRoutine(r.Name, r.Type, "OPAQUE", reason, null);
+        }
         _container = r.Container;
         _routine = r.Name;
         int diagsBefore = _diags.Count;

@@ -99,7 +99,8 @@ public sealed record IrFbdNode(SrcRef Src, string Id, string Kind, string? Block
     IReadOnlyDictionary<string, string>? Attributes = null, IReadOnlyList<IrFbdArg>? Args = null);
 /// <summary>Argument documenté d'un nœud : tableau d'un bloc (<c>Kind</c> = "TABLEAU") ou paramètre InOut d'une instruction Add-On ("INOUT").</summary>
 public sealed record IrFbdArg(string Kind, string Name, string? Raw, IrExpr? Operand);
-public sealed record IrFbdWire(SrcRef Src, string FromId, string? FromParam, string ToId, string? ToParam, bool Feedback = false);
+/// <summary>Fil (<c>Kind</c> = "FIL", éventuellement de rétroaction) ou rattachement d'une zone de texte ("ATTACHEMENT").</summary>
+public sealed record IrFbdWire(SrcRef Src, string FromId, string? FromParam, string ToId, string? ToParam, bool Feedback = false, string Kind = "FIL");
 public sealed record IrFbdSheet(SrcRef Src, int Number, IReadOnlyList<IrFbdNode> Nodes, IReadOnlyList<IrFbdWire> Wires, string? Name = null);
 
 /// <summary>Élément SFC. <c>Kind</c> ∈ ETAPE, TRANSITION, BRANCHE, JAMBE, ARRET. Actions, qualificatifs et conditions de transition ne sont PAS modélisés.</summary>

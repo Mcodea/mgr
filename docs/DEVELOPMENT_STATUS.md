@@ -1,5 +1,14 @@
 # État du développement
 
+## Session 2026-12-10 (20) — Claude (Sonnet 5.5, palier P1) — confrontation à deux exports SFC/FBD publics (L5Sharp, MIT)
+Jalon courant : J1a (inchangé). EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié ; authenticité des fichiers et compilation Studio 5000 NON démontrées. Provenance (dépôt, commit, SHA-256, licence) : `docs/REFERENCES_RM014.md`.
+Corrigé : condition SFC `:=` conservée (instructions + accès) avec ERREUR, condition vide en AVERTISSEMENT ; FBD : `TextBox`/`Attachment` modélisés (plus opaques), broches JSR issues de `In`/`Ret`, `StorageArray` et fonctions `__F` en AVERTISSEMENT, opérande vide signalé ; routine RLL sans contenu = vide analysé ; stub `Use="Reference"` OPAQUE avec raison ; déclarations `Class="ProductDefined"` de types prédéfinis ne sont plus des doublons (IR-DUP-03).
+Changement d'attendu délibéré : `Corpus_FBD_resultat_exact` (corpus synthétique) compte maintenant 5 nœuds dont 1 `ZONE_TEXTE` (TextBox auparavant OPAQUE) ; la logique (4 nœuds) est vérifiée inchangée.
+Tests : 213 réussis / 0 échoué ; mutations détectées : routine vide, raison du stub, TextBox/Attachment, ZONE_TEXTE, ProductDefined. Non-régression : LogixLibraries (485 fichiers : 54 avec erreur), lot W-P-I et 43 autres fichiers L5Sharp (27 importés, 16 exports partiels refusés explicitement).
+RM003/RM006 : NON lus (CDN Rockwell 403 non contourné ; nhp.com.au et studylib.net non autorisés dans l'environnement, aucune demande d'ouverture faite sans accord). Aucun enrichissement du catalogue (rôles, effets de bord, prescan/postscan) : rien d'inventé. Alternative : fournir le PDF RM003 (dépôt via téléversement, comme RM014).
+Distinction : syntaxe reconnue sur les 2 fichiers ; sémantique et fonctionnel : non acquis.
+Prochaine tâche concrète : obtenir RM003 (téléversement) ; exports SFC réels indépendants ; supporter les exports partiels si l'utilisateur le décide.
+
 ## Session 2026-12-10 (19) — Claude (Sonnet 5.5, palier P1) — 16 renommages de mnémoniques v36 (adaptateur Rockwell)
 Jalon courant : J1a (inchangé). EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié.
 Table des 16 paires fournie par l'utilisateur (pages Rockwell 37.00/39.00 non lisibles par la session : CDN, non contourné) ; provenance, plages de versions et limites dans `logix-types.json`, `docs/MATRICE_COMPATIBILITE_MNEMONIQUES.md`, `docs/REFERENCES_RM014.md`, `docs/LIMITATIONS.md`.
