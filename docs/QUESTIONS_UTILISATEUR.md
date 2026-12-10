@@ -19,3 +19,10 @@ Date : 2026-12-10. Les travaux continuent sur les **valeurs par défaut** ci-des
 2. **« 1 TON » du critère J1a** : en ST Logix le temporisateur s'écrit `TONR` ; le corpus J1a utilise `TONR`, et `TON` est exercé en ladder (corpus RLL). Acceptez-vous cette lecture du critère ?
 3. **Prompt maître** : corriger le commentaire de fin (`v2.0` → `v2.1`) et créer `docs/CHANGELOG_EXIGENCES.md` ? (Toute modification du prompt passe par vous.)
 4. **Hôtes réseau** : `literature.rockwellautomation.com` et `www.plcopen.org` sont refusés par le réseau de la session de développement ; leur ouverture permettrait de citer les documents exacts (EX-NOR-05).
+
+## D-10 — `#region` / `#endregion` dans le ST (décision à prendre, valeur par défaut appliquée)
+
+Des exports réels contiennent des lignes `#region …` / `#endregion` dans le code ST. Sans documentation constructeur vérifiée (hôtes bloqués), je ne peux pas prouver qu'elles sont de purs marqueurs de pliage sans effet à l'exécution.
+**Valeur par défaut appliquée :** ne pas les ignorer ; l'instruction reste « inconnue » et la routine PARTIELLE (53 cas dans le second lot).
+**Décision demandée :** confirmer, avec une référence vérifiable, qu'elles sont non exécutables ; je les lirai alors comme marqueurs dans l'IR (avec test).
+

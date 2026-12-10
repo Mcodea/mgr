@@ -308,7 +308,7 @@ public sealed class IrBuilder
             }
             string kind = e.Kind switch
             {
-                "IRef" => "ENTREE", "ORef" => "SORTIE", "Block" => "BLOC", "ICon" => "CONNECTEUR_ENTREE", _ => "CONNECTEUR_SORTIE",
+                "IRef" => "ENTREE", "ORef" => "SORTIE", "Block" => "BLOC", "Function" => "FONCTION", "ICon" => "CONNECTEUR_ENTREE", _ => "CONNECTEUR_SORTIE",
             };
             string? blockType = null, blockKind = null;
             if (e.Kind is "IRef" or "ORef" && operandText is null)
@@ -324,6 +324,16 @@ public sealed class IrBuilder
                 else if (_cat.FbdBlocks.Contains(blockType)) { blockType = _cat.FbdBlocks.First(b => Cmp.Equals(b, blockType)); blockKind = "INSTRUCTION"; }
                 else { Diag("ERREUR", "IR-FBD-02", $"bloc {id} : type « {blockType} » inconnu du projet et du catalogue FBD", src); blockKind = "INCONNU"; }
                 if (blockKind == "INCONNU") anyUnknown = true;
+            }
+            if (e.Kind == "Function")
+            {
+                // Élément <Function Type="…"> observé dans des exports réels : lu comme nœud ; sa sémantique n'est dans aucun catalogue vérifié.
+                blockType = Get(e, "Type");
+                blockKind = "INCONNU";
+                Diag("ERREUR", "IR-FBD-02", blockType is null
+                    ? $"fonction {id} sans attribut Type"
+                    : $"fonction {id} : type « {blockType} » non spécifié (aucun catalogue vérifié des fonctions FBD)", src);
+                anyUnknown = true;
             }
             if (operand is not null && Unknown(operand)) anyUnknown = true;
             var node = new IrFbdNode(src, id, kind, blockType, blockKind, Get(e, "Name"), operand);
@@ -357,7 +367,7 @@ public sealed class IrBuilder
                     anyUnknown = true;
                 }
                 else if (n.Kind == "BLOC" && param is not null) CheckPin(n, param, from, to, src);
-                else if (n.Kind != "BLOC" && param is not null)
+                else if (n.Kind is not ("BLOC" or "FONCTION") && param is not null)
                     Diag("ERREUR", "IR-FBD-06", $"fil {from}→{to} : broche « {param} » précisée sur un élément {n.Kind} ({role})", src);
             }
         }
@@ -650,7 +660,10 @@ public sealed class IrBuilder
                 var found = sc.Find(n.Name);
                 if (found is null)
                 {
-                    Diag("ERREUR", "IR-RES-01", $"référence « {n.Name} » non résolue dans la portée {sc.ScopeName}", src);
+                    if (n.Name.Contains(':'))
+                        Diag("ERREUR", "IR-RES-04", $"« {n.Name} » : tag implicite de module d'E/S ou d'état système, non déclaré dans le projet ; la configuration des modules n'est pas analysée (OPAQUE)", src);
+                    else
+                        Diag("ERREUR", "IR-RES-01", $"référence « {n.Name} » non résolue dans la portée {sc.ScopeName}", src);
                     return new IrVarRef(IrType.Unknown($"« {n.Name} » non résolu"), src, n.Name, null, null);
                 }
                 if (found.Value.Ambiguous)

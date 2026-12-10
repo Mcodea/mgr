@@ -106,6 +106,7 @@ public static class LogixAccessAnalyzer
                         case "ENTREE" when n.Operand is not null: Reads(n.Operand, "FBD : référence d'entrée (IRef)"); break;
                         case "SORTIE" when n.Operand is not null: Write(n.Operand, "FBD : référence de sortie (ORef)"); break;
                         case "BLOC": Unspec($"FBD:{n.BlockType ?? "BLOC_INCONNU"}"); break;
+                        case "FONCTION": Unspec($"FBD:FONCTION:{n.BlockType ?? "INCONNUE"}"); break;
                     }
             if (r.Sfc is not null) foreach (var e in r.Sfc.Elements.Where(e => e.Kind is "ETAPE" or "TRANSITION")) Unspec($"SFC:{e.Kind}");
             if (r.Status == "OPAQUE") Unspec($"ROUTINE_OPAQUE:{r.Language}");

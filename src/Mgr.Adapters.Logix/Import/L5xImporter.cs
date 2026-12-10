@@ -364,7 +364,7 @@ public sealed class L5xImporter
         }
     }
 
-    private static readonly HashSet<string> FbdElements = new(StringComparer.Ordinal) { "IRef", "ORef", "Block", "Wire", "ICon", "OCon" };
+    private static readonly HashSet<string> FbdElements = new(StringComparer.Ordinal) { "IRef", "ORef", "Block", "Function", "Wire", "ICon", "OCon" };
 
     private static readonly HashSet<string> SfcElements = new(StringComparer.Ordinal) { "Step", "Tran", "Branch", "DirectedLink", "Stop" };
 

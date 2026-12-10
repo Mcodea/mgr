@@ -1,5 +1,13 @@
 # État du développement
 
+## Session 2026-12-10 (11) — Claude (Sonnet 5.5, palier P1) — second lot réel (FBD) et adresses à deux-points
+Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
+Second lot : 43 L5X d'un dépôt **sans licence** (usage local seulement, rien copié ni cité ; comptages dans `docs/RAPPORT_IMPORT_REEL.md`). Premier FBD réel : 7 routines, toutes PARTIELLES.
+Défauts corrigés : élément FBD `<Function>` non lu (18 fausses erreurs de fil) ; adresses `Nom:I` / `Nom:4:O` / `S:FS` rejetées comme syntaxe (1 685 erreurs sur les deux lots).
+Tests : `dotnet test` → 166 réussis / 0 échoué (journal : `docs/journaux/2026-12-10-REEL2-dotnet-test.log`) ; 5 mutations sur code de production, toutes détectées.
+Non traité (déclaré) : `\Programme.Tag`, `?` (défaut du source), `#region` (question D-10), MSO, GSV.
+Prochaine tâche concrète : `\Programme.Tag` et arguments omis ; D-10 attend une décision.
+
 ## Session 2026-12-10 (10) — Claude (Sonnet 5.5, palier P1) — premier import sur fichiers L5X RÉELS
 Jalon courant : J1a (inchangé). Aucun jalon J3–J6 franchi.
 Source : bibliothèque publique sous licence MIT (485 exports réels), clonée hors dépôt ; détail et limites dans `docs/RAPPORT_IMPORT_REEL.md`.

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Mgr.Adapters.Logix.St;
 
@@ -42,6 +43,10 @@ public sealed class StSyntaxException(string message, StPos pos) : Exception(mes
 
 public static class StLexer
 {
+    private static readonly Regex ColonTag = new(
+        @"\G(?:[A-Za-z_][A-Za-z0-9_]*(?::[0-9]+)?:(?:I|O|C)|S:[A-Za-z]+)(?![A-Za-z0-9_])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     private static readonly string[] Ops = ["[:=]", ":=", "<=", ">=", "<>", "**", "..", "(", ")", "[", "]", ",", ";", ":", ".", "+", "-", "*", "/", "=", "<", ">", "&"];
 
     /// <param name="lineNumbers">Numéro L5X de chaque ligne du texte (index = ligne physique).</param>
@@ -69,6 +74,14 @@ public static class StLexer
 
             var pos = Pos();
             int start = i;
+            if (char.IsAsciiLetter(c) && ColonTag.Match(text, i) is { Success: true } ct)
+            {
+                // Adresse à deux-points documentée de Logix : tag de module « Nom:I », « Nom:4:O », « Nom:C » ou bit d'état système « S:FS ».
+                // Jetons reconnus par motif fermé (jamais un « : » quelconque, pour ne pas confondre avec « := » ou une étiquette).
+                Advance(ct.Length);
+                tokens.Add(new Token(TokKind.Ident, ct.Value, pos, start));
+                continue;
+            }
             if (char.IsAsciiLetter(c) || c == '_')
             {
                 // Identifiants Logix : lettres ASCII, chiffres, « _ ». Tout autre caractère → erreur lexicale (jamais toléré).

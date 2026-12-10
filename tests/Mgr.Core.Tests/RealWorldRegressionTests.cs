@@ -80,3 +80,79 @@ public class RealWorldRegressionTests
         Assert.Contains(Imp(WithAoi("f := i.Inexistant;")).Ir.Diagnostics, d => d.Code == "IR-TYP-01");
     }
 }
+
+[Trait("Exigence", "EX-IMP-01")]
+[Trait("Exigence", "EX-IR-01")]
+public class RealWorldFbdRegressionTests
+{
+    private static ImportOutcome Imp(string sheet) => new ImportService([new LogixL5xAdapter()]).Import(
+        TestData.L5x("<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Tags>" + TestData.Tag("a", "BOOL") + TestData.Tag("b", "BOOL") + TestData.Tag("c", "BOOL") +
+        "</Tags><Routines><Routine Name=\"R\" Type=\"FBD\"><FBDContent><Sheet Number=\"1\">" + sheet + "</Sheet></FBDContent></Routine></Routines></Program></Programs>"), "t.L5X");
+
+    // Élément <Function Type="…" ID="…"/> avec fils ToParam, tel qu'observé dans des exports réels (types ici FICTIFS).
+    private const string WithFunction =
+        "<IRef ID=\"0\" X=\"1\" Y=\"1\" Operand=\"a\"/><IRef ID=\"1\" X=\"1\" Y=\"2\" Operand=\"b\"/><ORef ID=\"3\" X=\"9\" Y=\"1\" Operand=\"c\"/>" +
+        "<Function Type=\"FONC_FICTIVE\" ID=\"2\" X=\"5\" Y=\"1\"/>" +
+        "<Wire FromID=\"0\" ToID=\"2\" ToParam=\"In1\"/><Wire FromID=\"1\" ToID=\"2\" ToParam=\"In2\"/><Wire FromID=\"2\" ToID=\"3\"/>";
+
+    [Fact]
+    public void Element_Function_est_lu_comme_noeud_les_fils_ne_pointent_plus_dans_le_vide()
+    {
+        var o = Imp(WithFunction);
+        var sheet = o.Ir.Programs[0].Routines[0].Sheets!.Single();
+        Assert.Contains(sheet.Nodes, n => n.Kind == "FONCTION" && n.Id == "2" && n.BlockType == "FONC_FICTIVE");
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Code == "IR-FBD-05" || d.Code == "IR-FBD-06");
+        Assert.Equal(3, sheet.Wires.Count);
+        // Sa sémantique est inconnue : erreur explicite, routine jamais ANALYSEE, et l'élément n'est pas dans l'inventaire INCONNU brut.
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-FBD-02" && d.Severity == "ERREUR" && d.Message.Contains("FONC_FICTIVE"));
+        Assert.Equal("PARTIELLE", o.Ir.Programs[0].Routines[0].Status);
+        Assert.DoesNotContain(o.Inventory.Entries, e => e.Kind == "Function" && e.Status == "INCONNU");
+        // L'accès aux variables reste certain pour les références, la fonction est « non spécifiée ».
+        Assert.Contains(o.Accesses!.Unspecified, u => u.Element == "FBD:FONCTION:FONC_FICTIVE");
+        Assert.Equal(1, o.Accesses.Facts.Count(f => f.Variable == "Program:P/a" && f.Access == "LECTURE"));
+    }
+
+    [Fact]
+    public void Fil_vers_un_identifiant_inexistant_reste_une_erreur()
+    {
+        var o = Imp(WithFunction.Replace("ToID=\"3\"", "ToID=\"99\""));
+        Assert.Contains(o.Ir.Diagnostics, d => d.Code == "IR-FBD-05" && d.Message.Contains("99"));
+    }
+}
+
+[Trait("Exigence", "EX-IMP-01")]
+[Trait("Exigence", "EX-IR-01")]
+public class ColonTagTests
+{
+    private static Mgr.Core.Import.ImportOutcome St(params string[] lines) =>
+        new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(
+            TestData.StProgram(TestData.Tag("x", "DINT") + TestData.Tag("b", "BOOL"), lines), "t.L5X");
+
+    [Fact]
+    public void Tag_de_module_et_bit_d_etat_sont_lus_comme_references_non_resolues_pas_comme_erreur_de_syntaxe()
+    {
+        var o = St("b := Mod1:I.Data.0;", "b := Rack:4:I.3;", "b := S:FS;");
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Code == "IR-ST-01");
+        Assert.Equal(3, o.Ir.Diagnostics.Count(d => d.Code == "IR-RES-04" && d.Severity == "ERREUR"));
+        Assert.Equal("PARTIELLE", o.Ir.Programs[0].Routines[0].Status);
+        Assert.Equal(3, o.Accesses!.UnresolvedReferences);
+    }
+
+    [Fact]
+    public void Affectation_et_etiquette_ne_sont_pas_confondues_avec_une_adresse_a_deux_points()
+    {
+        var o = St("x:=1;", "x := 2;", "CASE x OF", "1: b := TRUE;", "END_CASE;");
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Code is "IR-ST-01" or "IR-RES-04");
+        // Un suffixe qui n'est pas I/O/C n'est pas une adresse de module : reste une erreur, jamais acceptée.
+        Assert.Contains(St("b := Mod1:Z;").Ir.Diagnostics, d => d.Code == "IR-ST-01");
+    }
+
+    [Fact]
+    public void Un_tag_de_module_declare_dans_le_projet_est_resolu_normalement()
+    {
+        var o = new Mgr.Core.Import.ImportService([new Mgr.Adapters.Logix.LogixL5xAdapter()]).Import(
+            TestData.L5x("<Tags>" + TestData.Tag("Mod1:I", "DINT") + "</Tags><Programs><Program Name=\"P\" MainRoutineName=\"R\"><Tags>" + TestData.Tag("x", "DINT") +
+                "</Tags><Routines><Routine Name=\"R\" Type=\"ST\"><STContent><Line Number=\"0\"><![CDATA[x := Mod1:I;]]></Line></STContent></Routine></Routines></Program></Programs>"), "t.L5X");
+        Assert.DoesNotContain(o.Ir.Diagnostics, d => d.Severity == "ERREUR");
+    }
+}

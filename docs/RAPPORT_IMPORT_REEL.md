@@ -43,8 +43,25 @@ Après correction : IR-TYP-01 = 0, IR-TYP-06 = 0 sur ce lot. Les tests de régre
 | Modules / EncodedData | 21 OPAQUE | hors périmètre déclaré |
 | Avertissements de typage (affectation entière → BOOL : 1 910 ; comparaisons LINT/DINT : 659) | — | règles de conversion implicite volontairement non spécifiées (pas de supposition) |
 
+## Second lot : 43 exports L5X contenant du FBD — **sans licence**, usage local uniquement
+
+- Dépôt public `W-P-I/_WPI-FunctionBlocks` (commit `1d657f8`, 2023-03-13). **Aucune licence trouvée** (ni fichier, ni mention) : droits réservés par défaut. Conformément à R-04, **rien n'en est copié ni cité** ; fichiers clonés hors dépôt, analyse locale à la demande de l'utilisateur, **comptages seulement** dans ce rapport. Un fichier `.ACD` binaire du dépôt n'a pas été utilisé.
+- 43 fichiers importés / 43 sans plantage ; 39 avec au moins une ERREUR de diagnostic. Routines : ST 95 (8 analysées), RLL 172 (15 analysées), **FBD 7 (toutes PARTIELLES)**. Aucun SFC.
+
+| # | Défaut | Effet avant correction | Correction |
+|---|---|---|---|
+| 4 | Élément FBD `<Function Type="…"/>` non lu | 18 fausses erreurs « fil → destination absente de la feuille » (IR-FBD-05) | lu comme nœud `FONCTION` ; type non spécifié → erreur explicite IR-FBD-02 (7), jamais ANALYSEE |
+| 5 | Adresses à deux-points documentées (`Nom:I`, `Nom:4:O`, `S:FS`) rejetées comme erreur de syntaxe | 1 685 erreurs de syntaxe/alias sur les deux lots | lues comme références ; non déclarées → IR-RES-04 (83) ; reconnaissance par motif fermé (suffixes I, O, C et bits `S:`) |
+
+Non traités, constatés dans ce lot (signalés, jamais devinés) :
+- chemin `\Programme.Tag` vers un tag de programme : 1 239 erreurs d'alias ;
+- `?` (opérande non renseigné dans le source RLL) : 372 — défaut du **source**, signalé à juste titre ;
+- `#region` / `#endregion` dans le ST : 53 — non ignorés, car on ne peut pas prouver sans documentation vérifiée que ce sont de purs marqueurs d'éditeur (question D-10) ;
+- instruction RLL `MSO` (157), arguments de GSV (265), type de tâche absent (1), 103 appels d'AOI en RLL non vérifiés.
+
 ## Limites de ce constat
 
 - Aucune sémantique n'a été vérifiée contre un oracle : cette campagne mesure la **lecture** (syntaxe, résolution, typage), pas l'équivalence.
 - Les routines classées ANALYSEE n'ont pas été relues contre le texte source une par une.
-- Un seul auteur, un seul style de programmation : ne prouve pas la couverture d'autres bibliothèques (FBD, SFC, projets contrôleur complets, E/S).
+- FBD : seulement 7 routines d'un seul dépôt ; la lecture FBD (ordre d'évaluation, broches, boucles) n'est pas vérifiée contre une sémantique de référence.
+- Un seul auteur par lot, un seul style de programmation : ne prouve pas la couverture d'autres bibliothèques (FBD, SFC, projets contrôleur complets, E/S).
