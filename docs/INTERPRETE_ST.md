@@ -19,21 +19,21 @@ Les 14 tests d'exécution de l'original sont portés avec **les mêmes valeurs a
 | Émetteur | conserve les parenthèses du source | parenthèses minimales reconstituées ; `+` unaire non conservé par l'analyseur |
 
 ## Comportements : statut documentaire
-Légende : **REVENDIQUÉ** = l'autre branche l'annonce « documenté Rockwell » ; la référence exacte (manuel, page) **n'est pas encore rattachée ici** et doit l'être avant toute qualification ; **HYPOTHÈSE** = tracée dans `ExecutionResult.Assumptions` (EX-EQV-05 : un verdict d'équivalence qui en dépend n'est pas inconditionnel) ; **NON ÉTABLI** = arrêt `Unsupported`.
+Légende : **DOCUMENTÉ** = rattaché à une référence précise (manuel, section, page imprimée ; PDF de travail jamais versé) ; **REVENDIQUÉ** = annoncé « documenté » par l'autre branche, référence non retrouvée (FOR à pas négatif : manuel de programmation ST non chargé) ; **HYPOTHÈSE** = tracée dans `ExecutionResult.Assumptions` (EX-EQV-05 : un verdict d'équivalence qui en dépend n'est pas inconditionnel) ; **NON ÉTABLI** = arrêt `Unsupported`.
 
 | Comportement | Statut |
 |---|---|
-| REAL→entier : arrondi au plus proche, moitiés vers le pair | REVENDIQUÉ (référence à établir) |
-| REAL→entier hors limites | NON ÉTABLI |
-| Affectation entière hors plage : troncature des bits de poids fort (exemple 65 665 → INT 129, SINT −127) | REVENDIQUÉ + hypothèse `TRONCATURE_ENTIER_A_L_AFFECTATION` |
-| Entier mélangé à REAL : conversion en REAL | REVENDIQUÉ ; arrondi IEEE > 2²⁴ : hypothèse `ENTIER_VERS_REEL_ARRONDI_IEEE_NON_VERIFIE` |
+| REAL→entier : arrondi au plus proche, moitiés vers le pair (exemples du manuel −2,5→−2, 3,5→4) | **DOCUMENTÉ** : 1756-RM018B, « Data conversions / Convert REAL to SINT, INT, or DINT » (p. imprimée 784, PDF de travail non versé). Le manuel précise aussi qu'une valeur trop grande « génère un dépassement » : l'effet exact (drapeau, valeur stockée) n'est pas décrit ici ⇒ hors plage = `Unsupported` |
+| REAL→entier hors limites | NON ÉTABLI (le manuel parle de dépassement sans en décrire l'effet) |
+| Affectation entière hors plage : troncature des bits de poids fort (exemple 65 665 → INT 129, SINT −127) | **DOCUMENTÉ** : RM018B « Convert DINT to SINT or INT » (p. 784) ; mais le manuel ajoute que « si la valeur est trop grande, la conversion génère un dépassement » : l'effet de ce dépassement (drapeau mathématique S:V, défaut) n'est **pas modélisé** ⇒ l'hypothèse `TRONCATURE_ENTIER_A_L_AFFECTATION` reste exercée et conditionne tout verdict |
+| Entier mélangé à REAL : conversion de l'entier en REAL avant l'instruction ; DINT à plus de 24 bits significatifs : arrondi au pair | **DOCUMENTÉ** : RM018B « Convert Integer to REAL » (p. 783-784). L'hypothèse `ENTIER_VERS_REEL_ARRONDI_IEEE_NON_VERIFIE` reste tracée (arrondi appliqué par le runtime .NET, non confronté au contrôleur) |
 | FOR à pas négatif ; fin quand l'indice dépasse la valeur terminale | REVENDIQUÉ ; valeur finale du compteur : hypothèse |
 | Bornes/pas évalués une fois ; corps ne modifiant pas le compteur | hypothèses `FOR_*` |
 | CASE (liste, intervalle, ELSE) | hypothèse `CASE_SEMANTIQUE_STANDARD_NON_VERIFIEE` |
 | AND/OR/XOR : évaluation des deux opérandes | hypothèse `EVALUATION_DES_DEUX_OPERANDES_SANS_COURT_CIRCUIT` |
 | Division entière tronquée ; signe de MOD | hypothèses `DIVISION_ENTIERE_TRONQUEE_NON_VERIFIEE`, `MOD_SIGNE_DU_DIVIDENDE_NON_VERIFIE` |
-| Promotion des entiers courts en DINT | hypothèse `PROMOTION_ENTIERS_VERS_DINT` |
-| Type d'un littéral entier (DINT/LINT) | hypothèse `LITTERAL_ENTIER_TYPE_DINT_OU_LINT_NON_VERIFIE` |
+| Promotion des entiers courts en DINT | **DOCUMENTÉ** pour la promotion par extension de signe (SINT/INT→DINT) ; les instructions logiques utilisent un remplissage par zéros : RM018B p. 782-783. Le classement de rang des types y est donné ; l'applicabilité aux opérateurs ST (et non aux instructions ladder) n'est pas établie ⇒ hypothèse `PROMOTION_ENTIERS_VERS_DINT` conservée |
+| Type d'un littéral entier (DINT/LINT) | hypothèse `LITTERAL_ENTIER_TYPE_DINT_OU_LINT_NON_VERIFIE` ; RM018B (p. 783) : le littéral `2` est un DINT sur contrôleurs 5x80 et un REAL sur 5x70 ⇒ **dépend du contrôleur**, non pris en compte par l'interpréteur |
 | Lecture avant écriture | hypothèse `LECTURE_NON_INITIALISEE:<clé>` (zéro par défaut ; valeur initiale du projet non lue) |
 | Index de tableau hors limites | `Fault` simulé (faute majeure côté contrôleur : comportement exact non qualifié) |
 | Dépassement arithmétique, division par zéro, REAL non fini, NaN, NOT/AND/OR/XOR bit à bit, chaînes, appels (instructions, fonctions, AOI), EXIT hors boucle, bit après bit, BOOL↔entier implicite | NON ÉTABLI ⇒ `Unsupported` |
@@ -56,7 +56,7 @@ Rejoués (`ParityAutreBrancheTests`) : cas de référence croisée de l'autre br
 Lexeur de l'autre branche non rejoué séparément (le lexeur courant est couvert par `StParserTests`). Reprise du job CI Windows et du garde-fou « ≥ 64 tests » : D-06, en attente.
 
 ## Prochaines étapes
-1. Rattacher chaque comportement REVENDIQUÉ à une référence précise (manuel + page) ou le rétrograder en hypothèse.
+1. Rattacher les comportements restés REVENDIQUÉS (FOR) à une référence précise ou les rétrograder en hypothèse ; charger le manuel de programmation ST.
 2. Tests indépendants (R-12) : scénarios écrits à partir des manuels sans lire le code.
 3. Modèles d'instructions (timers, compteurs) à partir du référentiel sémantique `logix-semantique.json`, jamais en devinant.
 4. Exécution différentielle contre une référence constructeur (D-05/D-06).
