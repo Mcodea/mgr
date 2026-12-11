@@ -48,7 +48,12 @@ Légende : **REVENDIQUÉ** = l'autre branche l'annonce « documenté Rockwell »
 `IrStEmitter` produit du ST neutre relu par l'analyseur du même dialecte. Il n'établit pas qu'un compilateur constructeur l'accepte, ni que le comportement est préservé. Aucune conformité EX-GEN n'est revendiquée.
 
 ## Audit des branches (parité de l'analyse)
-Rejoués : cas de l'analyseur de l'autre branche (précédences, IF/ELSIF/ELSE, CASE listes/intervalles, boucles, appels, indices/membres/bits, reprise après erreur) couverts par les tests de l'analyseur courant (`StParserTests`) et ceux ci-dessus. **Non rejoués** : lexeur et référence croisée de l'autre branche (comparaison de parité à faire). Reprise du job CI Windows et du garde-fou « ≥ 64 tests » : D-06, en attente.
+Rejoués (`ParityAutreBrancheTests`) : cas de référence croisée de l'autre branche (lectures/écritures ordonnées, racine et membre inconnus, tableaux `Arr[*]`, bits, instruction non analysée suivie du reste, insensibilité à la casse, membres COUNTER/FBD_TIMER) contre l'IR et `LogixAccessAnalyzer` : **tous passent**. Cas de l'analyseur : couverts par `StParserTests`.
+Écarts constatés (voulus ou à trancher) :
+- Argument d'instruction : l'autre branche le classait « CallArgument » ; ici le sens des opérandes est déclaré **non spécifié** (jamais deviné) — plus prudent.
+- **COUNTER.CD** : non relevé là-bas (type « non analysé »), déclaré BOOL dans `logix-types.json` ici. Provenance établie par le référentiel sémantique : RM018B p. 91 (Count Down, CTD) liste le membre `.CD` BOOL ; l'autre branche était donc plus conservatrice, le catalogue courant est cohérent avec le manuel (extraction non relue humainement, R-12).
+- Portée AOI isolée du contrôleur : comportement de l'IR (résolution de portée par l'adaptateur), non rejoué en test dédié.
+Lexeur de l'autre branche non rejoué séparément (le lexeur courant est couvert par `StParserTests`). Reprise du job CI Windows et du garde-fou « ≥ 64 tests » : D-06, en attente.
 
 ## Prochaines étapes
 1. Rattacher chaque comportement REVENDIQUÉ à une référence précise (manuel + page) ou le rétrograder en hypothèse.
