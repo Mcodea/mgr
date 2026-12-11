@@ -26,10 +26,14 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
 
     private sealed record Place(string Key, string Type, int? Bit, string? HostType);
 
-    /// <summary>Exécute une routine ST : une routine non ST ou OPAQUE n'est jamais exécutée (Unsupported).</summary>
-    public ExecutionResult Run(IrRoutine routine)
+    /// <summary>Exécute une routine ST ou RLL (<paramref name="mode"/> : balayage normal, prescan ou postscan, RLL seulement). Toute autre routine, ou une routine OPAQUE, n'est jamais exécutée (Unsupported).</summary>
+    public ExecutionResult Run(IrRoutine routine, ScanMode mode = ScanMode.Normal)
     {
         SrcRef at = new("", routine.Name, 0, 0);
+        if (string.Equals(routine.Language, "RLL", StringComparison.OrdinalIgnoreCase) && routine.Rungs is not null)
+            return RunRungs(routine.Rungs, mode);
+        if (mode != ScanMode.Normal)
+            return new ExecutionResult(RunStatus.Unsupported, $"Prescan/postscan non modélisé pour le langage {routine.Language}", at, 0, []);
         if (!string.Equals(routine.Language, "ST", StringComparison.OrdinalIgnoreCase) || routine.Body is null)
             return new ExecutionResult(RunStatus.Unsupported, $"Routine « {routine.Name} » non exécutable : langage {routine.Language}, statut {routine.Status}" + (routine.Reason is null ? "" : $" ({routine.Reason})"), at, 0, []);
         return Run(routine.Body);
@@ -47,6 +51,97 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
         catch (StopException ex)
         {
             return new ExecutionResult(ex.Status, ex.Message, ex.Pos, _steps, _assumptions.ToList());
+        }
+    }
+
+    // ------------------------------------------------------------------ ladder (sous-ensemble : instructions sur bit)
+
+    /// <summary>
+    /// Exécute des rungs RLL : seules XIC, XIO, OTE, OTL, OTU sont modélisées (RM018B p. 83-89, vérifiées dans le manuel).
+    /// Toute autre instruction, AOI ou instruction inconnue arrête l'exécution (Unsupported). Le rung démarre avec une condition vraie ;
+    /// une branche rend le OU de ses jambes. L'ordre d'exécution des jambes (haut vers bas, gauche vers droite) n'est pas établi ici :
+    /// hypothèse tracée.
+    /// </summary>
+    public ExecutionResult RunRungs(IReadOnlyList<IrRung> rungs, ScanMode mode = ScanMode.Normal)
+    {
+        _assumptions.Clear();
+        _steps = 0;
+        try
+        {
+            foreach (IrRung rung in rungs)
+            {
+                Tick(rung.Src);
+                if (rung.Elements is null)
+                    throw Unsupported($"Rung {rung.Number} non analysé : {rung.UnknownReason}", rung.Src);
+                RllNodes(rung.Elements, true, mode);
+            }
+            return new ExecutionResult(RunStatus.Completed, null, null, _steps, _assumptions.ToList());
+        }
+        catch (StopException ex)
+        {
+            return new ExecutionResult(ex.Status, ex.Message, ex.Pos, _steps, _assumptions.ToList());
+        }
+    }
+
+    private bool RllNodes(IReadOnlyList<IrRllNode> nodes, bool rungIn, ScanMode mode)
+    {
+        bool cond = rungIn;
+        foreach (IrRllNode n in nodes)
+        {
+            switch (n)
+            {
+                case IrRllBranch br:
+                {
+                    _assumptions.Add("ORDRE_D_EXECUTION_DES_JAMBES_DE_BRANCHE_NON_VERIFIE");
+                    bool any = false;
+                    foreach (var leg in br.Legs) any |= RllNodes(leg, cond, mode);
+                    cond = any;
+                    break;
+                }
+                case IrRllInstr i:
+                    Tick(i.Src);
+                    cond = RllInstr(i, cond, mode);
+                    break;
+                default:
+                    throw Unsupported($"Élément RLL non pris en charge : {n.GetType().Name}", n.Src);
+            }
+        }
+        return cond;
+    }
+
+    private bool RllInstr(IrRllInstr i, bool rungIn, ScanMode mode)
+    {
+        string name = i.Name.ToUpperInvariant();
+        if (i.Kind != "INSTRUCTION" || name is not ("XIC" or "XIO" or "OTE" or "OTL" or "OTU"))
+            throw Unsupported($"Instruction ladder non modélisée : {i.Name} ({i.Kind})", i.Src);
+        if (i.Operands.Count != 1)
+            throw Unsupported($"{name} : un opérande attendu, {i.Operands.Count} fourni(s)", i.Src);
+        Place p = Resolve(i.Operands[0]);
+        if (p.Type != "BOOL")
+            throw Unsupported($"{name} : opérande BOOL attendu, {p.Type} fourni", i.Src);
+
+        if (mode != ScanMode.Normal)
+        {
+            // Prescan/postscan : XIC, XIO, OTL, OTU = sans action ; OTE efface le bit (RM018B p. 83, 87-89).
+            if (name == "OTE") StoreTo(p, new BoolValue(false), i.Src);
+            return rungIn;
+        }
+
+        switch (name)
+        {
+            case "XIC":
+                return rungIn && ((BoolValue)Load(p)).V;
+            case "XIO":
+                return rungIn && !((BoolValue)Load(p)).V;
+            case "OTE":
+                StoreTo(p, new BoolValue(rungIn), i.Src);
+                return rungIn;
+            case "OTL":
+                if (rungIn) StoreTo(p, new BoolValue(true), i.Src);
+                return rungIn;
+            default: // OTU
+                if (rungIn) StoreTo(p, new BoolValue(false), i.Src);
+                return rungIn;
         }
     }
 

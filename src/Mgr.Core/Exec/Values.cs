@@ -12,6 +12,9 @@ public sealed record IntValue(string Type, long V) : Value;
 
 public sealed record RealValue(float V) : Value;
 
+/// <summary>Mode de balayage : normal, prescan ou postscan (documentés par instruction ; modélisés pour le sous-ensemble ladder seulement).</summary>
+public enum ScanMode { Normal, Prescan, Postscan }
+
 public enum RunStatus
 {
     /// <summary>La routine s'est terminée ; les hypothèses exercées sont listées dans le résultat.</summary>

@@ -1,4 +1,4 @@
-# Interpréteur ST de référence et émetteur ST neutre (sur l'IR universelle)
+# Interpréteur de référence (ST + sous-ensemble ladder) et émetteur ST neutre (sur l'IR universelle)
 
 **État : EN ATTENTE DE RELECTURE INDÉPENDANTE. Aucun comportement n'est qualifié.** Ces deux composants sont des *moyens de vérification* (exécution différentielle, relecture), séparés du moteur de migration (test d'architecture `Le_moteur_de_migration_ne_depend_pas_des_moyens_de_verification`).
 
@@ -37,6 +37,17 @@ Légende : **DOCUMENTÉ** = rattaché à une référence précise (manuel, secti
 | Lecture avant écriture | hypothèse `LECTURE_NON_INITIALISEE:<clé>` (zéro par défaut ; valeur initiale du projet non lue) |
 | Index de tableau hors limites | `Fault` simulé (faute majeure côté contrôleur : comportement exact non qualifié) |
 | Dépassement arithmétique, division par zéro, REAL non fini, NaN, NOT/AND/OR/XOR bit à bit, chaînes, appels (instructions, fonctions, AOI), EXIT hors boucle, bit après bit, BOOL↔entier implicite | NON ÉTABLI ⇒ `Unsupported` |
+
+## Ladder (RLL) : sous-ensemble sur bit
+`IrInterpreter.RunRungs` / `Run(routine, ScanMode)` : **XIC, XIO, OTE, OTL, OTU uniquement**. Actions d'exécution relues dans 1756-RM018B p. 83-89 (tableaux « Condition/State — Action Taken ») :
+| Instruction | Prescan | Rung-in faux | Rung-in vrai | Postscan |
+|---|---|---|---|---|
+| XIC | N/A | out = in | out = bit | N/A |
+| XIO | N/A | out = in | out = non bit | N/A |
+| OTE | bit effacé | out = in, bit effacé | out = in, bit mis à 1 | bit effacé |
+| OTL | N/A | out = in | out = in, bit mis à 1 | N/A |
+| OTU | N/A | out = in | out = in, bit effacé | N/A |
+Rung = condition vraie au départ ; branche = OU des jambes ; « N/A » est interprété comme « aucune action ». Hypothèse tracée : `ORDRE_D_EXECUTION_DES_JAMBES_DE_BRANCHE_NON_VERIFIE`. Toute autre instruction (timers, compteurs, MOV, JSR, AOI…), rung non analysé ou opérande non BOOL ⇒ `Unsupported`. Le prescan/postscan de **programme entier** (ordre des routines, tâches) n'est pas modélisé. LD n'est donc **pas** couvert au-delà de ces cinq instructions ; FBD et SFC ne sont pas exécutés.
 
 ## Cycles, états internes, numérique (vérification demandée)
 - **Cycle** : un `Run` = un balayage ; aucune tâche, aucun prescan/postscan, aucune sortie différée n'est modélisée (le contrat d'équivalence devra les fournir).
