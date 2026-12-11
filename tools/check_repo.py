@@ -51,6 +51,8 @@ for p in root.rglob("*"):
 for p in root.rglob("*"):
     if ".git" in p.parts or not p.is_file():
         continue
+    if p.suffix.lower() == ".xsd" and "tests" not in p.parts and "corpus/synthetique" not in p.as_posix():
+        errors.append(f"schéma XSD interdit dans le dépôt public (licence IEC/PLCopen non établie, D-12) : {p.relative_to(root)}")
     if p.suffix.lower() == ".pdf":
         errors.append(f"PDF interdit dans le dépôt public (droits de redistribution) : {p.relative_to(root)}")
 sem = root / "src/Mgr.Adapters.Logix/Catalog/logix-semantique.json"

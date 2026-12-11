@@ -1,5 +1,12 @@
 # État du développement
 
+## Session 2026-12-11 (22) — Claude (Sonnet 5.5, palier P1) — D-11 structure seule, audit d'historique, D-12 chargeur de schémas externes
+Jalon courant : J1a/J2 parallèle. EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié.
+Réalisé : D-11 résolu (référentiel en structure seule, aucun extrait de manuel ; contrôles `tools/check_repo.py`), audit d'historique (`docs/NETTOYAGE_HISTORIQUE.md`, plan A/B, rien réécrit, aucun force-push) ; D-12 : étude `docs/LICENCES_IEC_61131_10.md` (PLCopen XML 2.01 ≠ IEC 61131-10 ; CCv1 non lisible, 403 non contourné ; aucune licence confirmée) ; `Mgr.Core.Schemas.ExternalSchemaStore` (chargement local de XSD fournis par l'utilisateur, attestation de droits, validation XSD seule, aucune conformité normative déclarée) ; XSD/PDF interdits dans le dépôt public (hors tests/corpus synthétique).
+Tests : 229 réussis ; mutation sur l'attestation détectée.
+Non établi : conformité PLCopen/IEC 61131-10 ; conditions CCv1.
+Prochaine tâche concrète : portage de l'interpréteur ST et de l'émetteur ST de l'autre branche vers l'IR universelle (validé par l'utilisateur) ; audit préalable des parseurs.
+
 ## Session 2026-12-10 (21) — Claude (Sonnet 5.5, palier P1) — référentiel sémantique des instructions (RM018B, RM006Q, RM003Z)
 Jalon courant : J1a (inchangé). EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié ; l'extraction n'est pas relue humainement.
 Réseau : hôtes documentaires ouverts à la demande de l'utilisateur ; RM003Z lu via nhp.com.au (miroir nhpnz.co.nz de même hash) = copie tierce, authenticité non vérifiable auprès de l'éditeur (Rockwell et studylib : 403, non contourné). RM018B et RM006Q (novembre 2026) fournis par l'utilisateur.
