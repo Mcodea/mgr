@@ -1,5 +1,12 @@
 # État du développement
 
+## Session 2026-12-11 (23) — Claude (Sonnet 5.5, palier P1) — portage de l'interpréteur ST et de l'émetteur ST sur l'IR
+Jalon courant : J3 (amorce) en parallèle de J1a/J2. EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié.
+Réalisé : `Mgr.Core.Exec.IrInterpreter` (+ `Values`) et `Mgr.Core.Gen.IrStEmitter`, `Unsupported` par défaut, hypothèses tracées, limite d'étapes ; tests portés avec attendus identiques + ajouts IR ; test d'architecture de séparation moteur/vérification ; `docs/INTERPRETE_ST.md` (statut documentaire par comportement), `docs/RECONCILIATION_BRANCHES.md` mis à jour.
+Tests : 263 réussis ; 8 mutations (arrondi, borne FOR, borne CASE, limite d'étapes, EXIT, regroupement et parenthèses de l'émetteur) toutes détectées.
+Non établi : références documentaires précises des comportements « revendiqués » ; timers/compteurs/AOI non simulés ; parité lexeur/référence croisée de l'autre branche ; aucune conformité Control Expert.
+Prochaine tâche concrète : rattacher les comportements à des références, tests indépendants, modèles d'instructions depuis le référentiel sémantique, LD/FBD/SFC, étude de faisabilité Control Expert (standard et redondant).
+
 ## Session 2026-12-11 (22) — Claude (Sonnet 5.5, palier P1) — D-11 structure seule, audit d'historique, D-12 chargeur de schémas externes
 Jalon courant : J1a/J2 parallèle. EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié.
 Réalisé : D-11 résolu (référentiel en structure seule, aucun extrait de manuel ; contrôles `tools/check_repo.py`), audit d'historique (`docs/NETTOYAGE_HISTORIQUE.md`, plan A/B, rien réécrit, aucun force-push) ; D-12 : étude `docs/LICENCES_IEC_61131_10.md` (PLCopen XML 2.01 ≠ IEC 61131-10 ; CCv1 non lisible, 403 non contourné ; aucune licence confirmée) ; `Mgr.Core.Schemas.ExternalSchemaStore` (chargement local de XSD fournis par l'utilisateur, attestation de droits, validation XSD seule, aucune conformité normative déclarée) ; XSD/PDF interdits dans le dépôt public (hors tests/corpus synthétique).

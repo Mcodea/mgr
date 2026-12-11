@@ -28,6 +28,21 @@ public class ArchitectureTests
         Assert.DoesNotContain(types, t => vendors.Any(v => t.Contains(v, StringComparison.OrdinalIgnoreCase)));
     }
 
+    /// <summary>Séparation moteur de migration / moyens de vérification : l'interpréteur (Exec) et l'émetteur neutre (Gen) ne sont référencés par aucun autre dossier du noyau.</summary>
+    [Fact]
+    public void Le_moteur_de_migration_ne_depend_pas_des_moyens_de_verification()
+    {
+        string core = Path.Combine(TestData.RepoRoot, "src", "Mgr.Core");
+        var offenders = Directory.EnumerateFiles(core, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Exec{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}Gen{Path.DirectorySeparatorChar}"))
+            .Where(f => File.ReadAllText(f).Contains("Mgr.Core.Exec", StringComparison.Ordinal))
+            .ToList();
+        Assert.Empty(offenders);
+        string cli = Path.Combine(TestData.RepoRoot, "src", "Mgr.Adapters.Logix");
+        Assert.DoesNotContain(Directory.EnumerateFiles(cli, "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains("obj")), f => File.ReadAllText(f).Contains("Mgr.Core.Exec", StringComparison.Ordinal));
+    }
+
     /// <summary>Adaptateur fictif de test (pas un vrai format) : vérifie la sélection par capacités.</summary>
     private sealed class FakeAdapter(string magic) : ISourceAdapter
     {

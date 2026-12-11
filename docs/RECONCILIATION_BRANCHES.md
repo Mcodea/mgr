@@ -26,3 +26,7 @@ La branche `agent/claude/J1a-l5x-inventory` est une ligne parallèle ancienne (J
 
 ## Non fait (déclaré)
 Étapes 2 à 6. Aucune parité fonctionnelle n'est affirmée tant que les tests de l'autre branche n'ont pas été rejoués sur le code courant.
+
+
+## Mise à jour 2026-12-11 — portage réalisé (J3 amorce)
+L'interpréteur ST et l'émetteur ST de l'autre branche sont portés sur l'IR : `Mgr.Core.Exec.IrInterpreter`, `Mgr.Core.Gen.IrStEmitter` (détails, écarts et statut documentaire : `docs/INTERPRETE_ST.md`). Lexeur, analyseur, AST, référence croisée, importeur, inventaire de l'autre branche **non repris** (doublons du noyau courant ; pas de moteur sémantique redondant). La branche elle-même n'est ni fusionnée ni supprimée (autorisation requise). Reste : rejouer lexeur/référence croisée en parité, reprise du job CI Windows (D-06).

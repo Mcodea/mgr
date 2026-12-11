@@ -1,0 +1,57 @@
+# Interpréteur ST de référence et émetteur ST neutre (sur l'IR universelle)
+
+**État : EN ATTENTE DE RELECTURE INDÉPENDANTE. Aucun comportement n'est qualifié.** Ces deux composants sont des *moyens de vérification* (exécution différentielle, relecture), séparés du moteur de migration (test d'architecture `Le_moteur_de_migration_ne_depend_pas_des_moyens_de_verification`).
+
+## Origine et portage
+Portés depuis la branche `agent/claude/J1a-l5x-inventory` (`Exec/StInterpreter` 654 lignes, `Gen/StPrinter` 118 lignes ; 14 tests d'exécution et 4 d'émission dans les fichiers lus) vers l'IR : `Mgr.Core.Exec.IrInterpreter`, `Mgr.Core.Exec.Values`, `Mgr.Core.Gen.IrStEmitter`. Un seul moteur sémantique : l'AST, le lexeur, l'analyseur et le `SymbolScope` de l'autre branche **ne sont pas repris** (la résolution des symboles et des types vient de l'adaptateur, `IrBuilder`). Aucune dépendance constructeur dans le noyau (R-09).
+
+Les 14 tests d'exécution de l'original sont portés avec **les mêmes valeurs attendues** (R-03) ; le test sur l'échantillon `demo_st.L5X` (absent ici) est remplacé par un équivalent à membres UDT ; 9 tests ajoutés propres à l'IR : symbole non résolu, type non modélisé, bit à indice variable, étiquette CASE non littérale, tableau à 2 dimensions, routine OPAQUE/non ST, affectation non rétentive, float32/promotion. Émetteur : forme canonique, idempotence, **identité de l'arbre après relecture**, regroupement des opérateurs (l'IR n'a plus de nœud de parenthèses : elles sont reconstituées au minimum d'après les précédences de l'analyseur).
+
+## Écarts de conception par rapport à l'original (tous voulus)
+| Sujet | Original | Ici |
+|---|---|---|
+| Résolution | `SymbolScope` propre | types résolus par l'IR ; type INCONNU ⇒ `Unsupported` |
+| Alias | `UnanalyzedType` | `Unsupported` explicite (alias non modélisé) |
+| `tag.[i]` | non géré | `Unsupported` (non établi) |
+| Étiquettes CASE | expressions | entiers littéraux, signés, en base, intervalles ; sinon `Unsupported` |
+| `[:=]` | n/a | exécuté comme `:=` avec l'hypothèse `AFFECTATION_NON_RETENTIVE_TRAITEE_COMME_AFFECTATION_SIMPLE` (effet sur prescan/transition de mode non modélisé) |
+| Clés d'état | nom | nom (insensible à la casse) ; une portée d'exécution = un `MachineState` (collision Programme/Contrôleur non gérée entre routines) |
+| Émetteur | conserve les parenthèses du source | parenthèses minimales reconstituées ; `+` unaire non conservé par l'analyseur |
+
+## Comportements : statut documentaire
+Légende : **REVENDIQUÉ** = l'autre branche l'annonce « documenté Rockwell » ; la référence exacte (manuel, page) **n'est pas encore rattachée ici** et doit l'être avant toute qualification ; **HYPOTHÈSE** = tracée dans `ExecutionResult.Assumptions` (EX-EQV-05 : un verdict d'équivalence qui en dépend n'est pas inconditionnel) ; **NON ÉTABLI** = arrêt `Unsupported`.
+
+| Comportement | Statut |
+|---|---|
+| REAL→entier : arrondi au plus proche, moitiés vers le pair | REVENDIQUÉ (référence à établir) |
+| REAL→entier hors limites | NON ÉTABLI |
+| Affectation entière hors plage : troncature des bits de poids fort (exemple 65 665 → INT 129, SINT −127) | REVENDIQUÉ + hypothèse `TRONCATURE_ENTIER_A_L_AFFECTATION` |
+| Entier mélangé à REAL : conversion en REAL | REVENDIQUÉ ; arrondi IEEE > 2²⁴ : hypothèse `ENTIER_VERS_REEL_ARRONDI_IEEE_NON_VERIFIE` |
+| FOR à pas négatif ; fin quand l'indice dépasse la valeur terminale | REVENDIQUÉ ; valeur finale du compteur : hypothèse |
+| Bornes/pas évalués une fois ; corps ne modifiant pas le compteur | hypothèses `FOR_*` |
+| CASE (liste, intervalle, ELSE) | hypothèse `CASE_SEMANTIQUE_STANDARD_NON_VERIFIEE` |
+| AND/OR/XOR : évaluation des deux opérandes | hypothèse `EVALUATION_DES_DEUX_OPERANDES_SANS_COURT_CIRCUIT` |
+| Division entière tronquée ; signe de MOD | hypothèses `DIVISION_ENTIERE_TRONQUEE_NON_VERIFIEE`, `MOD_SIGNE_DU_DIVIDENDE_NON_VERIFIE` |
+| Promotion des entiers courts en DINT | hypothèse `PROMOTION_ENTIERS_VERS_DINT` |
+| Type d'un littéral entier (DINT/LINT) | hypothèse `LITTERAL_ENTIER_TYPE_DINT_OU_LINT_NON_VERIFIE` |
+| Lecture avant écriture | hypothèse `LECTURE_NON_INITIALISEE:<clé>` (zéro par défaut ; valeur initiale du projet non lue) |
+| Index de tableau hors limites | `Fault` simulé (faute majeure côté contrôleur : comportement exact non qualifié) |
+| Dépassement arithmétique, division par zéro, REAL non fini, NaN, NOT/AND/OR/XOR bit à bit, chaînes, appels (instructions, fonctions, AOI), EXIT hors boucle, bit après bit, BOOL↔entier implicite | NON ÉTABLI ⇒ `Unsupported` |
+
+## Cycles, états internes, numérique (vérification demandée)
+- **Cycle** : un `Run` = un balayage ; aucune tâche, aucun prescan/postscan, aucune sortie différée n'est modélisée (le contrat d'équivalence devra les fournir).
+- **États internes** : timers/compteurs/AOI (TIMER vs FBD_TIMER, `.ACC`, `.DN`, …) **non simulés** : l'appel arrête l'exécution. Aucun état caché n'est inventé.
+- **Numérique** : REAL = float32 ; entiers SINT/INT/DINT/LINT ; flottants non finis refusés.
+- L'écart entre ces comportements et ceux d'un Control Expert (dialecte, promotions, troncatures) n'est **pas** étudié : D-03/D-06.
+
+## Émetteur ≠ générateur Control Expert
+`IrStEmitter` produit du ST neutre relu par l'analyseur du même dialecte. Il n'établit pas qu'un compilateur constructeur l'accepte, ni que le comportement est préservé. Aucune conformité EX-GEN n'est revendiquée.
+
+## Audit des branches (parité de l'analyse)
+Rejoués : cas de l'analyseur de l'autre branche (précédences, IF/ELSIF/ELSE, CASE listes/intervalles, boucles, appels, indices/membres/bits, reprise après erreur) couverts par les tests de l'analyseur courant (`StParserTests`) et ceux ci-dessus. **Non rejoués** : lexeur et référence croisée de l'autre branche (comparaison de parité à faire). Reprise du job CI Windows et du garde-fou « ≥ 64 tests » : D-06, en attente.
+
+## Prochaines étapes
+1. Rattacher chaque comportement REVENDIQUÉ à une référence précise (manuel + page) ou le rétrograder en hypothèse.
+2. Tests indépendants (R-12) : scénarios écrits à partir des manuels sans lire le code.
+3. Modèles d'instructions (timers, compteurs) à partir du référentiel sémantique `logix-semantique.json`, jamais en devinant.
+4. Exécution différentielle contre une référence constructeur (D-05/D-06).
