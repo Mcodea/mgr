@@ -47,6 +47,19 @@ for p in root.rglob("*"):
     except OSError:
         pass
 
+# D-11 : aucun extrait de manuel constructeur dans les référentiels publiés (structure seule) ; pas de PDF dans le dépôt.
+for p in root.rglob("*"):
+    if ".git" in p.parts or not p.is_file():
+        continue
+    if p.suffix.lower() == ".pdf":
+        errors.append(f"PDF interdit dans le dépôt public (droits de redistribution) : {p.relative_to(root)}")
+sem = root / "src/Mgr.Adapters.Logix/Catalog/logix-semantique.json"
+if sem.is_file():
+    txt = sem.read_text(encoding="utf-8")
+    for needle in ('"description"', '"texte"', "Unexpected operation", "is cleared to", "Rung-condition-in is true."):
+        if needle in txt:
+            errors.append(f"extrait de manuel probable dans logix-semantique.json (D-11) : {needle}")
+
 if errors:
     print("ÉCHEC")
     for e in errors:

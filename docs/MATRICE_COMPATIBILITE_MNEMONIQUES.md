@@ -14,7 +14,7 @@ Généré à partir de `src/Mgr.Adapters.Logix/Catalog/logix-types.json` (sectio
 | `EQU` | `EQ` | 2 (catalogue curé, confirmé RM014) | bloc connu | confirmé p. 309 |
 | `GRT` | `GT` | 2 (catalogue curé, confirmé RM014) | bloc connu | confirmé p. 320 |
 | `GEQ` | `GE` | 2 (catalogue curé, confirmé RM014) | bloc connu | confirmé p. 328 |
-| `LEQ` | `LE` | 2 (catalogue curé, confirmé RM014) | bloc connu | **contradiction** : le manuel dit « LES to LE » (p. 345), non résolue |
+| `LEQ` | `LE` | 2 (catalogue curé, confirmé RM014) | bloc connu | **contradiction** : le manuel donne `LES` comme ancien nom (p. 345), non résolue |
 | `LES` | `LT` | 2 (catalogue curé, confirmé RM014) | bloc connu | confirmé p. 338 |
 | `LIM` | `LIMIT` | 3 (RM014 p. 216) | bloc connu | confirmé p. 353 |
 | `MOV` | `MOVE` | 2 (catalogue curé, confirmé RM014) | bloc connu | confirmé p. 468 |
@@ -34,6 +34,6 @@ Généré à partir de `src/Mgr.Adapters.Logix/Catalog/logix-types.json` (sectio
 `RenommagesV36Tests`, `RenommagesV36FbdTests` (reconnaissance ancien/nouveau, arité, version, non-régression, identité).
 
 ## Confirmation par les manuels Rockwell lus (session 21)
-- RM018B (novembre 2026, fourni par l'utilisateur) et RM003Z (septembre 2024, copie tierce) contiennent, sur la page de chaque instruction, la phrase « In Logix Designer version 36, the mnemonic for this instruction changed from X to Y ». Elle confirme **15 des 16 paires** (le tableau fourni par l'utilisateur est donc recoupé par le constructeur lui-même).
-- **Contradiction non résolue pour LE** : les deux manuels écrivent « changed from LES to LE » (la même ancienne valeur que pour LT) alors que RM014 et le tableau fourni donnent `LEQ`. Probable coquille éditoriale du constructeur ; **non tranché** (l'ancien mnémonique `LEQ` reste retenu, source : RM014 + tableau utilisateur).
+- RM018B (novembre 2026, fourni par l'utilisateur) et RM003Z (septembre 2024, copie tierce) portent, sur la page de chaque instruction, une mention explicite du changement de mnémonique en version 36 (ancien → nouveau). Elle confirme **15 des 16 paires** (le tableau fourni par l'utilisateur est donc recoupé par le constructeur lui-même).
+- **Contradiction non résolue pour LE** : les deux manuels donnent `LES` comme ancien mnémonique de `LE` (la même valeur que pour `LT`) alors que RM014 et le tableau fourni donnent `LEQ`. Probable coquille éditoriale du constructeur ; **non tranché** (l'ancien mnémonique `LEQ` reste retenu, source : RM014 + tableau utilisateur).
 - Les manuels utilisent déjà les **nouveaux** noms ; RM014 (forme « neutral text ») utilise encore les anciens.

@@ -10,30 +10,50 @@ public sealed record SemanticSource(
     [property: JsonPropertyName("sha256_pdf")] string Sha256Pdf,
     [property: JsonPropertyName("origine")] string Origin);
 
-/// <summary>Action documentée d'une condition d'exécution. <c>Effect</c>/<c>Target</c> ne sont renseignés que si la phrase correspond à un patron strict ; sinon seul <c>Text</c> (extrait du manuel) fait foi.</summary>
+public sealed record SemanticEffect(
+    [property: JsonPropertyName("effet")] string Effect,
+    [property: JsonPropertyName("cible")] string Target);
+
+/// <summary>
+/// Action documentée d'une condition d'exécution, reformulée en code + paramètres (AUCUNE phrase du manuel : décision D-11).
+/// <c>Code</c> = <c>non_reformule</c> : l'information n'est pas recopiée, <c>Reference</c> renvoie à la page ; la traiter comme NON SPÉCIFIÉE.
+/// </summary>
 public sealed record SemanticAction(
-    [property: JsonPropertyName("texte")] string Text,
-    [property: JsonPropertyName("effet")] string? Effect,
-    [property: JsonPropertyName("cible")] string? Target);
+    [property: JsonPropertyName("code")] string Code,
+    [property: JsonPropertyName("effets")] IReadOnlyList<SemanticEffect>? Effects,
+    [property: JsonPropertyName("cible")] string? Target,
+    [property: JsonPropertyName("source")] string? Source,
+    [property: JsonPropertyName("formule")] string? Formula,
+    [property: JsonPropertyName("fragment")] string? Fragment,
+    [property: JsonPropertyName("vers")] string? SeeTarget,
+    [property: JsonPropertyName("table")] string? SeeTable,
+    [property: JsonPropertyName("a_reformuler")] bool? NeedsRewording,
+    [property: JsonPropertyName("reference")] string? Reference);
 
 public sealed record SemanticExecRow(
     [property: JsonPropertyName("condition")] string Condition,
     [property: JsonPropertyName("actions")] IReadOnlyList<SemanticAction> Actions);
 
-/// <summary>Opérande ou membre documenté. <c>Role</c> est null pour les opérandes ladder : le manuel ne porte pas de colonne de rôle, il n'est PAS déduit.</summary>
+/// <summary>
+/// Opérande ou membre documenté (sans description du manuel). <c>Role</c> : « entree », « sortie », « entree_sortie » ou null (indéterminé).
+/// <c>RoleBasis</c> : « table_manuel » (structure Input/Output du manuel), « nom_operande » ou « description_reformulee » (heuristique prudente, non relue).
+/// </summary>
 public sealed record SemanticOperand(
     [property: JsonPropertyName("nom")] string Name,
     [property: JsonPropertyName("types")] IReadOnlyList<string> Types,
     [property: JsonPropertyName("format")] string? Format,
-    [property: JsonPropertyName("description")] string? Description,
     [property: JsonPropertyName("role")] string? Role,
+    [property: JsonPropertyName("role_base")] string? RoleBasis,
     [property: JsonPropertyName("groupe")] string? Group,
     [property: JsonPropertyName("langage")] string? Language);
 
+/// <summary>Défaut documenté. <c>Condition</c> null + <c>NeedsRewording</c> : condition non recopiée (prose), voir <c>Reference</c>.</summary>
 public sealed record SemanticFault(
-    [property: JsonPropertyName("condition")] string Condition,
+    [property: JsonPropertyName("condition")] string? Condition,
     [property: JsonPropertyName("type")] int Type,
-    [property: JsonPropertyName("code")] int Code);
+    [property: JsonPropertyName("code")] int Code,
+    [property: JsonPropertyName("a_reformuler")] bool? NeedsRewording,
+    [property: JsonPropertyName("reference")] string? Reference);
 
 /// <summary>Contenu documenté d'une instruction dans UNE édition de manuel.</summary>
 public sealed record SemanticEdition(

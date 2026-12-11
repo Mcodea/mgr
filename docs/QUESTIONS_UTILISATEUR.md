@@ -26,8 +26,8 @@ La documentation Rockwell « About outlining in Structured Text routines » (Stu
 **Appliqué :** reconnus uniquement en début de ligne, suivis d'une fin de mot, insensibles à la casse, traités comme un commentaire (tests `RegionDirectiveTests`, mutation détectée). `#` ailleurs, `#regions`, `#pragma` restent des erreurs lexicales.
 **Réserve :** page lue via un moteur de recherche, non téléchargée (CDN du constructeur bloqué) ; relecture indépendante en attente. Contredire cette décision ne demande que de retirer la reconnaissance dans `StLexer`.
 
-## D-11 — Redistribution d'extraits de manuels dans le dépôt public (décision de licence)
-`logix-semantique.json` contient de courts extraits factuels de manuels Rockwell (descriptions d'opérandes, conditions/actions d'exécution), sans les PDF. Le dépôt est public. **Valeur par défaut retenue** : conservés (usage de recherche et d'interopérabilité, extraits courts, provenance et pages citées). **Question** : confirmez-vous, ou faut-il réduire le fichier aux seuls faits structurés (noms, types, effets codés, pages) et retirer les phrases du manuel ? La réduction est un simple paramètre de `tools/construit_referentiel_semantique.py`.
+## D-11 — Redistribution d'extraits de manuels dans le dépôt public (RÉSOLU le 2026-12-11)
+Décision de l'utilisateur : **structure seule**. `logix-semantique.json` ne contient plus aucune phrase des manuels ; descriptions reformulées en codes/paramètres techniques ou remplacées par une référence de page. Historique Git : un blob antérieur (commit b995430, branche de travail uniquement) contenait les extraits ; plan de nettoyage dans `docs/NETTOYAGE_HISTORIQUE.md`, **non exécuté** (aucune réécriture ni force-push sans autorisation).
 
-## D-12 — Composants de code IEC 61131-10 (XSD PLCopen)
-Publiés par PLCopen avec une licence rattachée à l'achat de la norme. Non téléchargés par défaut. Voir `docs/ETAT_J2_PARALLELES.md`. Réponse attendue : achat/licence confirmés (oui/non).
+## D-12 — Composants de code IEC 61131-10 (XSD PLCopen) — aucune licence confirmée (2026-12-11)
+Aucun schéma officiel n'est téléchargé ni embarqué. Architecture prévue : chargement local de schémas fournis par un utilisateur titulaire des droits (`docs/LICENCES_IEC_61131_10.md`). Les travaux ne sont pas bloqués.

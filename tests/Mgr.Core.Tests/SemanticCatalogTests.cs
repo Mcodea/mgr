@@ -12,6 +12,9 @@ public class SemanticCatalogTests
 {
     private static SemanticCatalog C => SemanticCatalog.Logix;
 
+    private static string[] Effects(SemanticExecRow row, string effect) =>
+        row.Actions.SelectMany(a => a.Effects ?? []).Where(e => e.Effect == effect).Select(e => e.Target).ToArray();
+
     [Fact]
     public void Sources_tracees_avec_empreinte_et_origine()
     {
@@ -30,14 +33,13 @@ public class SemanticCatalogTests
         foreach (var cond in new[] { "Prescan", "Postscan" })
         {
             var row = Assert.Single(SemanticCatalog.ExecutionRows(ed, "Ladder Diagram", cond));
-            Assert.Equal(new[] { ".EN", ".TT", ".DN" }, row.Actions.Where(a => a.Effect == "mise_a_faux").Select(a => a.Target).ToArray());
-            var acc = Assert.Single(row.Actions, a => a.Effect == "mise_a_zero");
-            Assert.Equal(".ACC", acc.Target);
+            Assert.Equal(new[] { ".EN", ".TT", ".DN" }, Effects(row, "mise_a_faux"));
+            Assert.Equal(new[] { ".ACC" }, Effects(row, "mise_a_zero"));
         }
         var rungTrue = Assert.Single(SemanticCatalog.ExecutionRows(ed, "Ladder Diagram", "Rung-condition-in is true"));
-        Assert.Contains(rungTrue.Actions, a => a.Effect == "sortie_rung_egale_entree_rung");
+        Assert.Contains(rungTrue.Actions, a => a.Code == "sortie_rung_egale_entree_rung");
         var rungFalse = Assert.Single(SemanticCatalog.ExecutionRows(ed, "Ladder Diagram", "Rung-condition-in is false"));
-        Assert.Equal(new[] { ".EN", ".TT", ".DN" }, rungFalse.Actions.Where(a => a.Effect == "mise_a_faux").Select(a => a.Target).ToArray());
+        Assert.Equal(new[] { ".EN", ".TT", ".DN" }, Effects(rungFalse, "mise_a_faux"));
     }
 
     [Fact]
@@ -47,11 +49,14 @@ public class SemanticCatalogTests
         Assert.Equal(2, ed.Faults.Count);
         Assert.All(ed.Faults, f => { Assert.Equal(4, f.Type); Assert.Equal(34, f.Code); });
         Assert.Contains(ed.Faults, f => f.Condition == ".PRE < 0");
+        Assert.All(C.Instructions.Values.SelectMany(v => v.Editions.Values).SelectMany(e => e.Faults),
+            f => Assert.True(f.Condition is not null || f.NeedsRewording == true));
         var ops = ed.Operands["Ladder Diagram"];
         Assert.Equal(new[] { "Timer", "Preset", "Accum" }, ops.Take(3).Select(o => o.Name).ToArray());
         Assert.Equal("TIMER", ops[0].Types.Single());
-        // Le manuel ne donne pas de rôle lecture/écriture pour le ladder : il ne doit JAMAIS être déduit ici.
-        Assert.All(ops, o => Assert.Null(o.Role));
+        // Timer / Preset / Accum : structure et pseudo-opérandes ; la description du manuel ne les classe pas en entrée ou sortie :
+        // le rôle reste indéterminé (null) plutôt que deviné.
+        Assert.All(ops.Where(o => o.Name is "Timer" or "Preset" or "Accum"), o => { Assert.Null(o.Role); Assert.Null(o.RoleBasis); });
     }
 
     [Fact]
@@ -59,19 +64,40 @@ public class SemanticCatalogTests
     {
         var ed = SemanticCatalog.Edition(C.Find("OTE")!, "RM018B")!;
         var pre = Assert.Single(SemanticCatalog.ExecutionRows(ed, "Ladder Diagram", "Prescan"));
-        Assert.Contains(pre.Actions, a => a.Effect == "mise_a_faux" && a.Target == "data bit");
+        Assert.Equal(new[] { "data bit" }, Effects(pre, "mise_a_faux"));
         var t = Assert.Single(SemanticCatalog.ExecutionRows(ed, "Ladder Diagram", "Rung-condition-in is true"));
-        Assert.Contains(t.Actions, a => a.Effect == "mise_a_vrai" && a.Target == "data bit");
+        Assert.Equal(new[] { "data bit" }, Effects(t, "mise_a_vrai"));
         Assert.Single(SemanticCatalog.ExecutionRows(ed, "Ladder Diagram", "Postscan"));
     }
 
     [Fact]
-    public void Roles_explicites_seulement_pour_les_tables_entree_sortie_des_blocs_FBD()
+    public void Roles_FBD_depuis_la_structure_du_manuel_et_roles_ladder_par_nom_avec_base_tracee()
     {
         var ed = SemanticCatalog.Edition(C.Find("ADD")!, "RM018B")!;
-        Assert.Contains(ed.Members, m => m.Name == "EnableIn" && m.Role == "entree");
-        Assert.Contains(ed.Members, m => m.Name == "Dest" && m.Role == "sortie");
-        Assert.All(ed.Operands["Ladder Diagram"], o => Assert.Null(o.Role));
+        Assert.Contains(ed.Members, m => m.Name == "EnableIn" && m.Role == "entree" && m.RoleBasis == "table_manuel");
+        Assert.Contains(ed.Members, m => m.Name == "Dest" && m.Role == "sortie" && m.RoleBasis == "table_manuel");
+        var ladder = ed.Operands["Ladder Diagram"];
+        Assert.Contains(ladder, o => o.Name == "SourceA" && o.Role == "entree" && o.RoleBasis == "nom_operande");
+        Assert.Contains(ladder, o => o.Name == "Dest" && o.Role == "sortie" && o.RoleBasis == "nom_operande");
+        // Tout rôle déduit porte sa base : jamais de rôle sans base.
+        Assert.All(C.Instructions.Values.SelectMany(v => v.Editions.Values).SelectMany(e => e.Operands.Values.SelectMany(x => x)),
+            o => Assert.Equal(o.Role is null, o.RoleBasis is null));
+    }
+
+    [Fact]
+    public void Aucune_phrase_de_manuel_dans_le_referentiel_publie_D11()
+    {
+        using var s = typeof(SemanticCatalog).Assembly.GetManifestResourceStream("Mgr.Adapters.Logix.Catalog.logix-semantique.json")!;
+        using var r = new StreamReader(s);
+        string json = r.ReadToEnd();
+        Assert.DoesNotContain("\"description\"", json);
+        Assert.DoesNotContain("\"texte\"", json);
+        // Ni phrase type du manuel dans les actions (détection de fuite par amorces usuelles).
+        foreach (var amorce in new[] { "is cleared to", "bit is set", "the instruction", "The .", "Unexpected operation" })
+            Assert.DoesNotContain(amorce, json, StringComparison.Ordinal);
+        // Les formules conservées sont symboliques (pas de prose) : au plus quelques mots par côté.
+        foreach (var a in C.Instructions.Values.SelectMany(v => v.Editions.Values).SelectMany(e => e.Execution.Values.SelectMany(x => x)).SelectMany(x => x.Actions))
+            if (a.Code == "formule") Assert.DoesNotContain(" of ", a.Formula!);
     }
 
     [Fact]
