@@ -21,7 +21,7 @@ public sealed class L5xImporter
     private static readonly Dictionary<string, string> OpaqueControllerChildren = new(StringComparer.Ordinal)
     {
         ["Modules"] = "configuration E/S et réseau non analysée en J1a (jalon J9)",
-        ["RedundancyInfo"] = "redondance non analysée en J1a (jalon J10)",
+        ["RedundancyInfo"] = "redondance : attributs lus (IR-RED-*), synchronisation non analysée (jalon J10)",
         ["Security"] = "paramètres de sécurité d'accès non analysés en J1a",
         ["CST"] = "synchronisation horaire non analysée en J1a",
         ["WallClockTime"] = "horloge non analysée en J1a",

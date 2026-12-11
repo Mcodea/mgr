@@ -122,6 +122,13 @@ public sealed record IrProgram(string Name, string? MainRoutine, IReadOnlyList<I
 /// <summary>Tâche : paramètres lus et validés (RateMs, Priority, WatchdogMs, Inhibited sont null si absents ou illisibles — jamais remplacés par une valeur par défaut). Le modèle d'exécution (préemption, cycle) n'est PAS construit.</summary>
 public sealed record IrTask(string Name, string? Type, IReadOnlyDictionary<string, string> Attributes, IReadOnlyList<string> Programs,
     int? RateMs = null, int? Priority = null, int? WatchdogMs = null, bool? Inhibited = null);
+/// <summary>
+/// Déclaration de redondance LUE dans la source (EX-HA-01, amorce). <c>Enabled</c>/<c>KeepTestEditsOnSwitchOver</c> valent null si
+/// l'attribut est absent ou illisible (jamais remplacé par une valeur par défaut). Le modèle de synchronisation, de mémoire
+/// transférée et de basculement n'est PAS encore modélisé : un projet redondant est signalé, jamais migré silencieusement.
+/// Un <c>Redundancy</c> null signifie « aucune déclaration lue », PAS « non redondant ».
+/// </summary>
+public sealed record IrRedundancy(bool? Enabled, bool? KeepTestEditsOnSwitchOver, IReadOnlyDictionary<string, string> Attributes);
 public sealed record IrDiagnostic(string Severity, string Code, string Message, SrcRef? Src);
 
 public sealed record IrProject(
@@ -135,4 +142,5 @@ public sealed record IrProject(
     IReadOnlyList<IrAoi> Aois,
     IReadOnlyList<IrProgram> Programs,
     IReadOnlyList<IrTask> Tasks,
-    IReadOnlyList<IrDiagnostic> Diagnostics);
+    IReadOnlyList<IrDiagnostic> Diagnostics,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IrRedundancy? Redundancy = null);

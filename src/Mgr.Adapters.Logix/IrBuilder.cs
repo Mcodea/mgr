@@ -108,8 +108,40 @@ public sealed class IrBuilder
 
         var tasks = BuildTasks();
 
+        var redundancy = BuildRedundancy();
+
         return new IrProject(IrVersion, "Logix5000", _src.Controller.Name, _src.Controller.ProcessorType, _src.SoftwareRevision,
-            types, globals, aois, programs, tasks, _diags);
+            types, globals, aois, programs, tasks, _diags, redundancy);
+    }
+
+    /// <summary>Lit la déclaration RedundancyInfo (attributs bruts). Aucune valeur par défaut ; une redondance activée est signalée (non modélisée).</summary>
+    private IrRedundancy? BuildRedundancy()
+    {
+        var other = _src.OtherElements.FirstOrDefault(o => o.ElementName == "RedundancyInfo");
+        if (other is null) return null;
+        var src = new SrcRef("Controller", "", other.Origin.Line, other.Origin.Column);
+        System.Xml.Linq.XElement el;
+        try { el = System.Xml.Linq.XElement.Parse(other.Raw); }
+        catch (System.Xml.XmlException)
+        {
+            Diag("ERREUR", "IR-RED-02", "RedundancyInfo illisible : la redondance de la source est inconnue", src);
+            return new IrRedundancy(null, null, new Dictionary<string, string>());
+        }
+        var attrs = el.Attributes().ToDictionary(a => a.Name.LocalName, a => a.Value, StringComparer.Ordinal);
+        bool? Flag(string name)
+        {
+            if (!attrs.TryGetValue(name, out var v)) return null;
+            if (bool.TryParse(v, out var b)) return b;
+            Diag("ERREUR", "IR-RED-02", $"RedundancyInfo/@{name} = « {v} » illisible (booléen attendu)", src);
+            return null;
+        }
+        var enabled = Flag("Enabled");
+        var keep = Flag("KeepTestEditsOnSwitchOver");
+        if (enabled == true)
+            Diag("AVERTISSEMENT", "IR-RED-01", "la source déclare la redondance activée : synchronisation, mémoire transférée et basculement ne sont pas modélisés ; cible Hot Standby non qualifiée (EX-HA-01..03)", src);
+        else if (enabled is null)
+            Diag("AVERTISSEMENT", "IR-RED-03", "RedundancyInfo sans attribut Enabled lisible : redondance inconnue", src);
+        return new IrRedundancy(enabled, keep, attrs);
     }
 
     private List<IrTask> BuildTasks()

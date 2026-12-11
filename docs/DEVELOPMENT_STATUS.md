@@ -1,5 +1,11 @@
 # État du développement
 
+## Session 2026-12-11 (24) — Claude (Sonnet 5.5, palier P1) — parité, références RM018B, faisabilité M580, amorce redondance
+Réalisé : parité de la référence croisée de l'autre branche rejouée (7 tests ; écart COUNTER.CD rattaché à RM018B p. 91) ; comportements de conversion de l'interpréteur rattachés à RM018B (p. 782-784, mention du dépassement non modélisé et du littéral dépendant du contrôleur) ; `docs/FAISABILITE_CONTROL_EXPERT_M580.md` (standard + Hot Standby, blocages D-03/D-05/D-06/D-12) ; `IrRedundancy` + IR-RED-01/02/03 (redondance lue, jamais par défaut, signalée si activée).
+Tests : 274 réussis ; mutation sur le signalement de redondance détectée.
+Non établi : modèle de synchronisation/basculement ; aucun export redondant réel ; FOR à pas négatif non référencé ; aucune génération Control Expert.
+Prochaine tâche concrète : ADR/données pour le modèle cible neutre et la table d'équivalence d'instructions ; LD/FBD/SFC (exécution sur IR) ; tests indépendants.
+
 ## Session 2026-12-11 (23) — Claude (Sonnet 5.5, palier P1) — portage de l'interpréteur ST et de l'émetteur ST sur l'IR
 Jalon courant : J3 (amorce) en parallèle de J1a/J2. EN ATTENTE DE RELECTURE INDÉPENDANTE. Rien n'est qualifié.
 Réalisé : `Mgr.Core.Exec.IrInterpreter` (+ `Values`) et `Mgr.Core.Gen.IrStEmitter`, `Unsupported` par défaut, hypothèses tracées, limite d'étapes ; tests portés avec attendus identiques + ajouts IR ; test d'architecture de séparation moteur/vérification ; `docs/INTERPRETE_ST.md` (statut documentaire par comportement), `docs/RECONCILIATION_BRANCHES.md` mis à jour.

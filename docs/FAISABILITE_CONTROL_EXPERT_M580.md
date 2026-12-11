@@ -32,7 +32,7 @@
 ## 5. Chantiers réalisables sans Control Expert (indépendants, à poursuivre)
 1. Modèle cible neutre + règles de conversion versionnées, sous forme de données, avec diagnostics « non migrable » (testables sans logiciel Schneider).
 2. Table d'équivalence d'instructions à partir du référentiel sémantique (la partie M580 nécessite les manuels Schneider : à fournir/autoriser, comme pour Rockwell).
-3. Profil de redondance dans l'IR (rôles, éléments synchronisés déclarés) alimenté par l'inventaire L5X (configuration redondante lisible dans le L5X : à étudier sur export réel D-05).
+3. Profil de redondance dans l'IR : **amorce faite** (`IrRedundancy` : `Enabled`/`KeepTestEditsOnSwitchOver` et attributs bruts lus de `RedundancyInfo`, diagnostics IR-RED-01/02/03 ; les corpus disponibles ne contiennent que `Enabled="false"`, aucun export redondant réel : D-05). Reste : rôles, éléments synchronisés, mémoire transférée.
 4. Contrat d'équivalence (cycles, prescan, états internes) — voir `EquivalenceContract`.
 5. Sérialisation PLCopen XML (D-12 : schémas fournis par l'utilisateur détenteur des droits ; validation XSD seule).
 
