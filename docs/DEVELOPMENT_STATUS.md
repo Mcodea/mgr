@@ -4,7 +4,7 @@
 Réalisé : parité de la référence croisée de l'autre branche rejouée (7 tests ; écart COUNTER.CD rattaché à RM018B p. 91) ; comportements de conversion de l'interpréteur rattachés à RM018B (p. 782-784, mention du dépassement non modélisé et du littéral dépendant du contrôleur) ; `docs/FAISABILITE_CONTROL_EXPERT_M580.md` (standard + Hot Standby, blocages D-03/D-05/D-06/D-12) ; `IrRedundancy` + IR-RED-01/02/03 (redondance lue, jamais par défaut, signalée si activée).
 Ladder : exécution XIC/XIO/OTE/OTL/OTU avec prescan/postscan (RM018B p. 83-89 relu), 12 tests, 6 mutations détectées (dont une survivante corrigée par un test de branche après entrée fausse).
 Compteurs : CTU/CTD/RES d'après les organigrammes RM018B relus (pages rendues), 8 mutations dont une survivante corrigée (UN).
-Tests : 293 réussis ; mutation sur le signalement de redondance détectée.
+Tests : 292 réussis ; mutation sur le signalement de redondance détectée.
 Non établi : modèle de synchronisation/basculement ; aucun export redondant réel ; FOR à pas négatif non référencé ; aucune génération Control Expert.
 Prochaine tâche concrète : ADR/données pour le modèle cible neutre et la table d'équivalence d'instructions ; LD/FBD/SFC (exécution sur IR) ; tests indépendants.
 
