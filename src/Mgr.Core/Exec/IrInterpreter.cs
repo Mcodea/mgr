@@ -112,6 +112,8 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
     private bool RllInstr(IrRllInstr i, bool rungIn, ScanMode mode)
     {
         string name = i.Name.ToUpperInvariant();
+        if (i.Kind == "INSTRUCTION" && name is "CTU" or "CTD" or "RES")
+            return CounterInstr(i, name, rungIn, mode);
         if (i.Kind != "INSTRUCTION" || name is not ("XIC" or "XIO" or "OTE" or "OTL" or "OTU"))
             throw Unsupported($"Instruction ladder non modélisée : {i.Name} ({i.Kind})", i.Src);
         if (i.Operands.Count != 1)
@@ -143,6 +145,71 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
                 if (rungIn) StoreTo(p, new BoolValue(false), i.Src);
                 return rungIn;
         }
+    }
+
+    /// <summary>
+    /// CTU / CTD / RES sur COUNTER (et RES sur TIMER), d'après les organigrammes de 1756-RM018B (CTU p. 99-100, CTD p. 94-95) et le
+    /// tableau de RES (p. 105-106), relus sur les pages rendues. Les opérandes Preset/Accum sont des pseudo-opérandes miroirs de
+    /// .PRE/.ACC : les valeurs du tag (état) font foi (hypothèse tracée). Un dépassement de capacité de .ACC n'est PAS décrit
+    /// (valeur résultante non établie) ⇒ Unsupported.
+    /// </summary>
+    private bool CounterInstr(IrRllInstr i, string name, bool rungIn, ScanMode mode)
+    {
+        int expected = name == "RES" ? 1 : 3;
+        if (i.Operands.Count != expected)
+            throw Unsupported($"{name} : {expected} opérande(s) attendu(s), {i.Operands.Count} fourni(s)", i.Src);
+        (string key, IrType t) = PathOf(i.Operands[0]);
+        RequireResolved(t, key, i.Src);
+        if (t.Kind != IrType.Structure && t.Kind != IrType.Aoi && t.Kind != IrType.Elementary)
+            throw Unsupported($"{name} : opérande structuré attendu ({key})", i.Src);
+        string st = t.Name.ToUpperInvariant();
+
+        bool B(string m) => ((BoolValue)LoadRaw($"{key}.{m}", "BOOL")).V;
+        void SetB(string m, bool v) => State.Set($"{key}.{m}", new BoolValue(v));
+        long D(string m) => ((IntValue)LoadRaw($"{key}.{m}", "DINT")).V;
+
+        if (name == "RES")
+        {
+            if (st is not ("COUNTER" or "TIMER"))
+                throw Unsupported($"RES : type {t.Name} non modélisé (COUNTER et TIMER seulement)", i.Src);
+            if (mode != ScanMode.Normal || !rungIn) return rungIn; // prescan/postscan : N/A ; rung faux : aucune action
+            _assumptions.Add("RES_EFFACE_ACC_ET_TOUS_LES_BITS_D_ETAT_DE_LA_STRUCTURE");
+            State.Set($"{key}.ACC", new IntValue("DINT", 0));
+            foreach (string bit in st == "COUNTER" ? ["CU", "CD", "DN", "OV", "UN"] : new[] { "EN", "TT", "DN" }) SetB(bit, false);
+            return rungIn;
+        }
+
+        if (st != "COUNTER") throw Unsupported($"{name} : opérande COUNTER attendu, {t.Name} fourni", i.Src);
+        string flag = name == "CTU" ? "CU" : "CD";
+
+        if (mode == ScanMode.Prescan) { SetB(flag, true); return rungIn; }
+        if (mode == ScanMode.Postscan) return rungIn;
+
+        _assumptions.Add("PRESET_ET_ACCUM_OPERANDES_IGNORES_VALEURS_DU_TAG_UTILISEES");
+
+        void UpdateDone()
+        {
+            if (!B("OV") && !B("UN")) SetB("DN", !(D("ACC") < D("PRE")));
+        }
+
+        if (!rungIn)
+        {
+            SetB(flag, false);
+            UpdateDone();
+            return rungIn;
+        }
+
+        if (!B(flag))
+        {
+            SetB(flag, true);
+            long acc = D("ACC");
+            long next = name == "CTU" ? acc + 1 : acc - 1;
+            if (next > int.MaxValue || next < int.MinValue)
+                throw Unsupported($"{name} : dépassement de .ACC non décrit par le manuel (valeur résultante non établie)", i.Src);
+            State.Set($"{key}.ACC", new IntValue("DINT", next));
+        }
+        UpdateDone();
+        return rungIn;
     }
 
     // ------------------------------------------------------------------ instructions

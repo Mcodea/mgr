@@ -135,4 +135,96 @@ public class RllInterpreterTests
         var st = new IrRoutine("R", "ST", "ANALYSEE", null, []);
         Assert.Equal(RunStatus.Unsupported, it.Run(st, ScanMode.Prescan).Status);
     }
+
+    // ----- compteurs : organigrammes RM018B (CTU p. 99-100, CTD p. 94-95), RES p. 105-106 -----
+
+    private static long L(IrInterpreter it, string k) => ((IntValue)it.State.Get(k)!).V;
+    private static void SetL(IrInterpreter it, string k, long v) => it.State.Set(k, new IntValue("DINT", v));
+
+    [Fact]
+    public void Ctu_compte_les_fronts_montants_et_positionne_dn()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)CTU(C,2,0);");
+        var it = new IrInterpreter();
+        SetL(it, "C.PRE", 2); SetL(it, "C.ACC", 0);
+        Set(it, "a", true); it.Run(r);
+        Assert.Equal(1, L(it, "C.ACC")); Assert.True(B(it, "C.CU")); Assert.False(B(it, "C.DN"));
+        it.Run(r); // rung toujours vrai : pas de nouveau front
+        Assert.Equal(1, L(it, "C.ACC"));
+        Set(it, "a", false); it.Run(r);
+        Assert.False(B(it, "C.CU")); Assert.Equal(1, L(it, "C.ACC"));
+        Set(it, "a", true); var res = it.Run(r);
+        Assert.Equal(2, L(it, "C.ACC")); Assert.True(B(it, "C.DN"));
+        Assert.Contains("PRESET_ET_ACCUM_OPERANDES_IGNORES_VALEURS_DU_TAG_UTILISEES", res.Assumptions);
+        Set(it, "a", false); it.Run(r);
+        Assert.True(B(it, "C.DN")); // DN conservé tant que ACC >= PRE
+    }
+
+    [Fact]
+    public void Ctu_prescan_positionne_cu_pour_eviter_l_increment_du_premier_balayage()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)CTU(C,5,0);");
+        var it = new IrInterpreter();
+        SetL(it, "C.PRE", 5); SetL(it, "C.ACC", 0); Set(it, "a", true);
+        it.Run(r, ScanMode.Prescan);
+        Assert.True(B(it, "C.CU"));
+        it.Run(r);
+        Assert.Equal(0, L(it, "C.ACC"));
+    }
+
+    [Fact]
+    public void Ctd_decremente_sur_front_montant_dn_selon_acc_et_pre()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)CTD(C,0,0);");
+        var it = new IrInterpreter();
+        SetL(it, "C.PRE", 0); SetL(it, "C.ACC", 2); Set(it, "a", true);
+        it.Run(r);
+        Assert.Equal(1, L(it, "C.ACC")); Assert.True(B(it, "C.CD")); Assert.True(B(it, "C.DN")); // ACC(1) >= PRE(0)
+        Set(it, "a", false); it.Run(r); Set(it, "a", true); it.Run(r);
+        Assert.Equal(0, L(it, "C.ACC"));
+        Set(it, "a", false); it.Run(r); Set(it, "a", true); it.Run(r);
+        Assert.Equal(-1, L(it, "C.ACC")); Assert.False(B(it, "C.DN")); // ACC(-1) < PRE(0)
+    }
+
+    [Fact]
+    public void Res_efface_acc_et_bits_seulement_si_le_rung_est_vrai()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)RES(C);");
+        var it = new IrInterpreter();
+        SetL(it, "C.ACC", 7); Set(it, "C.DN", true); Set(it, "C.CU", true);
+        Set(it, "a", false); it.Run(r);
+        Assert.Equal(7, L(it, "C.ACC"));
+        Set(it, "a", true); var res = it.Run(r);
+        Assert.Equal(0, L(it, "C.ACC")); Assert.False(B(it, "C.DN")); Assert.False(B(it, "C.CU"));
+        Assert.Contains("RES_EFFACE_ACC_ET_TOUS_LES_BITS_D_ETAT_DE_LA_STRUCTURE", res.Assumptions);
+    }
+
+    [Fact]
+    public void Depassement_de_acc_et_type_non_modelise_arretent_l_execution()
+    {
+        var it = new IrInterpreter();
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)CTU(C,5,0);");
+        SetL(it, "C.PRE", 5); SetL(it, "C.ACC", int.MaxValue); Set(it, "a", true);
+        var res = it.Run(r);
+        Assert.Equal(RunStatus.Unsupported, res.Status);
+        Assert.Contains("dépassement", res.Message);
+        var t = Routine(Tag("a") + TestData.Tag("T", "CONTROL"), "XIC(a)RES(T);");
+        Assert.Equal(RunStatus.Unsupported, it.Run(t).Status);
+    }
+
+    [Fact]
+    public void Ov_ou_un_actif_inhibe_la_mise_a_jour_de_dn()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)CTU(C,1,0);");
+        var it = new IrInterpreter();
+        SetL(it, "C.PRE", 1); SetL(it, "C.ACC", 0); Set(it, "C.OV", true); Set(it, "C.DN", false); Set(it, "a", true);
+        it.Run(r);
+        Assert.Equal(1, L(it, "C.ACC"));
+        Assert.False(B(it, "C.DN")); // ACC >= PRE mais OV actif : DN non touché
+
+        var it2 = new IrInterpreter();
+        SetL(it2, "C.PRE", 1); SetL(it2, "C.ACC", 0); Set(it2, "C.UN", true); Set(it2, "C.DN", false); Set(it2, "a", true);
+        it2.Run(r);
+        Assert.False(B(it2, "C.DN")); // UN actif : DN non touché non plus
+    }
 }

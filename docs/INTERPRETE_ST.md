@@ -39,7 +39,7 @@ Légende : **DOCUMENTÉ** = rattaché à une référence précise (manuel, secti
 | Dépassement arithmétique, division par zéro, REAL non fini, NaN, NOT/AND/OR/XOR bit à bit, chaînes, appels (instructions, fonctions, AOI), EXIT hors boucle, bit après bit, BOOL↔entier implicite | NON ÉTABLI ⇒ `Unsupported` |
 
 ## Ladder (RLL) : sous-ensemble sur bit
-`IrInterpreter.RunRungs` / `Run(routine, ScanMode)` : **XIC, XIO, OTE, OTL, OTU uniquement**. Actions d'exécution relues dans 1756-RM018B p. 83-89 (tableaux « Condition/State — Action Taken ») :
+`IrInterpreter.RunRungs` / `Run(routine, ScanMode)` : **XIC, XIO, OTE, OTL, OTU, CTU, CTD, RES (COUNTER, TIMER) uniquement**. Actions d'exécution relues dans 1756-RM018B p. 83-89 (tableaux « Condition/State — Action Taken ») :
 | Instruction | Prescan | Rung-in faux | Rung-in vrai | Postscan |
 |---|---|---|---|---|
 | XIC | N/A | out = in | out = bit | N/A |
@@ -47,6 +47,7 @@ Légende : **DOCUMENTÉ** = rattaché à une référence précise (manuel, secti
 | OTE | bit effacé | out = in, bit effacé | out = in, bit mis à 1 | bit effacé |
 | OTL | N/A | out = in | out = in, bit mis à 1 | N/A |
 | OTU | N/A | out = in | out = in, bit effacé | N/A |
+**Compteurs et RES** (organigrammes lus sur les pages rendues, car le texte extrait ne les contient pas) : CTU (RM018B p. 99-100), CTD (p. 94-95), RES COUNTER/TIMER (p. 105-106). Rung faux : bit CU/CD effacé, puis si ni OV ni UN : DN = non (ACC < PRE). Rung vrai : si CU/CD était faux, il passe à vrai et ACC est incrémenté/décrémenté, puis même mise à jour de DN. Prescan : CU/CD mis à vrai. RES (rung vrai) : ACC = 0 et bits d'état effacés. Non établis ⇒ `Unsupported` : dépassement/soupassement de ACC (valeur résultante non décrite), RES sur TIMER_T/CONTROL. Hypothèses tracées : `PRESET_ET_ACCUM_OPERANDES_IGNORES_VALEURS_DU_TAG_UTILISEES`, `RES_EFFACE_ACC_ET_TOUS_LES_BITS_D_ETAT_DE_LA_STRUCTURE` (le manuel dit « control status bits »). Le chemin OV/UN du manuel n'est atteint que depuis un état initial fourni.
 Rung = condition vraie au départ ; branche = OU des jambes ; « N/A » est interprété comme « aucune action ». Hypothèse tracée : `ORDRE_D_EXECUTION_DES_JAMBES_DE_BRANCHE_NON_VERIFIE`. Toute autre instruction (timers, compteurs, MOV, JSR, AOI…), rung non analysé ou opérande non BOOL ⇒ `Unsupported`. Le prescan/postscan de **programme entier** (ordre des routines, tâches) n'est pas modélisé. LD n'est donc **pas** couvert au-delà de ces cinq instructions ; FBD et SFC ne sont pas exécutés.
 
 ## Cycles, états internes, numérique (vérification demandée)
