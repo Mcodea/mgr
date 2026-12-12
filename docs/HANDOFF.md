@@ -1,6 +1,6 @@
 # HANDOFF — 2026-12-12 UTC
-De : Codex, GPT-6.2 Astra, travail de type P1. Branche : agent/codex/J1b-plan-cible ; base Claude c10682d ; code testé 6b3bc36.
+De : Codex, GPT-6.2 Sol, travail de type P2. Branche : agent/codex/J3-comparaison-traces sur 448dad0, code testé d1c939b.
 
-J1b : `migrate plan-cible` produit le brouillon pour le profil M580 standard. Sur le corpus ST synthétique : 3 appels recensés, statut BLOQUE. 298 tests réussis sous Linux, 0 échec, 0 ignoré ; journal : `docs/journaux/2026-12-12-J1b-plan-cible.log`. La protection contre une collision avec le chemin source (dont lien symbolique Linux) a été corrigée après relecture.
+J3, comparaison hors ligne : migrate comparer-traces contrôle la structure et les entrées, puis localise le premier écart. Trace de démonstration modifiée : Relais au cycle 1. Linux : 310 tests réussis, zéro échec, zéro ignoré. Relecture indépendante : 12 cas conformes après correction. Journal : docs/journaux/2026-12-12-J3-comparaison-traces.log. Aucun essai constructeur.
 
-Prochaine action : partir de `docs/adr/0002-plan-cible-structurel.md` et du catalogue source pour documenter une première correspondance ST avec références des deux côtés et profils versionnés. Les appels sans correspondance démontrée restent bloqués. Pour franchir J1b, il manque un export XEF fictif de référence et un import/build réel dans Control Expert. Voir `docs/QUESTIONS_UTILISATEUR.md` pour les dépendances. Palier recommandé : P2 pour une première règle, P3 pour sa relecture indépendante.
+Prochaine action : relever les références des deux côtés pour une première correspondance ST et préparer un export XEF fictif pour un profil M580 standard. Le protocole tools/qualif-locale/README.md décrit les données à recueillir une fois les outils disponibles. D-03/D-05/D-06 non résolues. Le lot précédent (plan-cible) est dans la PR nº 1.

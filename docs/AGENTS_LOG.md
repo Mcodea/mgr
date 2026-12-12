@@ -20,3 +20,4 @@
 | 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Quatrième lot (3 fichiers, local) : accès dynamique à un bit, bruit sous appel inconnu, 171 tests, 5 mutations détectées |
 | 2026-12-10 | Claude | Sonnet 5.5 (indiqué par l'environnement) | P1 | Arguments omis et préfixe `\` : 640/640 routines ST LogixLibraries sans instruction inconnue, 178 tests, 5 mutations détectées ; manuels Rockwell inaccessibles (403 du CDN) |
 | 2026-12-12 | Codex | GPT-6.2 Astra | P1 | J1b : plan cible ST structurel, relecture et tests indépendants, 298 tests Linux réussis. |
+| 2026-12-12 | Codex | GPT-6.2 Sol | P2 | J3 : comparateur de traces, procédure locale, relecture indépendante et 310 tests Linux réussis. |

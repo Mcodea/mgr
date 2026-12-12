@@ -1,5 +1,11 @@
 # État du développement
 
+## Session 2026-12-12 — Codex, P2 — J3, comparaison de traces
+
+Sur la base 448dad0, la commande comparer-traces compare deux relevés déclarés du même scénario. Elle exige des cycles contigus, les mêmes entrées et les mêmes observables, puis localise le premier écart BOOL/DINT. Le rapport donne l’empreinte des deux fichiers. Portée limitée aux données fournies. EX-QUA-01, EX-TST-02, EX-DIA-01 et EX-VND-04 avancées.
+Vérification sous Linux : 298 tests au départ, 310 sur d1c939b. Relecture par un agent indépendant : 12 cas conformes après correction des diagnostics sur Unicode invalide et chemin vide. Le corpus muté produit un écart sur Relais au cycle 1. Journal : docs/journaux/2026-12-12-J3-comparaison-traces.log.
+Prochaine tâche : obtenir des références Schneider versionnées et un export XEF fictif, puis adapter le premier projet ST et collecter ses traces avec tools/qualif-locale/README.md. Les essais constructeur restent NON_EXÉCUTÉ (D-03/D-05/D-06).
+
 ## Session 2026-12-12 — Codex, P1 — J1b, plan cible structurel
 
 Sur la base de Claude c10682d, la commande `migrate plan-cible` recense les déclarations, les diagnostics et les occurrences d’appels ST à examiner pour une cible M580 standard. Le plan conserve leur position et les références documentaires disponibles. ADR-0002 proposée. Exigences avancées : EX-CNV-02, EX-IR-03, R-08.

@@ -1,5 +1,9 @@
 # Environnement (mis à jour à chaque session)
 
+## Session Codex 2026-12-12, comparaison de traces
+
+Debian 13 x86_64 et SDK .NET 10.0.100 réutilisés. Suite et CLI exécutées localement. Accès GitHub confirmé lors de la publication du lot précédent. Aucun outil constructeur ni banc utilisé.
+
 ## Session Codex 2026-12-11 / 12
 
 Debian 13, Linux x86_64, Python 3.12.14. SDK .NET 10.0.100 installé en espace utilisateur et restauration NuGet réussie. Lecture de GitHub vérifiée. Tests Linux exécutés avec le socket local VSTest. Aucune exécution dans Control Expert, Studio 5000 ou sur automate.
