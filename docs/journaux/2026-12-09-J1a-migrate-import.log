@@ -1,0 +1,11 @@
+# Journal réel — migrate import sur le corpus synthétique — 2026-12-09T21:20Z
+$ dotnet run --project src/Mgr.Cli -- import corpus/synthetique/j1a-st/Projet_ST_Fictif.L5X --sortie <tmp>
+Source      : Projet_ST_Fictif.L5X (7469 octets)
+SHA-256     : ccbf2a2796dbddc72c66f8484052ca69d0bd5af2a16995332a591640302c4555
+Adaptateur  : Logix5000 0.1.0-j1a
+Contrôleur  : Station_Fictive (1756-L83E, v33.00)
+Inventaire  : ANALYSE=15
+Diagnostics : 0 erreur(s), 0 avertissement(s)
+Sorties     : <tmp> (inventaire.json, ir.json, manifeste.json)
+Statut      : NON QUALIFIÉ (import et IR uniquement)
+code retour : 0

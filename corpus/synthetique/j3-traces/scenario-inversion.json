@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "scenario": "inversion-fictive",
+  "periodMs": 100,
+  "program": "Demo",
+  "routine": "Principal",
+  "initial": {},
+  "observables": ["Relais"],
+  "inputs": [{ "Demande": false }, { "Demande": true }, { "Demande": false }]
+}

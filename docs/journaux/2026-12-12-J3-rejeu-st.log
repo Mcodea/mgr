@@ -1,0 +1,53 @@
+Linux x86_64, SDK 10.0.100, révision du lot b58475e
+
+Base 34104b0, dotnet test -c Release --no-build
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   310, Skipped:     0, Total:   310, Duration: 3 s - Mgr.Core.Tests.dll (net10.0)
+
+dotnet build -c Release --no-restore
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:22.55
+
+dotnet test -c Release --no-build
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   321, Skipped:     0, Total:   321, Duration: 3 s - Mgr.Core.Tests.dll (net10.0)
+
+Rejeu et comparaison CLI sur le corpus synthétique
+rejouer-st → 0, INTERPRETEUR_INTERNE, Relais=true/false/true
+comparer-traces source.json → 0, AUCUN_ÉCART_OBSERVÉ
+comparer-traces cible-mutee.json → 4, DIVERGENCE_DÉMONTRÉE
+  cycle 1, Relais, source false, cible true
+
+Cas synthétiques de la relecture indépendante
+persist             code= 0 OK
+assumption_after    code= 3 OK
+error_after         code= 3 OK
+overflow_after      code= 3 OK
+missing_shape       code= 3 OK
+change_type         code= 3 OK
+unknown_input       code= 3 OK
+input_initial       code= 3 OK
+wrong_case          code= 3 OK
+array_scalar        code= 3 OK
+unknown_routine_child code= 3 OK
+missing_body        code= 3 OK
+unknown_tag_kind    code= 3 OK
+empty_obs           code= 3 OK
+uninitialized       code= 3 OK
+malformed_json      code= 3 OK
+provenance_compare  code= 4 OK
+wrong_origin        code= 3 OK
+bad_hash            code= 3 OK
+bilan : 19/19 cas conformes
+
+python3 tools/check_repo.py
+OK : contrôles de dépôt réussis
+
+python3 tools/gen_tracabilite.py --check
+OK : matrice de traçabilité à jour

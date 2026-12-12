@@ -1,0 +1,35 @@
+Linux x86_64, SDK 10.0.100 ; révision du lot 6b3bc36
+
+Base c10682d, dotnet test -c Release --no-build
+
+Test Run Successful.
+Total tests: 292
+     Passed: 292
+ Total time: 3.8928 Seconds
+
+dotnet build -c Release --no-restore
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:20.74
+
+dotnet test -c Release --no-build
+Test run for /workspace/mgr/tests/Mgr.Core.Tests/bin/Release/net10.0/Mgr.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   298, Skipped:     0, Total:   298, Duration: 2 s - Mgr.Core.Tests.dll (net10.0)
+
+migrate plan-cible corpus/synthetique/j1a-st/Projet_ST_Fictif.L5X --sortie /tmp/mgr-smoke-plan
+Plan cible : /tmp/mgr-smoke-plan/plan-cible.json
+Statut : BLOQUE — 3 appel(s) ST recensé(s), aucun programme cible généré.
+
+python3 tools/check_repo.py
+OK : contrôles de dépôt réussis
+
+python3 tools/gen_tracabilite.py --check
+OK : matrice de traçabilité à jour
