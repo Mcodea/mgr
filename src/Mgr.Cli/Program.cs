@@ -20,25 +20,14 @@ public static class Program
     {
         if (args.Length == 1 && args[0] is "--version" or "-v") { stdout.WriteLine($"migrate {ToolVersion}"); return ExitOk; }
         if (args.Length == 0 || args[0] is "help" or "--help" or "-h") { Usage(stdout); return args.Length == 0 ? ExitUsage : ExitOk; }
-        if (args[0] == "import") return Import(args[1..], stdout, stderr);
-        if (args[0] == "contract") return Contract(args[1..], stdout, stderr);
-        stderr.WriteLine($"commande inconnue : {args[0]}");
-        Usage(stderr);
-        return ExitUsage;
-    }
-
-    private static void Usage(TextWriter w)
-    {
-        w.WriteLine("Usage : migrate import <fichier source> [--sortie <dossier>]");
-        w.WriteLine("        migrate contract <fichier source> [--sortie <dossier>]   (contrat d'équivalence : BROUILLON, non approuvé)");
-        w.WriteLine("        migrate --version");
-        w.WriteLine("Produit inventaire.json, ir.json et manifeste.json (SHA-256). Aucune migration n'est qualifiée par cette commande.");
-    }
-
-    private static int Contract(string[] args, TextWriter stdout, TextWriter stderr)
-    {
+        if (args[0] is not ("import" or "contract" or "plan-cible"))
+        {
+            stderr.WriteLine($"commande inconnue : {args[0]}");
+            Usage(stderr);
+            return ExitUsage;
+        }
         string? file = null, outDir = null;
-        for (int i = 0; i < args.Length; i++)
+        for (int i = 1; i < args.Length; i++)
         {
             if (args[i] is "--sortie" or "-o")
             {
@@ -51,6 +40,25 @@ public static class Program
         if (file is null) { Usage(stderr); return ExitUsage; }
         outDir ??= Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, Path.GetFileNameWithoutExtension(file) + ".migrate");
 
+        return args[0] switch
+        {
+            "import" => Import(file, outDir, stdout, stderr),
+            "contract" => Contract(file, outDir, stdout, stderr),
+            _ => TargetPlanCommand.Run(file, outDir, stdout, stderr)
+        };
+    }
+
+    private static void Usage(TextWriter w)
+    {
+        w.WriteLine("Usage : migrate import <fichier source> [--sortie <dossier>]");
+        w.WriteLine("        migrate contract <fichier source> [--sortie <dossier>]   (contrat d'équivalence : BROUILLON, non approuvé)");
+        w.WriteLine("        migrate plan-cible <fichier source> [--sortie <dossier>]   (brouillon structurel, appels ST pour la cible M580 standard)");
+        w.WriteLine("        migrate --version");
+        w.WriteLine("La commande import produit inventaire.json, ir.json et manifeste.json (SHA-256). Aucune migration n'est qualifiée par cette commande.");
+    }
+
+    private static int Contract(string file, string outDir, TextWriter stdout, TextWriter stderr)
+    {
         Mgr.Core.Equivalence.EquivalenceContract contract;
         try { contract = Mgr.Core.Equivalence.EquivalenceContractBuilder.Build(new ImportService(Adapters()).ImportFile(file)); }
         catch (ImportException ex) { stderr.WriteLine($"ÉCHEC : {ex.Message}"); return ExitImportError; }
@@ -66,22 +74,8 @@ public static class Program
         return ExitOk;
     }
 
-    private static int Import(string[] args, TextWriter stdout, TextWriter stderr)
+    private static int Import(string file, string outDir, TextWriter stdout, TextWriter stderr)
     {
-        string? file = null, outDir = null;
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (args[i] is "--sortie" or "-o")
-            {
-                if (i + 1 >= args.Length) { stderr.WriteLine("--sortie attend un dossier"); return ExitUsage; }
-                outDir = args[++i];
-            }
-            else if (file is null && !args[i].StartsWith('-')) file = args[i];
-            else { stderr.WriteLine($"argument inattendu : {args[i]}"); return ExitUsage; }
-        }
-        if (file is null) { Usage(stderr); return ExitUsage; }
-        outDir ??= Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, Path.GetFileNameWithoutExtension(file) + ".migrate");
-
         ImportOutcome outcome;
         try
         {

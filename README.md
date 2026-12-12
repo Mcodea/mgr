@@ -12,6 +12,14 @@ dotnet run --project src/Mgr.Cli -- import corpus/synthetique/j1a-st/Projet_ST_F
 ```
 Sorties : `inventaire.json`, `ir.json`, `manifeste.json` (empreintes SHA-256).
 
+Pour préparer la revue des appels ST avant migration vers un M580 standard :
+
+```sh
+dotnet run --project src/Mgr.Cli -- plan-cible corpus/synthetique/j1a-st/Projet_ST_Fictif.L5X --sortie sortie/
+```
+
+Le fichier `plan-cible.json` localise les appels, indique les références source disponibles et conserve les diagnostics d’import. Le plan reste bloqué en l’absence de règles de conversion démontrées. [Périmètre du plan cible](docs/adr/0002-plan-cible-structurel.md).
+
 - Cahier des charges de référence : `docs/PROMPT_MAITRE.md`
 - Reprise de travail entre agents : `docs/HANDOFF.md`
 - Risques : `docs/RISQUES.md` — Seuils proposés (non approuvés) : `docs/SEUILS.md`
