@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- CORPUS SYNTHÉTIQUE — projet entièrement fictif écrit à la main par un agent (2026-12-09).
+     Il n'a PAS été exporté par Studio 5000 / Logix Designer et n'a jamais été importé dans cet outil.
+     Sa structure suit la documentation publique du format L5X ; son importabilité réelle n'est pas démontrée. -->
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="33.00" TargetName="Station_Fictive" TargetType="Controller" ContainsContext="false" ExportDate="Wed Dec 09 00:00:00 2026" ExportOptions="NoRawData L5KData DecoratedData ForceProtectedEncoding AllProjDocTrans">
+  <Controller Use="Target" Name="Station_Fictive" ProcessorType="1756-L83E" MajorRev="33" MinorRev="11" ProjectCreationDate="Wed Dec 09 00:00:00 2026" LastModifiedDate="Wed Dec 09 00:00:00 2026">
+    <Description><![CDATA[Station de pompage fictive — corpus de test J1a]]></Description>
+    <DataTypes>
+      <DataType Name="UDT_Pompe" Family="NoFamily" Class="User">
+        <Description><![CDATA[Pompe fictive]]></Description>
+        <Members>
+          <Member Name="ZZZZZZZZZZUDT_Pompe0" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="true" ExternalAccess="Read/Write"/>
+          <Member Name="Marche" DataType="BIT" Dimension="0" Radix="Decimal" Hidden="false" Target="ZZZZZZZZZZUDT_Pompe0" BitNumber="0" ExternalAccess="Read/Write">
+            <Description><![CDATA[Ordre de marche]]></Description>
+          </Member>
+          <Member Name="Defaut" DataType="BIT" Dimension="0" Radix="Decimal" Hidden="false" Target="ZZZZZZZZZZUDT_Pompe0" BitNumber="1" ExternalAccess="Read/Write"/>
+          <Member Name="Debit" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write"/>
+          <Member Name="Demarrages" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write"/>
+        </Members>
+      </DataType>
+    </DataTypes>
+    <AddOnInstructionDefinitions>
+      <AddOnInstructionDefinition Name="AOI_Echelle" Revision="1.0" ExecutePrescan="false" ExecutePostscan="false" ExecuteEnableInFalse="false" CreatedDate="2026-12-09T00:00:00.000Z" CreatedBy="fictif" EditedDate="2026-12-09T00:00:00.000Z" EditedBy="fictif" SoftwareRevision="v33.00">
+        <Description><![CDATA[Mise à l'échelle linéaire fictive]]></Description>
+        <Parameters>
+          <Parameter Name="EnableIn" TagType="Base" DataType="BOOL" Usage="Input" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only"/>
+          <Parameter Name="EnableOut" TagType="Base" DataType="BOOL" Usage="Output" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only"/>
+          <Parameter Name="Brut" TagType="Base" DataType="DINT" Usage="Input" Radix="Decimal" Required="true" Visible="true" ExternalAccess="Read/Write"/>
+          <Parameter Name="Mesure" TagType="Base" DataType="REAL" Usage="Output" Radix="Float" Required="true" Visible="true" ExternalAccess="Read Only"/>
+        </Parameters>
+        <LocalTags>
+          <LocalTag Name="Gain" DataType="REAL" Radix="Float" ExternalAccess="None">
+            <DefaultData Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="0.01"/></DefaultData>
+          </LocalTag>
+        </LocalTags>
+        <Routines>
+          <Routine Name="Logic" Type="ST">
+            <STContent>
+              <Line Number="0"><![CDATA[// Mise à l'échelle (fictif)]]></Line>
+              <Line Number="1"><![CDATA[Mesure := DINT_TO_REAL(Brut) * Gain;]]></Line>
+            </STContent>
+          </Routine>
+        </Routines>
+      </AddOnInstructionDefinition>
+    </AddOnInstructionDefinitions>
+    <Tags>
+      <Tag Name="P101" TagType="Base" DataType="UDT_Pompe" Constant="false" ExternalAccess="Read/Write">
+        <Description><![CDATA[Pompe fictive 101]]></Description>
+      </Tag>
+      <Tag Name="Capteur_Brut" TagType="Base" DataType="DINT" Radix="Decimal" Constant="false" ExternalAccess="Read/Write">
+        <Data Format="Decorated"><DataValue DataType="DINT" Radix="Decimal" Value="0"/></Data>
+      </Tag>
+      <Tag Name="Seuil_Debit" TagType="Base" DataType="REAL" Radix="Float" Constant="false" ExternalAccess="Read/Write">
+        <Data Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="12.5"/></Data>
+      </Tag>
+      <Tag Name="Debit_P101" TagType="Alias" AliasFor="P101.Debit" Radix="Float" ExternalAccess="Read/Write"/>
+    </Tags>
+    <Programs>
+      <Program Name="Pompage" TestEdits="false" MainRoutineName="Principal" Disabled="false" UseAsFolder="false">
+        <Tags>
+          <Tag Name="Tempo_Demarrage" TagType="Base" DataType="FBD_TIMER" Constant="false" ExternalAccess="Read/Write"/>
+          <Tag Name="Echelle_1" TagType="Base" DataType="AOI_Echelle" Constant="false" ExternalAccess="Read/Write"/>
+          <Tag Name="Compteur" TagType="Base" DataType="DINT" Radix="Decimal" Constant="false" ExternalAccess="Read/Write">
+            <Data Format="Decorated"><DataValue DataType="DINT" Radix="Decimal" Value="0"/></Data>
+          </Tag>
+          <Tag Name="Demande" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write">
+            <Data Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="0"/></Data>
+          </Tag>
+        </Tags>
+        <Routines>
+          <Routine Name="Principal" Type="ST">
+            <Description><![CDATA[Routine principale fictive]]></Description>
+            <STContent>
+              <Line Number="0"><![CDATA[(* Temporisation de démarrage : 5 s *)]]></Line>
+              <Line Number="1"><![CDATA[Tempo_Demarrage.PRE := 5000;]]></Line>
+              <Line Number="2"><![CDATA[Tempo_Demarrage.TimerEnable := Demande AND NOT P101.Defaut;]]></Line>
+              <Line Number="3"><![CDATA[TONR(Tempo_Demarrage);]]></Line>
+              <Line Number="4"><![CDATA[]]></Line>
+              <Line Number="5"><![CDATA[Echelle_1.Brut := Capteur_Brut;]]></Line>
+              <Line Number="6"><![CDATA[AOI_Echelle(Echelle_1, Capteur_Brut, P101.Debit);]]></Line>
+              <Line Number="7"><![CDATA[]]></Line>
+              <Line Number="8"><![CDATA[IF Tempo_Demarrage.DN AND NOT P101.Marche THEN]]></Line>
+              <Line Number="9"><![CDATA[    P101.Marche := 1;]]></Line>
+              <Line Number="10"><![CDATA[    P101.Demarrages := P101.Demarrages + 1;]]></Line>
+              <Line Number="11"><![CDATA[ELSIF NOT Demande OR P101.Defaut THEN]]></Line>
+              <Line Number="12"><![CDATA[    P101.Marche := 0;]]></Line>
+              <Line Number="13"><![CDATA[END_IF;]]></Line>
+              <Line Number="14"><![CDATA[]]></Line>
+              <Line Number="15"><![CDATA[IF P101.Marche AND (Debit_P101 < Seuil_Debit) THEN]]></Line>
+              <Line Number="16"><![CDATA[    Compteur := Compteur + 1;]]></Line>
+              <Line Number="17"><![CDATA[ELSE]]></Line>
+              <Line Number="18"><![CDATA[    Compteur := 0;]]></Line>
+              <Line Number="19"><![CDATA[END_IF;]]></Line>
+            </STContent>
+          </Routine>
+        </Routines>
+      </Program>
+    </Programs>
+    <Tasks>
+      <Task Name="Tache_100ms" Type="PERIODIC" Rate="100" Priority="10" Watchdog="500" DisableUpdateOutputs="false" InhibitTask="false">
+        <ScheduledPrograms>
+          <ScheduledProgram Name="Pompage"/>
+        </ScheduledPrograms>
+      </Task>
+    </Tasks>
+  </Controller>
+</RSLogix5000Content>

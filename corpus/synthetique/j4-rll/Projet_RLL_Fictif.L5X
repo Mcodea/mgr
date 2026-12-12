@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- CORPUS SYNTHÉTIQUE — projet entièrement fictif écrit à la main par un agent (2026-12-10).
+     Il n'a PAS été exporté par Studio 5000 et n'a jamais été importé dans cet outil ni dans Studio 5000.
+     Sa structure suit la documentation publique du format L5X ; son importabilité réelle n'est pas démontrée. -->
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="33.00" TargetName="Convoyeur_Fictif" TargetType="Controller" ContainsContext="false" ExportDate="Thu Dec 10 00:00:00 2026" ExportOptions="NoRawData L5KData DecoratedData">
+  <Controller Use="Target" Name="Convoyeur_Fictif" ProcessorType="1756-L83E" MajorRev="33" MinorRev="11">
+    <Tags>
+      <Tag Name="Bouton_Marche" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+      <Tag Name="Bouton_Arret" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+      <Tag Name="Moteur" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+      <Tag Name="Consigne" TagType="Base" DataType="DINT" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+      <Tag Name="Mesure" TagType="Base" DataType="DINT" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+    </Tags>
+    <Programs>
+      <Program Name="Convoyeur" TestEdits="false" MainRoutineName="Principal" Disabled="false" UseAsFolder="false">
+        <Tags>
+          <Tag Name="Tempo" TagType="Base" DataType="TIMER" Constant="false" ExternalAccess="Read/Write"/>
+          <Tag Name="Pieces" TagType="Base" DataType="COUNTER" Constant="false" ExternalAccess="Read/Write"/>
+          <Tag Name="Impulsion" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+          <Tag Name="Mem_Front" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"/>
+        </Tags>
+        <Routines>
+          <Routine Name="Principal" Type="RLL">
+            <RLLContent>
+              <Rung Number="0" Type="N">
+                <Comment><![CDATA[Auto-maintien du moteur]]></Comment>
+                <Text><![CDATA[[XIC(Bouton_Marche) ,XIC(Moteur) ]XIO(Bouton_Arret)OTE(Moteur);]]></Text>
+              </Rung>
+              <Rung Number="1" Type="N">
+                <Text><![CDATA[XIC(Moteur)TON(Tempo,?,0);]]></Text>
+              </Rung>
+              <Rung Number="2" Type="N">
+                <Text><![CDATA[XIC(Impulsion)ONS(Mem_Front)CTU(Pieces,100,0);]]></Text>
+              </Rung>
+              <Rung Number="3" Type="N">
+                <Text><![CDATA[GRT(Mesure,Consigne)JSR(Alarme,0);]]></Text>
+              </Rung>
+              <Rung Number="4" Type="N">
+                <Text><![CDATA[XIC(Tempo.DN)MOV(Consigne,Mesure)[OTL(Moteur) ,OTU(Moteur) ];]]></Text>
+              </Rung>
+            </RLLContent>
+          </Routine>
+          <Routine Name="Alarme" Type="RLL">
+            <RLLContent>
+              <Rung Number="0" Type="N">
+                <Text><![CDATA[NOP();]]></Text>
+              </Rung>
+            </RLLContent>
+          </Routine>
+        </Routines>
+      </Program>
+    </Programs>
+    <Tasks>
+      <Task Name="Tache_Continue" Type="CONTINUOUS" Priority="10" Watchdog="500" DisableUpdateOutputs="false" InhibitTask="false">
+        <ScheduledPrograms>
+          <ScheduledProgram Name="Convoyeur"/>
+        </ScheduledPrograms>
+      </Task>
+    </Tasks>
+  </Controller>
+</RSLogix5000Content>

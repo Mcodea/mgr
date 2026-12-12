@@ -1,10 +1,6 @@
-# HANDOFF — 2026-12-09 (UTC)
-De : Claude (Sonnet 5.5, palier P1 par défaut)   Vers : prochain agent disponible
-Jalon courant : J0 (partiel)   Branche : main   Dernier commit : voir `git log -1`
-État réel des tests : `python3 tools/check_repo.py` → voir résultat de la session ; aucun test .NET (SDK absent).
-Fait : squelette du dépôt, prompt maître v2.1, fichiers d'amorçage, risques, seuils proposés, CI de contrôle.
-En cours, non terminé : ADR-0001 (pile technique), questions D-01…D-09 à poser à l'utilisateur, `docs/SDK_CAPACITES.md`, `docs/COMPATIBILITE.md`, revue de littérature.
-Prochaine action concrète : sur un poste avec .NET LTS installé, créer la solution (`src/Mgr.Core`, `src/Mgr.Cli`, `tests/`) et démarrer J1a avec un L5X fictif ST.
-Pièges découverts : le jeton GitHub de l'environnement Claude était invalide ; le dépôt distant n'existe pas encore ; aucun .NET ici.
-Décisions en attente de l'utilisateur : réponses D-01…D-09 ; dépôt public `Mcodea/mgr` créé ; push J0 effectué.
-Palier recommandé pour la suite : P1 pour la structure de la solution, P2 dès les règles de conversion.
+# HANDOFF — 2026-12-12 UTC
+De : Codex, GPT-6.2 Astra, travail de type P1. Branche : agent/codex/J1b-plan-cible ; base Claude c10682d ; code testé 6b3bc36.
+
+J1b : `migrate plan-cible` produit le brouillon pour le profil M580 standard. Sur le corpus ST synthétique : 3 appels recensés, statut BLOQUE. 298 tests réussis sous Linux, 0 échec, 0 ignoré ; journal : `docs/journaux/2026-12-12-J1b-plan-cible.log`. La protection contre une collision avec le chemin source (dont lien symbolique Linux) a été corrigée après relecture.
+
+Prochaine action : partir de `docs/adr/0002-plan-cible-structurel.md` et du catalogue source pour documenter une première correspondance ST avec références des deux côtés et profils versionnés. Les appels sans correspondance démontrée restent bloqués. Pour franchir J1b, il manque un export XEF fictif de référence et un import/build réel dans Control Expert. Voir `docs/QUESTIONS_UTILISATEUR.md` pour les dépendances. Palier recommandé : P2 pour une première règle, P3 pour sa relecture indépendante.

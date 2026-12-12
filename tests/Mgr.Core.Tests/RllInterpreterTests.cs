@@ -1,0 +1,230 @@
+using Mgr.Adapters.Logix;
+using Mgr.Core.Exec;
+using Mgr.Core.Import;
+using Mgr.Core.Ir;
+
+namespace Mgr.Core.Tests;
+
+/// <summary>
+/// Exécution ladder (XIC, XIO, OTE, OTL, OTU) sur l'IR ; actions d'exécution relues dans 1756-RM018B p. 83-89
+/// (tableaux « Condition/State / Action Taken »). Le reste du ladder n'est pas modélisé (Unsupported).
+/// </summary>
+[Trait("Exigence", "EX-EQV-05")]
+[Trait("Exigence", "R-08")]
+public class RllInterpreterTests
+{
+    private static string Tag(string n, string t = "BOOL") => TestData.Tag(n, t);
+
+    private static IrRoutine Routine(string tags, params string[] rungs)
+    {
+        var rs = string.Concat(rungs.Select((r, i) => $"<Rung Number=\"{i}\" Type=\"N\"><Text><![CDATA[{r}]]></Text></Rung>"));
+        byte[] b = TestData.L5x($"<Programs><Program Name=\"P\" MainRoutineName=\"R\"><Tags>{tags}</Tags><Routines><Routine Name=\"R\" Type=\"RLL\"><RLLContent>{rs}</RLLContent></Routine></Routines></Program></Programs>");
+        return new ImportService([new LogixL5xAdapter()]).Import(b, "t.L5X").Ir.Programs.Single().Routines.Single();
+    }
+
+    private static bool B(IrInterpreter it, string k) => ((BoolValue)it.State.Get(k)!).V;
+    private static void Set(IrInterpreter it, string k, bool v) => it.State.Set(k, new BoolValue(v));
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, false)]
+    public void Xic_xio_ote_table_de_verite(bool a, bool b, bool expected)
+    {
+        var r = Routine(Tag("a") + Tag("b") + Tag("o"), "XIC(a)XIO(b)OTE(o);");
+        var it = new IrInterpreter();
+        Set(it, "a", a); Set(it, "b", b);
+        var res = it.Run(r);
+        Assert.Equal(RunStatus.Completed, res.Status);
+        Assert.Equal(expected, B(it, "o"));
+    }
+
+    [Fact]
+    public void Ote_efface_le_bit_quand_le_rung_est_faux()
+    {
+        var r = Routine(Tag("a") + Tag("o"), "XIC(a)OTE(o);");
+        var it = new IrInterpreter();
+        Set(it, "a", true); it.Run(r);
+        Assert.True(B(it, "o"));
+        Set(it, "a", false); it.Run(r);
+        Assert.False(B(it, "o"));
+    }
+
+    [Fact]
+    public void Otl_et_otu_ne_changent_rien_quand_le_rung_est_faux()
+    {
+        var r = Routine(Tag("a") + Tag("l") + Tag("u"), "XIC(a)OTL(l)OTU(u);");
+        var it = new IrInterpreter();
+        Set(it, "l", false); Set(it, "u", true); Set(it, "a", false);
+        it.Run(r);
+        Assert.False(B(it, "l")); Assert.True(B(it, "u"));
+        Set(it, "a", true); it.Run(r);
+        Assert.True(B(it, "l")); Assert.False(B(it, "u"));
+        Set(it, "a", false); it.Run(r); // verrouillage conservé
+        Assert.True(B(it, "l"));
+    }
+
+    [Fact]
+    public void Branches_en_parallele_ou_logique_et_hypothese_d_ordre()
+    {
+        var r = Routine(Tag("a") + Tag("b") + Tag("c") + Tag("o"), "[XIC(a),XIC(b)XIC(c)]OTE(o);");
+        foreach ((bool a, bool b, bool c, bool exp) in new[] { (false, false, false, false), (true, false, false, true), (false, true, false, false), (false, true, true, true) })
+        {
+            var it = new IrInterpreter();
+            Set(it, "a", a); Set(it, "b", b); Set(it, "c", c);
+            var res = it.Run(r);
+            Assert.Equal(exp, B(it, "o"));
+            Assert.Contains("ORDRE_D_EXECUTION_DES_JAMBES_DE_BRANCHE_NON_VERIFIE", res.Assumptions);
+        }
+    }
+
+    [Fact]
+    public void Branche_apres_une_entree_fausse_herite_de_la_condition_du_rung()
+    {
+        var r = Routine(Tag("a") + Tag("b") + Tag("c") + Tag("o"), "XIC(a)[XIC(b),XIC(c)]OTE(o);");
+        var it = new IrInterpreter();
+        Set(it, "a", false); Set(it, "b", true); Set(it, "c", true);
+        it.Run(r);
+        Assert.False(B(it, "o"));
+        Set(it, "a", true); it.Run(r);
+        Assert.True(B(it, "o"));
+    }
+
+    [Fact]
+    public void Prescan_efface_ote_et_ne_touche_ni_otl_ni_otu_postscan_idem()
+    {
+        var r = Routine(Tag("a") + Tag("e") + Tag("l") + Tag("u"), "XIC(a)OTE(e)OTL(l)OTU(u);");
+        foreach (var mode in new[] { ScanMode.Prescan, ScanMode.Postscan })
+        {
+            var it = new IrInterpreter();
+            Set(it, "a", true); Set(it, "e", true); Set(it, "l", false); Set(it, "u", true);
+            var res = it.Run(r, mode);
+            Assert.Equal(RunStatus.Completed, res.Status);
+            Assert.False(B(it, "e"));
+            Assert.False(B(it, "l"));
+            Assert.True(B(it, "u"));
+        }
+    }
+
+    [Fact]
+    public void Instruction_non_modelisee_inconnue_ou_rung_non_analyse_arrete_l_execution()
+    {
+        var it = new IrInterpreter();
+        var ton = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)TON(T,?,?);");
+        Assert.Equal(RunStatus.Unsupported, it.Run(ton).Status);
+        var mov = Routine(Tag("a") + TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT"), "XIC(a)MOV(x,y);");
+        var res = it.Run(mov);
+        Assert.Equal(RunStatus.Unsupported, res.Status);
+        Assert.Contains("MOV", res.Message);
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine(Tag("a"), "XIC(a"), ScanMode.Normal).Status);
+    }
+
+    [Fact]
+    public void Operande_non_booleen_ou_non_resolu_non_pris_en_charge()
+    {
+        var it = new IrInterpreter();
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine(TestData.Tag("x", "DINT"), "XIC(x);")).Status);
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine("", "XIC(ghost);")).Status);
+    }
+
+    [Fact]
+    public void Prescan_non_modelise_hors_ladder()
+    {
+        var it = new IrInterpreter();
+        var st = new IrRoutine("R", "ST", "ANALYSEE", null, []);
+        Assert.Equal(RunStatus.Unsupported, it.Run(st, ScanMode.Prescan).Status);
+    }
+
+    // ----- compteurs : organigrammes RM018B (CTU p. 99-100, CTD p. 94-95), RES p. 105-106 -----
+
+    private static long L(IrInterpreter it, string k) => ((IntValue)it.State.Get(k)!).V;
+    private static void SetL(IrInterpreter it, string k, long v) => it.State.Set(k, new IntValue("DINT", v));
+
+    [Fact]
+    public void Ctu_compte_les_fronts_montants_et_positionne_dn()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)CTU(C,2,0);");
+        var it = new IrInterpreter();
+        SetL(it, "C.PRE", 2); SetL(it, "C.ACC", 0);
+        Set(it, "a", true); it.Run(r);
+        Assert.Equal(1, L(it, "C.ACC")); Assert.True(B(it, "C.CU")); Assert.False(B(it, "C.DN"));
+        it.Run(r); // rung toujours vrai : pas de nouveau front
+        Assert.Equal(1, L(it, "C.ACC"));
+        Set(it, "a", false); it.Run(r);
+        Assert.False(B(it, "C.CU")); Assert.Equal(1, L(it, "C.ACC"));
+        Set(it, "a", true); var res = it.Run(r);
+        Assert.Equal(2, L(it, "C.ACC")); Assert.True(B(it, "C.DN"));
+        Assert.Contains("PRESET_ET_ACCUM_OPERANDES_IGNORES_VALEURS_DU_TAG_UTILISEES", res.Assumptions);
+        Set(it, "a", false); it.Run(r);
+        Assert.True(B(it, "C.DN")); // DN conservé tant que ACC >= PRE
+    }
+
+    [Fact]
+    public void Ctu_prescan_positionne_cu_pour_eviter_l_increment_du_premier_balayage()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)CTU(C,5,0);");
+        var it = new IrInterpreter();
+        SetL(it, "C.PRE", 5); SetL(it, "C.ACC", 0); Set(it, "a", true);
+        it.Run(r, ScanMode.Prescan);
+        Assert.True(B(it, "C.CU"));
+        it.Run(r);
+        Assert.Equal(0, L(it, "C.ACC"));
+    }
+
+    [Fact]
+    public void Ctd_decremente_sur_front_montant_dn_selon_acc_et_pre()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)CTD(C,0,0);");
+        var it = new IrInterpreter();
+        SetL(it, "C.PRE", 0); SetL(it, "C.ACC", 2); Set(it, "a", true);
+        it.Run(r);
+        Assert.Equal(1, L(it, "C.ACC")); Assert.True(B(it, "C.CD")); Assert.True(B(it, "C.DN")); // ACC(1) >= PRE(0)
+        Set(it, "a", false); it.Run(r); Set(it, "a", true); it.Run(r);
+        Assert.Equal(0, L(it, "C.ACC"));
+        Set(it, "a", false); it.Run(r); Set(it, "a", true); it.Run(r);
+        Assert.Equal(-1, L(it, "C.ACC")); Assert.False(B(it, "C.DN")); // ACC(-1) < PRE(0)
+    }
+
+    [Fact]
+    public void Res_efface_acc_et_bits_seulement_si_le_rung_est_vrai()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)RES(C);");
+        var it = new IrInterpreter();
+        SetL(it, "C.ACC", 7); Set(it, "C.DN", true); Set(it, "C.CU", true);
+        Set(it, "a", false); it.Run(r);
+        Assert.Equal(7, L(it, "C.ACC"));
+        Set(it, "a", true); var res = it.Run(r);
+        Assert.Equal(0, L(it, "C.ACC")); Assert.False(B(it, "C.DN")); Assert.False(B(it, "C.CU"));
+        Assert.Contains("RES_EFFACE_ACC_ET_TOUS_LES_BITS_D_ETAT_DE_LA_STRUCTURE", res.Assumptions);
+    }
+
+    [Fact]
+    public void Depassement_de_acc_et_type_non_modelise_arretent_l_execution()
+    {
+        var it = new IrInterpreter();
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)CTU(C,5,0);");
+        SetL(it, "C.PRE", 5); SetL(it, "C.ACC", int.MaxValue); Set(it, "a", true);
+        var res = it.Run(r);
+        Assert.Equal(RunStatus.Unsupported, res.Status);
+        Assert.Contains("dépassement", res.Message);
+        var t = Routine(Tag("a") + TestData.Tag("T", "CONTROL"), "XIC(a)RES(T);");
+        Assert.Equal(RunStatus.Unsupported, it.Run(t).Status);
+    }
+
+    [Fact]
+    public void Ov_ou_un_actif_inhibe_la_mise_a_jour_de_dn()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("C", "COUNTER"), "XIC(a)CTU(C,1,0);");
+        var it = new IrInterpreter();
+        SetL(it, "C.PRE", 1); SetL(it, "C.ACC", 0); Set(it, "C.OV", true); Set(it, "C.DN", false); Set(it, "a", true);
+        it.Run(r);
+        Assert.Equal(1, L(it, "C.ACC"));
+        Assert.False(B(it, "C.DN")); // ACC >= PRE mais OV actif : DN non touché
+
+        var it2 = new IrInterpreter();
+        SetL(it2, "C.PRE", 1); SetL(it2, "C.ACC", 0); Set(it2, "C.UN", true); Set(it2, "C.DN", false); Set(it2, "a", true);
+        it2.Run(r);
+        Assert.False(B(it2, "C.DN")); // UN actif : DN non touché non plus
+    }
+}
