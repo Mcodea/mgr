@@ -1,0 +1,45 @@
+Linux x86_64, SDK 10.0.100, révision du lot d1c939b
+
+Base 448dad0, dotnet test -c Release --no-build
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   298, Skipped:     0, Total:   298, Duration: 2 s - Mgr.Core.Tests.dll (net10.0)
+
+dotnet build -c Release --no-restore
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:07.82
+
+dotnet test -c Release --no-build
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   310, Skipped:     0, Total:   310, Duration: 3 s - Mgr.Core.Tests.dll (net10.0)
+
+Exécutions CLI sur corpus synthétique
+comparer-traces source.json source.json → 0, AUCUN_ÉCART_OBSERVÉ
+comparer-traces source.json cible-mutee.json → 4, DIVERGENCE_DÉMONTRÉE
+  cycle 1, Relais, source false, cible true
+
+Cas synthétiques de la relecture indépendante
+identique        code= 0 OK
+difference       code= 4 OK
+entree_tardive   code= 3 OK
+cycle_vide       code= 3 OK
+observable_vide  code= 3 OK
+type_tardif      code= 3 OK
+absent_tardif    code= 3 OK
+doublon          code= 3 OK
+utf8             code= 3 OK
+surrogate        code= 3 OK
+nom_surrogate    code= 3 OK
+chemin_vide      code= 2 OK
+bilan: 12/12 cas conformes
+
+python3 tools/check_repo.py
+OK : contrôles de dépôt réussis
+
+python3 tools/gen_tracabilite.py --check
+OK : matrice de traçabilité à jour

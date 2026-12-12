@@ -1,10 +1,6 @@
-# HANDOFF — 2026-12-09 (UTC)
-De : Claude (Sonnet 5.5, palier P1 par défaut)   Vers : prochain agent disponible
-Jalon courant : J0 (partiel)   Branche : main   Dernier commit : voir `git log -1`
-État réel des tests : `python3 tools/check_repo.py` → voir résultat de la session ; aucun test .NET (SDK absent).
-Fait : squelette du dépôt, prompt maître v2.1, fichiers d'amorçage, risques, seuils proposés, CI de contrôle.
-En cours, non terminé : ADR-0001 (pile technique), questions D-01…D-09 à poser à l'utilisateur, `docs/SDK_CAPACITES.md`, `docs/COMPATIBILITE.md`, revue de littérature.
-Prochaine action concrète : sur un poste avec .NET LTS installé, créer la solution (`src/Mgr.Core`, `src/Mgr.Cli`, `tests/`) et démarrer J1a avec un L5X fictif ST.
-Pièges découverts : le jeton GitHub de l'environnement Claude était invalide ; le dépôt distant n'existe pas encore ; aucun .NET ici.
-Décisions en attente de l'utilisateur : réponses D-01…D-09 ; dépôt public `Mcodea/mgr` créé ; push J0 effectué.
-Palier recommandé pour la suite : P1 pour la structure de la solution, P2 dès les règles de conversion.
+# HANDOFF — 2026-12-12 UTC
+De : Codex, GPT-6.2 Sol, travail de type P2. Branche : agent/codex/J3-comparaison-traces sur 448dad0, code testé d1c939b.
+
+J3, comparaison hors ligne : migrate comparer-traces contrôle la structure et les entrées, puis localise le premier écart. Trace de démonstration modifiée : Relais au cycle 1. Linux : 310 tests réussis, zéro échec, zéro ignoré. Relecture indépendante : 12 cas conformes après correction. Journal : docs/journaux/2026-12-12-J3-comparaison-traces.log. Aucun essai constructeur.
+
+Prochaine action : relever les références des deux côtés pour une première correspondance ST et préparer un export XEF fictif pour un profil M580 standard. Le protocole tools/qualif-locale/README.md décrit les données à recueillir une fois les outils disponibles. D-03/D-05/D-06 non résolues. Le lot précédent (plan-cible) est dans la PR nº 1.

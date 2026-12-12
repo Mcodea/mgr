@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Mgr.Adapters.Logix/Mgr.Adapters.Logix.csproj" />
+    <Project Path="src/Mgr.Cli/Mgr.Cli.csproj" />
+    <Project Path="src/Mgr.Core/Mgr.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Mgr.Core.Tests/Mgr.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "scenario": "inversion-fictive",
+  "periodMs": 100,
+  "origin": { "execution": "SYNTHETIQUE", "toolVersion": "fixture-manuelle-1" },
+  "cycles": [
+    { "cycle": 0, "inputs": { "Demande": false }, "observables": { "Relais": true } },
+    { "cycle": 1, "inputs": { "Demande": true }, "observables": { "Relais": false } },
+    { "cycle": 2, "inputs": { "Demande": false }, "observables": { "Relais": true } }
+  ]
+}
