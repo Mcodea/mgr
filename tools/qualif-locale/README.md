@@ -28,6 +28,8 @@ Conserver la trace au format UTF-8. Son origine est INTERPRETEUR_INTERNE et le c
 
 Le rejeu accepte une routine ST non vide et entièrement analysée et des signaux du scénario limités aux scalaires BOOL/DINT de type Base sans alias. Les noms reprennent exactement ceux du projet. Les valeurs lues doivent être initialisées explicitement. Les entrées sont appliquées au début du cycle et les observables sont relevées à la fin. La période est une étiquette commune aux traces. Le rejeu n’exécute pas l’ordonnanceur, le prescan ni le modèle temporel d’un automate. Un élément inconnu ou hors périmètre détecté dans le projet, une erreur ou une hypothèse exercée arrête le rejeu sans émettre de trace. Limites actuelles de 1 000 cycles et 10 000 pas d’interprétation par cycle.
 
+Le premier essai dans les outils constructeurs est décrit dans la [fiche ST du complément BOOL](../../docs/semantique/ST_NOT_BOOL.md).
+
 ## Vérifier l’outil avec le corpus fictif
 
 Depuis la racine du dépôt :

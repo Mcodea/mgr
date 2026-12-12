@@ -4,7 +4,7 @@
 
 Sur la base 34104b0, la commande rejouer-st lance une routine ST et relève les valeurs à la fin de chaque cycle d’un scénario explicite. La trace porte l’origine INTERPRETEUR_INTERNE et les empreintes du projet et du scénario. Une hypothèse, un échec ou une donnée hors périmètre bloque la production du rapport. EX-QUA-02, EX-TST-02, EX-DIA-01 et EX-VND-04 avancées.
 Vérification sous Linux : 310 tests au départ, 321 sur b58475e. Relecture par un agent indépendant : 19 cas conformes, après correction de quatre écarts d’acceptation (tableau, routine vide, enfant XML inconnu, type de stockage inconnu). Le rejeu concorde avec l’oracle synthétique écrit à la main. Le comparateur détecte la modification volontaire au cycle 1. Journal : docs/journaux/2026-12-12-J3-rejeu-st.log.
-Prochaine tâche : obtenir les références des deux côtés pour le cas ST booléen et produire des relevés indépendants dans les outils constructeurs. Le premier import/build M580 reste NON_EXÉCUTÉ (D-03/D-05/D-06).
+Candidat ST BOOL : références officielles Rockwell 37.00 et Schneider 16.4 relevées dans docs/semantique/ST_NOT_BOOL.md. Prochaine tâche : produire des relevés indépendants dans les outils constructeurs. Le premier import/build M580 reste NON_EXÉCUTÉ (D-03/D-05/D-06).
 
 ## Session 2026-12-12 — Codex, P2 — J3, comparaison de traces
 
