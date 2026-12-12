@@ -21,6 +21,7 @@ public static class Program
     {
         if (args.Length == 1 && args[0] is "--version" or "-v") { stdout.WriteLine($"migrate {ToolVersion}"); return ExitOk; }
         if (args.Length == 0 || args[0] is "help" or "--help" or "-h") { Usage(stdout); return args.Length == 0 ? ExitUsage : ExitOk; }
+        if (args[0] == "rejouer-st") return StReplayCommand.Run(args, stdout, stderr);
         if (args[0] == "comparer-traces") return TraceComparisonCommand.Run(args, stdout, stderr);
         if (args[0] is not ("import" or "contract" or "plan-cible"))
         {
@@ -56,6 +57,7 @@ public static class Program
         w.WriteLine("        migrate contract <fichier source> [--sortie <dossier>]   (contrat d'équivalence : BROUILLON, non approuvé)");
         w.WriteLine("        migrate plan-cible <fichier source> [--sortie <dossier>]   (brouillon structurel, appels ST pour la cible M580 standard)");
         w.WriteLine("        migrate comparer-traces <source.json> <cible.json>   (comparaison exacte des relevés)");
+        w.WriteLine("        migrate rejouer-st <source.L5X> <scenario.json>   (trace de l’interpréteur interne)");
         w.WriteLine("        migrate --version");
         w.WriteLine("La commande import produit inventaire.json, ir.json et manifeste.json (SHA-256). Aucune migration n'est qualifiée par cette commande.");
     }

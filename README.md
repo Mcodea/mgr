@@ -20,7 +20,7 @@ dotnet run --project src/Mgr.Cli -- plan-cible corpus/synthetique/j1a-st/Projet_
 
 Le fichier `plan-cible.json` localise les appels, indique les références source disponibles et conserve les diagnostics d’import. Le plan reste bloqué en l’absence de règles de conversion démontrées. [Périmètre du plan cible](docs/adr/0002-plan-cible-structurel.md).
 
-Pour comparer deux relevés de simulation, utiliser `migrate comparer-traces source.json cible.json`. [Protocole, format des traces et exemple](tools/qualif-locale/README.md).
+Pour produire un relevé avec l’interpréteur interne, utiliser `migrate rejouer-st source.L5X scenario.json`. Pour comparer deux relevés de simulation, utiliser `migrate comparer-traces source.json cible.json`. [Protocole, format des traces et exemple](tools/qualif-locale/README.md).
 
 - Cahier des charges de référence : `docs/PROMPT_MAITRE.md`
 - Reprise de travail entre agents : `docs/HANDOFF.md`

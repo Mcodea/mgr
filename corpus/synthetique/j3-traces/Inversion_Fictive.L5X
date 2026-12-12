@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="33.00" TargetType="Controller">
+  <Controller Use="Target" Name="Fictif" ProcessorType="1756-L83E">
+    <Programs>
+      <Program Name="Demo" MainRoutineName="Principal">
+        <Tags>
+          <Tag Name="Demande" TagType="Base" DataType="BOOL"/>
+          <Tag Name="Relais" TagType="Base" DataType="BOOL"/>
+        </Tags>
+        <Routines>
+          <Routine Name="Principal" Type="ST">
+            <STContent>
+              <Line Number="0"><![CDATA[Relais := NOT Demande;]]></Line>
+            </STContent>
+          </Routine>
+        </Routines>
+      </Program>
+    </Programs>
+  </Controller>
+</RSLogix5000Content>

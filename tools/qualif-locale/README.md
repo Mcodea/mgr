@@ -13,6 +13,21 @@ Exemple complet dans [corpus/synthetique/j3-traces/source.json](../../corpus/syn
 
 Le champ `origin.execution` indique l’origine déclarée : `SYNTHETIQUE`, `INTERPRETEUR_INTERNE`, `SIMULATEUR_CONSTRUCTEUR` ou `BANC_AUTORISE`. `origin.toolVersion` indique l’outil et sa version, ou la version du jeu de données fictif.
 
+## Produire une trace interne à partir d’un scénario
+
+Dans le corpus fictif, le programme ST calcule « Relais := NOT Demande ». Le fichier [scenario-inversion.json](../../corpus/synthetique/j3-traces/scenario-inversion.json) identifie le programme, la routine et les observables. Il fournit l’état initial et une table d’entrées par cycle. L’état interne persiste entre les cycles d’un même appel.
+
+Depuis la racine du dépôt, ces commandes créent une trace interne puis la comparent aux valeurs attendues écrites à la main.
+
+~~~sh
+dotnet run --project src/Mgr.Cli -- rejouer-st corpus/synthetique/j3-traces/Inversion_Fictive.L5X corpus/synthetique/j3-traces/scenario-inversion.json > trace-interne.json
+dotnet run --project src/Mgr.Cli -- comparer-traces trace-interne.json corpus/synthetique/j3-traces/source.json
+~~~
+
+Conserver la trace au format UTF-8. Son origine est INTERPRETEUR_INTERNE et le champ facultatif origin.replay contient les SHA-256 du projet et du scénario ainsi que le nom du programme et de la routine exécutée. Le comparateur reprend ces données dans son rapport.
+
+Le rejeu accepte une routine ST non vide et entièrement analysée et des signaux du scénario limités aux scalaires BOOL/DINT de type Base sans alias. Les noms reprennent exactement ceux du projet. Les valeurs lues doivent être initialisées explicitement. Les entrées sont appliquées au début du cycle et les observables sont relevées à la fin. La période est une étiquette commune aux traces. Le rejeu n’exécute pas l’ordonnanceur, le prescan ni le modèle temporel d’un automate. Un élément inconnu ou hors périmètre détecté dans le projet, une erreur ou une hypothèse exercée arrête le rejeu sans émettre de trace. Limites actuelles de 1 000 cycles et 10 000 pas d’interprétation par cycle.
+
 ## Vérifier l’outil avec le corpus fictif
 
 Depuis la racine du dépôt :
