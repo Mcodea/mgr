@@ -1,5 +1,9 @@
 # Environnement (mis à jour à chaque session)
 
+## Session Codex 2026-12-12, rejeu ST
+
+Debian 13 x86_64, SDK .NET 10.0.100. Rejeu et comparaison exécutés en local sur des données synthétiques. Aucun essai dans les outils constructeurs ni sur banc.
+
 ## Session Codex 2026-12-12, comparaison de traces
 
 Debian 13 x86_64 et SDK .NET 10.0.100 réutilisés. Suite et CLI exécutées localement. Accès GitHub confirmé lors de la publication du lot précédent. Aucun outil constructeur ni banc utilisé.
