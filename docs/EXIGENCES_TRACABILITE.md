@@ -4,7 +4,7 @@ Généré par `python3 tools/gen_tracabilite.py` à partir de `docs/PROMPT_MAITR
 
 **Lecture :** « tests liés » signifie qu'au moins un test exerce une partie de l'exigence. Cela ne signifie **ni** que l'exigence est satisfaite, **ni** qu'elle est qualifiée (R-01, R-02). « aucun » = aucun test ne la touche.
 
-Identifiants : 99 — avec au moins un test lié : 25 — sans test : 74
+Identifiants : 99 — avec au moins un test lié : 28 — sans test : 71
 
 | Identifiant | Énoncé (abrégé) | Tests liés |
 |---|---|---|
@@ -38,7 +38,7 @@ Identifiants : 99 — avec au moins un test lié : 25 — sans test : 74
 | EX-COM-02 | Inventorier I/O Configuration, Produced/Consumed Tags, MSG, connexions cycliques, variate… | aucun |
 | EX-COM-03 | Modéliser ordre des octets et des mots, cohérence, fréquence, latence, fraîcheur, perte d… | aucun |
 | EX-COM-04 | V1 : implémenter seulement les stratégies documentées pour les équipements présents dans… | aucun |
-| EX-DIA-01 | Chaque divergence : ID, criticité (justifiée ou à confirmer), observables, première diver… | aucun |
+| EX-DIA-01 | Chaque divergence : ID, criticité (justifiée ou à confirmer), observables, première diver… | `TraceComparisonTests.Valeur_mutante_localisee_au_premier_cycle_et_a_la_premiere_observable` (tests/Mgr.Core.Tests/TraceComparisonTests.cs) |
 | EX-DIA-02 | Navigation vers les deux programmes : routine, ligne/colonne ST, rung et élément LD/FBD,… | aucun |
 | EX-EQV-01 | Avant conversion, générer automatiquement un contrat : observables, correspondances de ty… | `AccessReliabilityTests.Comptages_declares_bornes_inferieures_des_qu_une_analyse_est_incomplete_et_exacts_sinon` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`AccessReliabilityTests.Conversion_X_TO_Y_lit_ses_arguments` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`AccessReliabilityTests.Instruction_a_valeur_de_retour_ne_declare_aucune_lecture_son_role_depend_d_un_catalogue_non_verifie` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Acces_FBD_IRef_lecture_ORef_ecriture_litteral_ignore` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Acces_RLL_XIC_XIO_lecture_OTE_OTL_OTU_ecriture_reste_non_specifie` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Acces_ST_du_corpus_conformes_au_comptage_manuel` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Anomalies_du_source_et_routines_incompletes_declarees_dans_le_contrat` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Appels_d_instruction_et_d_AOI_en_statement_sont_non_specifies_jamais_devines` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Aucune_valeur_inventee_brouillon_non_approuve_verdict_inconditionnel_interdit` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Contrat_deterministe_hash_verifiable_et_falsification_detectee` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Contrat_independant_de_la_cible_et_du_constructeur_dans_le_noyau` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Indices_de_tableau_comptent_comme_lectures_et_chemin_generique` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Le_hash_depend_du_source_et_change_si_le_source_change` (tests/Mgr.Core.Tests/EquivalenceTests.cs)<br>`EquivalenceTests.Sans_analyse_d_acces_le_contrat_est_refuse` (tests/Mgr.Core.Tests/EquivalenceTests.cs) |
 | EX-EQV-02 | Modélisation par systèmes de transitions réactifs ; relation d'états (invariants de coupl… | aucun |
@@ -94,7 +94,7 @@ Identifiants : 99 — avec au moins un test lié : 25 — sans test : 74
 | EX-SCO-06 | Hors périmètre V1, inventoriés et signalés : Safety/SIL, Motion, fonctions spécialisées n… | `L5xImportTests.Elements_non_reconnus_opaques_et_hors_perimetre_sont_inventories_jamais_ignores` (tests/Mgr.Core.Tests/L5xImportTests.cs) |
 | EX-SEC-01 | Durcissement : XML/archives non fiables (XXE, traversée de chemins, bombes de décompressi… | `L5xImportTests.DTD_et_entite_externe_refusees` (tests/Mgr.Core.Tests/L5xImportTests.cs)<br>`L5xImportTests.Entites_en_expansion_refusees` (tests/Mgr.Core.Tests/L5xImportTests.cs)<br>`L5xImportTests.Taille_maximale_respectee` (tests/Mgr.Core.Tests/L5xImportTests.cs) |
 | EX-TST-01 | Génération de tests : valeurs limites, partitions, couverture branches/conditions/MC-DC,… | aucun |
-| EX-TST-02 | Scénarios multicycles avec conditions initiales correspondantes, temps maîtrisé ; graines… | aucun |
+| EX-TST-02 | Scénarios multicycles avec conditions initiales correspondantes, temps maîtrisé ; graines… | `TraceComparisonTests.Trace_vide_ou_plus_courte_refusee` (tests/Mgr.Core.Tests/TraceComparisonTests.cs)<br>`TraceComparisonTests.Traces_identiques_malgre_ordre_des_champs_et_bom_produisent_un_constat_borne` (tests/Mgr.Core.Tests/TraceComparisonTests.cs)<br>`TraceComparisonTests.Traces_incomparables_ne_produisent_pas_de_verdict` (tests/Mgr.Core.Tests/TraceComparisonTests.cs) |
 | EX-TST-03 | Un événement que l'échantillonnage ne garantit pas de capturer est marqué non vérifié. | aucun |
 | EX-UX-01 | Interface professionnelle en français, extensible : projets, import, cible, exploration m… | aucun |
 | EX-VAL-01 | Corpus versionné séparé en : développement, régression, validation indépendante (jamais u… | aucun |
@@ -106,4 +106,4 @@ Identifiants : 99 — avec au moins un test lié : 25 — sans test : 74
 | EX-VND-01 | Étudier dès J0 : Logix Designer SDK, FactoryTalk Logix Echo, Unity Developer's Edition, C… | aucun |
 | EX-VND-02 | Matrice de capacités mesurées : import, export, build, load, reset, lecture/écriture, pas… | aucun |
 | EX-VND-03 | Processus natifs/COM isolés ; mode import/export manuel assisté si l'automatisation est i… | aucun |
-| EX-VND-04 | Distinguer interpréteur interne, simulateur officiel, traces rejouées, co-simulation, ban… | aucun |
+| EX-VND-04 | Distinguer interpréteur interne, simulateur officiel, traces rejouées, co-simulation, ban… | `TraceComparisonTests.Traces_identiques_malgre_ordre_des_champs_et_bom_produisent_un_constat_borne` (tests/Mgr.Core.Tests/TraceComparisonTests.cs) |
