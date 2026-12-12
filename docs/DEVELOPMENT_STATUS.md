@@ -1,5 +1,11 @@
 # État du développement
 
+## Session 2026-12-12 — Codex, P1 — J1b, plan cible structurel
+
+Sur la base de Claude c10682d, la commande `migrate plan-cible` recense les déclarations, les diagnostics et les occurrences d’appels ST à examiner pour une cible M580 standard. Le plan conserve leur position et les références documentaires disponibles. ADR-0002 proposée. Exigences avancées : EX-CNV-02, EX-IR-03, R-08.
+Vérification sous Linux : 292 tests réussis au départ ; 298 sur le lot 6b3bc36, zéro échec. La relecture indépendante a identifié une collision de sortie avec un lien symbolique source ; correction et test de régression inclus. Journal : `docs/journaux/2026-12-12-J1b-plan-cible.log`.
+Prochaine tâche : établir sur pièces la première correspondance ST pour un profil cible versionné. J1b reste bloqué pour l’import/build constructeur (D-03/D-05/D-06).
+
 ## Session 2026-12-11 (24) — Claude (Sonnet 5.5, palier P1) — parité, références RM018B, faisabilité M580, amorce redondance
 Réalisé : parité de la référence croisée de l'autre branche rejouée (7 tests ; écart COUNTER.CD rattaché à RM018B p. 91) ; comportements de conversion de l'interpréteur rattachés à RM018B (p. 782-784, mention du dépassement non modélisé et du littéral dépendant du contrôleur) ; `docs/FAISABILITE_CONTROL_EXPERT_M580.md` (standard + Hot Standby, blocages D-03/D-05/D-06/D-12) ; `IrRedundancy` + IR-RED-01/02/03 (redondance lue, jamais par défaut, signalée si activée).
 Ladder : exécution XIC/XIO/OTE/OTL/OTU avec prescan/postscan (RM018B p. 83-89 relu), 12 tests, 6 mutations détectées (dont une survivante corrigée par un test de branche après entrée fausse).

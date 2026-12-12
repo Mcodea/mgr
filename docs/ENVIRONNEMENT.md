@@ -1,5 +1,9 @@
 # Environnement (mis à jour à chaque session)
 
+## Session Codex 2026-12-11 / 12
+
+Debian 13, Linux x86_64, Python 3.12.14. SDK .NET 10.0.100 installé en espace utilisateur et restauration NuGet réussie. Lecture de GitHub vérifiée. Tests Linux exécutés avec le socket local VSTest. Aucune exécution dans Control Expert, Studio 5000 ou sur automate.
+
 ## Session 2026-12-09 (2) — environnement cloud de l'agent Claude, J1a
 | Élément | Constaté |
 |---|---|
