@@ -111,7 +111,7 @@ public class RllInterpreterTests
     public void Instruction_non_modelisee_inconnue_ou_rung_non_analyse_arrete_l_execution()
     {
         var it = new IrInterpreter();
-        var ton = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)TON(T,?,?);");
+        var ton = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)TOF(T,?,?);");
         Assert.Equal(RunStatus.Unsupported, it.Run(ton).Status);
         var mov = Routine(Tag("a") + TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT"), "XIC(a)MOV(x,y);");
         var res = it.Run(mov);
@@ -226,5 +226,73 @@ public class RllInterpreterTests
         SetL(it2, "C.PRE", 1); SetL(it2, "C.ACC", 0); Set(it2, "C.UN", true); Set(it2, "C.DN", false); Set(it2, "a", true);
         it2.Run(r);
         Assert.False(B(it2, "C.DN")); // UN actif : DN non touché non plus
+    }
+
+    // ----- TON : tableau d'exécution et organigramme RM018B p. 130-131 -----
+
+    private static IrRoutine TonRoutine() => Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)TON(T,1000,0);");
+
+    [Fact]
+    public void Ton_accumule_le_temps_et_positionne_dn_a_la_valeur_de_consigne()
+    {
+        var r = TonRoutine();
+        var it = new IrInterpreter();
+        SetL(it, "T.PRE", 1000); SetL(it, "T.ACC", 0); Set(it, "a", true);
+        foreach (var m in new[] { "EN", "TT", "DN" }) Set(it, "T." + m, false); // valeurs initiales du tag
+        it.CurrentTimeMs = 100; it.Run(r);                     // premier balayage : EN, TT ; ACC inchangé
+        Assert.True(B(it, "T.EN")); Assert.True(B(it, "T.TT")); Assert.False(B(it, "T.DN")); Assert.Equal(0, L(it, "T.ACC"));
+        it.CurrentTimeMs = 500; it.Run(r);
+        Assert.Equal(400, L(it, "T.ACC")); Assert.True(B(it, "T.TT"));
+        it.CurrentTimeMs = 1100; var res = it.Run(r);
+        Assert.Equal(1000, L(it, "T.ACC")); Assert.True(B(it, "T.DN")); Assert.False(B(it, "T.TT"));
+        Assert.Contains("HORLOGE_FOURNIE_PAR_L_APPELANT_REPLI_69_MINUTES_NON_MODELISE", res.Assumptions);
+        it.CurrentTimeMs = 5100; it.Run(r);                    // DN vrai : l'accumulation est suspendue
+        Assert.Equal(1000, L(it, "T.ACC")); Assert.True(B(it, "T.DN")); Assert.False(B(it, "T.TT"));
+    }
+
+    [Fact]
+    public void Ton_rung_faux_ou_prescan_efface_tout()
+    {
+        var r = TonRoutine();
+        foreach (var scenario in new[] { "faux", "prescan", "postscan" })
+        {
+            var it = new IrInterpreter { CurrentTimeMs = 10 };
+            SetL(it, "T.PRE", 1000); SetL(it, "T.ACC", 300);
+            Set(it, "T.EN", true); Set(it, "T.TT", true); Set(it, "T.DN", true);
+            Set(it, "a", scenario != "faux");
+            it.Run(r, scenario == "prescan" ? ScanMode.Prescan : scenario == "postscan" ? ScanMode.Postscan : ScanMode.Normal);
+            Assert.Equal(0, L(it, "T.ACC"));
+            Assert.False(B(it, "T.EN")); Assert.False(B(it, "T.TT")); Assert.False(B(it, "T.DN"));
+        }
+    }
+
+    [Fact]
+    public void Ton_sans_horloge_ou_avec_valeur_negative_ou_timer_t()
+    {
+        var r = TonRoutine();
+        var it = new IrInterpreter();
+        SetL(it, "T.PRE", 10); Set(it, "a", true);
+        Assert.Equal(RunStatus.Unsupported, it.Run(r).Status);        // pas d'horloge : jamais de temps inventé
+        it.CurrentTimeMs = 0; SetL(it, "T.PRE", -1);
+        var f = it.Run(r);
+        Assert.Equal(RunStatus.Fault, f.Status); Assert.Contains("code 34", f.Message);
+        var t = Routine(Tag("a") + TestData.Tag("T", "TIMER_T"), "XIC(a)TON(T,0,0);");
+        Assert.Equal(RunStatus.Unsupported, it.Run(t).Status);
+    }
+
+    [Fact]
+    public void Ton_acc_negatif_faute_et_depassement_sature_a_la_valeur_maximale()
+    {
+        var r = TonRoutine();
+        var it = new IrInterpreter { CurrentTimeMs = 0 };
+        SetL(it, "T.PRE", 10); SetL(it, "T.ACC", -5); Set(it, "a", true);
+        Assert.Equal(RunStatus.Fault, it.Run(r).Status);
+
+        var o = new IrInterpreter { CurrentTimeMs = 0 };
+        SetL(o, "T.PRE", int.MaxValue); SetL(o, "T.ACC", int.MaxValue - 5); Set(o, "a", true);
+        foreach (var m in new[] { "TT", "DN" }) Set(o, "T." + m, false);
+        Set(o, "T.EN", true); o.State.Set("T.#last_time", new IntValue("LINT", 0));
+        o.CurrentTimeMs = 100; o.Run(r);
+        Assert.Equal(int.MaxValue, L(o, "T.ACC")); Assert.True(B(o, "T.DN")); Assert.False(B(o, "T.TT"));
     }
 }

@@ -22,6 +22,12 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
 
     public MachineState State { get; } = new();
 
+    /// <summary>
+    /// Horloge de balayage fournie par l'appelant (ms). Les timers ne s'exécutent pas sans elle (Unsupported) : le temps n'est jamais
+    /// inventé. Le modèle de temps réel du contrôleur (résolution, repli à 69 minutes) n'est pas reproduit.
+    /// </summary>
+    public long? CurrentTimeMs { get; set; }
+
     private enum Flow { Normal, Exit, Return }
 
     private sealed record Place(string Key, string Type, int? Bit, string? HostType);
@@ -114,6 +120,8 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
         string name = i.Name.ToUpperInvariant();
         if (i.Kind == "INSTRUCTION" && name is "CTU" or "CTD" or "RES")
             return CounterInstr(i, name, rungIn, mode);
+        if (i.Kind == "INSTRUCTION" && name == "TON")
+            return TonInstr(i, rungIn, mode);
         if (i.Kind != "INSTRUCTION" || name is not ("XIC" or "XIO" or "OTE" or "OTL" or "OTU"))
             throw Unsupported($"Instruction ladder non modélisée : {i.Name} ({i.Kind})", i.Src);
         if (i.Operands.Count != 1)
@@ -209,6 +217,74 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
             State.Set($"{key}.ACC", new IntValue("DINT", next));
         }
         UpdateDone();
+        return rungIn;
+    }
+
+    /// <summary>
+    /// TON (ladder, structure TIMER, base de 1 ms) d'après le tableau d'exécution et l'organigramme « TON Flow Chart (True) » de
+    /// 1756-RM018B p. 130-131 (relu sur la page rendue). Le temps vient de <see cref="CurrentTimeMs"/> ; l'instant du dernier
+    /// balayage (last_time) est un état caché de l'interpréteur (clé « &lt;timer&gt;.#last_time »).
+    /// </summary>
+    private bool TonInstr(IrRllInstr i, bool rungIn, ScanMode mode)
+    {
+        if (i.Operands.Count != 3)
+            throw Unsupported($"TON : 3 opérandes attendus, {i.Operands.Count} fourni(s)", i.Src);
+        (string key, IrType t) = PathOf(i.Operands[0]);
+        RequireResolved(t, key, i.Src);
+        if (!string.Equals(t.Name, "TIMER", StringComparison.OrdinalIgnoreCase))
+            throw Unsupported($"TON : opérande TIMER attendu, {t.Name} fourni (TIMER_T non modélisé)", i.Src);
+
+        void SetB(string m, bool v) => State.Set($"{key}.{m}", new BoolValue(v));
+        bool B(string m) => ((BoolValue)LoadRaw($"{key}.{m}", "BOOL")).V;
+        long D(string m) => ((IntValue)LoadRaw($"{key}.{m}", "DINT")).V;
+        void Clear()
+        {
+            SetB("EN", false); SetB("TT", false); SetB("DN", false);
+            State.Set($"{key}.ACC", new IntValue("DINT", 0));
+        }
+
+        if (mode != ScanMode.Normal || !rungIn)
+        {
+            Clear(); // prescan, postscan et rung faux : mêmes actions (EN, TT, DN effacés, ACC = 0)
+            return rungIn;
+        }
+
+        _assumptions.Add("PRESET_ET_ACCUM_OPERANDES_IGNORES_VALEURS_DU_TAG_UTILISEES");
+        if (CurrentTimeMs is not long now)
+            throw Unsupported("TON : horloge de balayage non fournie (CurrentTimeMs) ; le temps n'est jamais inventé", i.Src);
+        _assumptions.Add("HORLOGE_FOURNIE_PAR_L_APPELANT_REPLI_69_MINUTES_NON_MODELISE");
+
+        if (D("PRE") < 0 || D("ACC") < 0)
+            throw new StopException(RunStatus.Fault, "TON : faute majeure type 4 code 34 (.PRE ou .ACC négatif)", i.Src);
+
+        SetB("TT", true);
+        string lastKey = $"{key}.#last_time";
+        if (B("DN"))
+        {
+            SetB("TT", false);
+        }
+        else if (!B("EN"))
+        {
+            State.Set(lastKey, new IntValue("LINT", now));
+        }
+        else
+        {
+            if (State.Get(lastKey) is not IntValue last)
+                throw Unsupported("TON : EN vrai sans instant de dernier balayage connu (état initial incohérent)", i.Src);
+            long acc = D("ACC") + (now - last.V);
+            State.Set(lastKey, new IntValue("LINT", now));
+            if (acc > int.MaxValue)
+            {
+                State.Set($"{key}.ACC", new IntValue("DINT", int.MaxValue));
+                SetB("TT", false); SetB("DN", true);
+            }
+            else
+            {
+                State.Set($"{key}.ACC", new IntValue("DINT", acc));
+                if (acc >= D("PRE")) { SetB("TT", false); SetB("DN", true); }
+            }
+        }
+        SetB("EN", true);
         return rungIn;
     }
 
