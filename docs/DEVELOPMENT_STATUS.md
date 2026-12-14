@@ -5,7 +5,8 @@ Réalisé : parité de la référence croisée de l'autre branche rejouée (7 te
 Ladder : exécution XIC/XIO/OTE/OTL/OTU avec prescan/postscan (RM018B p. 83-89 relu), 12 tests, 6 mutations détectées (dont une survivante corrigée par un test de branche après entrée fausse).
 Compteurs : CTU/CTD/RES d'après les organigrammes RM018B relus (pages rendues), 8 mutations dont une survivante corrigée (UN).
 TON : organigramme RM018B p. 131 relu, horloge fournie par l'appelant, 7 mutations dont 3 survivantes corrigées par tests (instant initial, ACC négatif, saturation).
-Tests : 296 réussis ; mutation sur le signalement de redondance détectée.
+TOF et RTO : organigrammes RM018B p. 111 et 122 relus ; 9 mutations (1 survivante corrigée, 1 équivalente).
+Tests : 301 réussis ; mutation sur le signalement de redondance détectée.
 Non établi : modèle de synchronisation/basculement ; aucun export redondant réel ; FOR à pas négatif non référencé ; aucune génération Control Expert.
 Prochaine tâche concrète : ADR/données pour le modèle cible neutre et la table d'équivalence d'instructions ; LD/FBD/SFC (exécution sur IR) ; tests indépendants.
 

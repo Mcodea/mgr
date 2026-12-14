@@ -111,7 +111,7 @@ public class RllInterpreterTests
     public void Instruction_non_modelisee_inconnue_ou_rung_non_analyse_arrete_l_execution()
     {
         var it = new IrInterpreter();
-        var ton = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)TOF(T,?,?);");
+        var ton = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)TONR(T,?,?);");
         Assert.Equal(RunStatus.Unsupported, it.Run(ton).Status);
         var mov = Routine(Tag("a") + TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT"), "XIC(a)MOV(x,y);");
         var res = it.Run(mov);
@@ -294,5 +294,89 @@ public class RllInterpreterTests
         Set(o, "T.EN", true); o.State.Set("T.#last_time", new IntValue("LINT", 0));
         o.CurrentTimeMs = 100; o.Run(r);
         Assert.Equal(int.MaxValue, L(o, "T.ACC")); Assert.True(B(o, "T.DN")); Assert.False(B(o, "T.TT"));
+    }
+
+    // ----- TOF (RM018B p. 121-122) et RTO (p. 110-111) -----
+
+    private static void Init(IrInterpreter it, long pre, long acc, bool en, bool tt, bool dn)
+    {
+        SetL(it, "T.PRE", pre); SetL(it, "T.ACC", acc);
+        Set(it, "T.EN", en); Set(it, "T.TT", tt); Set(it, "T.DN", dn);
+    }
+
+    [Fact]
+    public void Tof_rung_vrai_positionne_en_et_dn_puis_rung_faux_temporise_le_retour()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)TOF(T,1000,0);");
+        var it = new IrInterpreter { CurrentTimeMs = 100 };
+        Init(it, 1000, 0, false, false, false);
+        Set(it, "a", true); it.Run(r);
+        Assert.True(B(it, "T.EN")); Assert.True(B(it, "T.DN")); Assert.False(B(it, "T.TT")); Assert.Equal(0, L(it, "T.ACC"));
+
+        Set(it, "a", false); it.CurrentTimeMs = 200; it.Run(r);      // 1er balayage faux : amorce last_time
+        Assert.False(B(it, "T.EN")); Assert.True(B(it, "T.TT")); Assert.True(B(it, "T.DN")); Assert.Equal(0, L(it, "T.ACC"));
+        it.CurrentTimeMs = 700; it.Run(r);
+        Assert.Equal(500, L(it, "T.ACC")); Assert.True(B(it, "T.DN"));
+        it.CurrentTimeMs = 1200; var res = it.Run(r);
+        Assert.Equal(1000, L(it, "T.ACC")); Assert.False(B(it, "T.DN")); Assert.False(B(it, "T.TT"));
+        Assert.Contains("HORLOGE_FOURNIE_PAR_L_APPELANT_REPLI_69_MINUTES_NON_MODELISE", res.Assumptions);
+        it.CurrentTimeMs = 9000; it.Run(r);                          // DN faux : accumulation interrompue
+        Assert.Equal(1000, L(it, "T.ACC")); Assert.False(B(it, "T.TT"));
+    }
+
+    [Fact]
+    public void Tof_rung_vrai_remet_acc_a_zero()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)TOF(T,1000,0);");
+        var it = new IrInterpreter();
+        Init(it, 1000, 640, false, true, false); Set(it, "a", true);
+        it.Run(r);
+        Assert.Equal(0, L(it, "T.ACC")); Assert.True(B(it, "T.DN")); Assert.True(B(it, "T.EN")); Assert.False(B(it, "T.TT"));
+    }
+
+    [Fact]
+    public void Tof_prescan_et_postscan_acc_egal_pre()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)TOF(T,1000,0);");
+        foreach (var mode in new[] { ScanMode.Prescan, ScanMode.Postscan })
+        {
+            var it = new IrInterpreter();
+            Init(it, 1000, 3, true, true, true); Set(it, "a", true);
+            it.Run(r, mode);
+            Assert.Equal(1000, L(it, "T.ACC")); Assert.False(B(it, "T.EN")); Assert.False(B(it, "T.TT")); Assert.False(B(it, "T.DN"));
+        }
+    }
+
+    [Fact]
+    public void Rto_conserve_acc_et_dn_quand_le_rung_est_faux_et_reprend()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)RTO(T,1000,0);");
+        var it = new IrInterpreter { CurrentTimeMs = 0 };
+        Init(it, 1000, 0, false, false, false);
+        Set(it, "a", true); it.Run(r);
+        it.CurrentTimeMs = 300; it.Run(r);
+        Assert.Equal(300, L(it, "T.ACC"));
+        Set(it, "a", false); it.CurrentTimeMs = 400; it.Run(r);
+        Assert.Equal(300, L(it, "T.ACC")); Assert.False(B(it, "T.EN")); Assert.False(B(it, "T.TT"));
+        Set(it, "a", true); it.CurrentTimeMs = 5000; it.Run(r);      // reprise : amorce last_time, ACC inchangé
+        Assert.Equal(300, L(it, "T.ACC"));
+        it.CurrentTimeMs = 5700; it.Run(r);
+        Assert.Equal(1000, L(it, "T.ACC")); Assert.True(B(it, "T.DN"));
+        Set(it, "a", false); it.Run(r);
+        Assert.True(B(it, "T.DN")); Assert.Equal(1000, L(it, "T.ACC")); // RES seule remet à zéro
+    }
+
+    [Fact]
+    public void Rto_prescan_efface_en_tt_seulement_postscan_sans_action()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)RTO(T,1000,0);");
+        var pre = new IrInterpreter();
+        Init(pre, 1000, 300, true, true, true); Set(pre, "a", true);
+        pre.Run(r, ScanMode.Prescan);
+        Assert.False(B(pre, "T.EN")); Assert.False(B(pre, "T.TT")); Assert.True(B(pre, "T.DN")); Assert.Equal(300, L(pre, "T.ACC"));
+        var post = new IrInterpreter();
+        Init(post, 1000, 300, true, true, true); Set(post, "a", true);
+        post.Run(r, ScanMode.Postscan);
+        Assert.True(B(post, "T.EN")); Assert.True(B(post, "T.TT"));
     }
 }
