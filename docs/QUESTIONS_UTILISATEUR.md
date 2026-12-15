@@ -20,6 +20,9 @@ Date : 2026-12-10. Les travaux continuent sur les **valeurs par défaut** ci-des
 3. **Prompt maître** : corriger le commentaire de fin (`v2.0` → `v2.1`) et créer `docs/CHANGELOG_EXIGENCES.md` ? (Toute modification du prompt passe par vous.)
 4. **Hôtes réseau** : ouverts à votre demande (session 21) ; `www.plcopen.org` répond, mais `literature.rockwellautomation.com`, `www.rockwellautomation.com` et `studylib.net` renvoient 403 aux clients automatisés (non contourné). RM003Z a été lu via `www.nhp.com.au`.
 
+## D-13 — Manuels de programmation FBD et SFC (nouveau, 2026-12-15)
+L'exécution FBD (ordre d'évaluation des blocs) et SFC (actions, qualifiants, transitions) ne peut pas être modélisée sans les manuels de programmation Rockwell correspondants (1756-PM009 pour FBD, 1756-PM006 pour SFC — références à confirmer). Pouvez-vous les fournir (PDF de travail, jamais versés au dépôt) ou autoriser leur téléchargement via un hôte déjà ouvert ? Sans eux, FBD et SFC restent analysés mais non exécutés (aucun ordre supposé). Les autres chantiers continuent.
+
 ## D-10 — `#region` / `#endregion` dans le ST (RÉSOLU par source vérifiable, à confirmer)
 
 La documentation Rockwell « About outlining in Structured Text routines » (Studio 5000 Logix Designer 37.00, https://www.rockwellautomation.com/en-no/docs/studio-5000-logix-designer/37-00/contents-ditamap/studio-5000-logix-designer/structured-text-editor/enter-structured-text-logic/about-outlining-in-structured-text-routines.html) décrit `#region` / `#endregion` comme marqueurs de segments repliables de l'éditeur (le repli automatique couvre aussi `if`, `while`, `repeat`, `for`, `case`), et les liste parmi les extraits de code prédéfinis. Ce sont donc des aides d'édition sans effet d'exécution.
