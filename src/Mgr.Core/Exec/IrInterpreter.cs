@@ -176,6 +176,74 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
         return rungIn;
     }
 
+    /// <summary>
+    /// NEG (Dest = 0 − Source), ABS (valeur absolue), CLR (Dest = 0) et MOD (Dest = A − (tronqué(A/B) × B)) d'après RM018B
+    /// (NEG p. 411, ABS p. 380, CLR p. 460, MOD p. 400). MOD : B = 0 ⇒ faute mineure et résultat non décrit ⇒ Unsupported ; MOD sur REAL ⇒
+    /// Unsupported (précision de l'algorithme flottant non établie). Indicateurs S:Z/S:N d'après la valeur stockée, S:V sur troncature.
+    /// </summary>
+    private bool UnaryMathInstr(IrRllInstr i, string name, bool rungIn, ScanMode mode)
+    {
+        int expected = name switch { "CLR" => 1, "MOD" => 3, _ => 2 };
+        if (i.Operands.Count != expected)
+            throw Unsupported($"{name} : {expected} opérande(s) attendu(s), {i.Operands.Count} fourni(s)", i.Src);
+        if (mode != ScanMode.Normal || !rungIn) return rungIn;
+
+        Place dst = Resolve(i.Operands[^1]);
+        if (dst.Bit is not null) throw Unsupported($"{name} : destination bit non prise en charge", i.Src);
+        Value res;
+        if (name == "CLR")
+        {
+            res = dst.Type == "REAL" ? new RealValue(0f) : dst.Type == "BOOL" ? throw Unsupported("CLR : destination BOOL non modélisée", i.Src) : new IntValue("DINT", 0);
+        }
+        else if (name == "MOD")
+        {
+            Value a = Eval(i.Operands[0]);
+            Value b = Eval(i.Operands[1]);
+            if (a is not IntValue ia || b is not IntValue ib)
+                throw Unsupported("MOD : entiers seulement (REAL non établi)", i.Src);
+            if (ib.V == 0) throw Unsupported("MOD : diviseur nul, résultat non décrit (faute mineure type 4 code 4)", i.Src);
+            if (ia.V == long.MinValue && ib.V == -1) throw Unsupported("MOD : dépassement", i.Src);
+            _assumptions.Add("PROMOTION_ENTIERS_VERS_DINT");
+            res = new IntValue(ia.Type == "LINT" || ib.Type == "LINT" ? "LINT" : "DINT", ia.V - (ia.V / ib.V) * ib.V);
+        }
+        else
+        {
+            Value v = Eval(i.Operands[0]);
+            if (v is BoolValue) throw Unsupported($"{name} : opérande booléen", i.Src);
+            if (v is RealValue rv)
+                res = new RealValue(name == "NEG" ? -rv.V : Math.Abs(rv.V));
+            else
+            {
+                var iv = (IntValue)v;
+                bool negate = name == "NEG" || iv.V < 0;
+                if (!negate) { res = iv; }
+                else
+                {
+                    if (iv.V == long.MinValue) throw Unsupported($"{name} : dépassement", i.Src);
+                    if (iv.Type is "SINT" or "INT") _assumptions.Add("PROMOTION_ENTIERS_VERS_DINT");
+                    string t = PromotedType(iv.Type, "DINT");
+                    long neg = -iv.V;
+                    if (neg < MinOf(IntInfo(t).Bits) || neg > MaxOf(IntInfo(t).Bits))
+                        throw Unsupported($"{name} : dépassement du type promu, comportement non établi", i.Src);
+                    res = new IntValue(t, neg);
+                }
+            }
+        }
+        _truncated = false;
+        StoreTo(dst, res, i.Src);
+        if (_truncated) State.Set("S:V", new BoolValue(true));
+        (bool zero, bool neg2) = State.Get(dst.Key) switch
+        {
+            IntValue iv2 => (iv2.V == 0, iv2.V < 0),
+            RealValue rv2 => (rv2.V == 0f, rv2.V < 0f),
+            _ => (false, false)
+        };
+        State.Set("S:Z", new BoolValue(zero));
+        State.Set("S:N", new BoolValue(neg2));
+        _assumptions.Add("INDICATEURS_S_C_EFFACEMENT_DE_S_V_ET_FAUTE_MINEURE_NON_MODELISES");
+        return rungIn;
+    }
+
     private static readonly Dictionary<string, string> CompareOps = new(StringComparer.Ordinal)
     {
         ["EQ"] = "=", ["EQU"] = "=", ["NE"] = "<>", ["NEQ"] = "<>", ["GT"] = ">", ["GRT"] = ">",
@@ -230,6 +298,8 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
             _assumptions.Add("INDICATEURS_S_C_EFFACEMENT_DE_S_V_ET_FAUTE_MINEURE_NON_MODELISES");
             return rungIn;
         }
+        if (i.Kind == "INSTRUCTION" && name is "NEG" or "ABS" or "CLR" or "MOD")
+            return UnaryMathInstr(i, name, rungIn, mode);
         if (i.Kind == "INSTRUCTION" && name == "DIV")
             return DivInstr(i, rungIn, mode);
         if (i.Kind == "INSTRUCTION" && name == "LES")

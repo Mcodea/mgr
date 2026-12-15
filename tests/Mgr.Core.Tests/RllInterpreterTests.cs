@@ -624,4 +624,67 @@ public class RllInterpreterTests
         SetL(it, "x", 300); it.Run(big);
         Assert.True(B(it, "S:V"));
     }
+
+    // ----- NEG, ABS, CLR, MOD -----
+
+    [Theory]
+    [InlineData("NEG", 5, -5)]
+    [InlineData("NEG", -5, 5)]
+    [InlineData("NEG", 0, 0)]
+    [InlineData("ABS", -7, 7)]
+    [InlineData("ABS", 7, 7)]
+    public void Neg_et_abs_entiers(string op, long x, long expected)
+    {
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("d", "DINT"), $"{op}(x,d);");
+        var it = new IrInterpreter();
+        SetL(it, "x", x);
+        Assert.Equal(RunStatus.Completed, it.Run(r).Status);
+        Assert.Equal(expected, L(it, "d"));
+        Assert.Equal(expected == 0, B(it, "S:Z")); Assert.Equal(expected < 0, B(it, "S:N"));
+    }
+
+    [Fact]
+    public void Neg_abs_reels_clr_et_depassements()
+    {
+        var it = new IrInterpreter();
+        it.State.Set("f", new RealValue(2.5f));
+        it.Run(Routine(TestData.Tag("f", "REAL") + TestData.Tag("d", "REAL"), "NEG(f,d);"));
+        Assert.Equal(-2.5f, ((RealValue)it.State.Get("d")!).V);
+        it.Run(Routine(TestData.Tag("d", "REAL"), "ABS(d,d);"));
+        Assert.Equal(2.5f, ((RealValue)it.State.Get("d")!).V);
+        SetL(it, "k", 99);
+        it.Run(Routine(TestData.Tag("k", "DINT"), "CLR(k);"));
+        Assert.Equal(0, L(it, "k")); Assert.True(B(it, "S:Z"));
+        SetL(it, "m", int.MinValue);
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine(TestData.Tag("m", "DINT") + TestData.Tag("d", "DINT"), "NEG(m,d);")).Status);
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine(TestData.Tag("m", "DINT") + TestData.Tag("d", "DINT"), "ABS(m,d);")).Status);
+        // NEG d'un SINT promu puis tronqué : -(-128) = 128 -> SINT = -128 avec S:V
+        it.State.Set("s", new IntValue("SINT", -128));
+        it.Run(Routine(TestData.Tag("s", "SINT") + TestData.Tag("e", "SINT"), "NEG(s,e);"));
+        Assert.Equal(-128, ((IntValue)it.State.Get("e")!).V); Assert.True(B(it, "S:V"));
+    }
+
+    [Theory]
+    [InlineData(7, 3, 1)]
+    [InlineData(-7, 3, -1)]
+    [InlineData(7, -3, 1)]
+    [InlineData(6, 3, 0)]
+    public void Mod_selon_l_algorithme_du_manuel(long a, long b, long expected)
+    {
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT") + TestData.Tag("d", "DINT"), "MOD(x,y,d);");
+        var it = new IrInterpreter();
+        SetL(it, "x", a); SetL(it, "y", b);
+        Assert.Equal(RunStatus.Completed, it.Run(r).Status);
+        Assert.Equal(expected, L(it, "d"));
+    }
+
+    [Fact]
+    public void Mod_par_zero_et_reel_non_etablis()
+    {
+        var it = new IrInterpreter();
+        SetL(it, "x", 5); SetL(it, "y", 0);
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine(TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT") + TestData.Tag("d", "DINT"), "MOD(x,y,d);")).Status);
+        it.State.Set("f", new RealValue(5f));
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine(TestData.Tag("f", "REAL") + TestData.Tag("d", "REAL"), "MOD(f,f,d);")).Status);
+    }
 }
