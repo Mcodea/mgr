@@ -8,7 +8,8 @@ TON : organigramme RM018B p. 131 relu, horloge fournie par l'appelant, 7 mutatio
 TOF et RTO : organigrammes RM018B p. 111 et 122 relus ; 9 mutations (1 survivante corrigée, 1 équivalente).
 Comparaisons ladder (NaN documenté), LES refusé (ambigu) ; lacune du manuel pour TONR documentée ; CI Windows ajoutée (verte) ; D-13 posée (manuels FBD/SFC).
 MOV/MOVE (S:V sur troncature, autres indicateurs non modélisés).
-Tests : 325 réussis ; mutation sur le signalement de redondance détectée.
+ADD/SUB/MUL avec S:Z/S:N d'après la valeur stockée (S:C et effacement de S:V non modélisés).
+Tests : 333 réussis ; mutation sur le signalement de redondance détectée.
 Non établi : modèle de synchronisation/basculement ; aucun export redondant réel ; FOR à pas négatif non référencé ; aucune génération Control Expert.
 Prochaine tâche concrète : ADR/données pour le modèle cible neutre et la table d'équivalence d'instructions ; LD/FBD/SFC (exécution sur IR) ; tests indépendants.
 

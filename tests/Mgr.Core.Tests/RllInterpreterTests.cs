@@ -493,4 +493,81 @@ public class RllInterpreterTests
         var big = Routine(TestData.Tag("d", "DINT"), "MOV(3000000000.0,d);");
         Assert.Equal(RunStatus.Unsupported, it.Run(big).Status);
     }
+
+    // ----- ADD / SUB / MUL (RM018B p. 385, 406, 421 ; indicateurs p. 780-781) -----
+
+    [Theory]
+    [InlineData("ADD", 7, 5, 12)]
+    [InlineData("SUB", 7, 5, 2)]
+    [InlineData("MUL", 7, 5, 35)]
+    [InlineData("SUB", 5, 7, -2)]
+    public void Arithmetique_entiere_et_indicateurs_zero_negatif(string op, long a, long b, long expected)
+    {
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT") + TestData.Tag("d", "DINT"), $"{op}(x,y,d);");
+        var it = new IrInterpreter();
+        SetL(it, "x", a); SetL(it, "y", b);
+        var res = it.Run(r);
+        Assert.Equal(RunStatus.Completed, res.Status);
+        Assert.Equal(expected, L(it, "d"));
+        Assert.False(B(it, "S:Z")); Assert.Equal(expected < 0, B(it, "S:N"));
+        Assert.Null(it.State.Get("S:V"));
+        Assert.Contains("INDICATEURS_S_C_EFFACEMENT_DE_S_V_ET_FAUTE_MINEURE_NON_MODELISES", res.Assumptions);
+    }
+
+    [Fact]
+    public void Resultat_nul_positionne_sz_et_rung_faux_ne_fait_rien()
+    {
+        var r = Routine(Tag("a") + TestData.Tag("x", "DINT") + TestData.Tag("d", "DINT"), "XIC(a)SUB(x,x,d);");
+        var it = new IrInterpreter();
+        SetL(it, "x", 9); SetL(it, "d", 99); Set(it, "a", false);
+        it.Run(r);
+        Assert.Equal(99, L(it, "d")); Assert.Null(it.State.Get("S:Z"));
+        Set(it, "a", true); it.Run(r);
+        Assert.Equal(0, L(it, "d")); Assert.True(B(it, "S:Z")); Assert.False(B(it, "S:N"));
+    }
+
+    [Fact]
+    public void Somme_de_sint_promue_puis_tronquee_a_la_destination_donne_sv()
+    {
+        // Exemple du manuel : un SINT qui passe de 127 à -128 génère un dépassement.
+        var r = Routine(TestData.Tag("a", "SINT") + TestData.Tag("d", "SINT"), "ADD(a,1,d);");
+        var it = new IrInterpreter();
+        it.State.Set("a", new IntValue("SINT", 127));
+        var res = it.Run(r);
+        Assert.Equal(RunStatus.Completed, res.Status);
+        Assert.Equal(-128, ((IntValue)it.State.Get("d")!).V);
+        Assert.True(B(it, "S:V")); Assert.True(B(it, "S:N"));
+        Assert.Contains("PROMOTION_ENTIERS_VERS_DINT", res.Assumptions);
+    }
+
+    [Fact]
+    public void Sv_n_est_pas_repositionne_par_une_operation_dans_la_plage_et_indicateurs_reels()
+    {
+        var it = new IrInterpreter();
+        var r = Routine(TestData.Tag("a", "SINT") + TestData.Tag("d", "SINT"), "ADD(a,1,d);");
+        it.State.Set("a", new IntValue("SINT", 127)); it.Run(r);
+        Set(it, "S:V", false);
+        it.State.Set("a", new IntValue("SINT", 1)); it.Run(r);
+        Assert.False(B(it, "S:V"));
+
+        var f = Routine(TestData.Tag("f", "REAL") + TestData.Tag("d", "REAL"), "SUB(f,0.5,d);");
+        it.State.Set("f", new RealValue(0.25f)); it.Run(f);
+        Assert.True(B(it, "S:N")); Assert.False(B(it, "S:Z"));
+        it.State.Set("f", new RealValue(0.5f)); it.Run(f);
+        Assert.True(B(it, "S:Z")); Assert.False(B(it, "S:N"));
+    }
+
+    [Fact]
+    public void Arithmetique_reelle_melange_et_cas_non_etablis()
+    {
+        var it = new IrInterpreter();
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("f", "REAL") + TestData.Tag("d", "REAL"), "MUL(x,f,d);");
+        SetL(it, "x", 3); it.State.Set("f", new RealValue(1.5f)); it.Run(r);
+        Assert.Equal(4.5f, ((RealValue)it.State.Get("d")!).V);
+        // dépassement du type promu (DINT) : comportement non établi
+        var o = Routine(TestData.Tag("x", "DINT") + TestData.Tag("d", "DINT"), "ADD(x,1,d);");
+        SetL(it, "x", int.MaxValue);
+        Assert.Equal(RunStatus.Unsupported, it.Run(o).Status);
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine(Tag("a") + Tag("b") + Tag("c"), "ADD(a,b,c);")).Status);
+    }
 }

@@ -142,6 +142,34 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
             _assumptions.Add("INDICATEURS_S_N_S_Z_S_C_ET_FAUTE_MINEURE_DE_DEPASSEMENT_NON_MODELISES");
             return rungIn;
         }
+        if (i.Kind == "INSTRUCTION" && name is "ADD" or "SUB" or "MUL")
+        {
+            if (i.Operands.Count != 3)
+                throw Unsupported($"{name} : 3 opérandes attendus, {i.Operands.Count} fourni(s)", i.Src);
+            if (mode != ScanMode.Normal || !rungIn) return rungIn;
+            Value a = Eval(i.Operands[0]);
+            Value b2 = Eval(i.Operands[1]);
+            Place dst = Resolve(i.Operands[2]);
+            if (dst.Bit is not null) throw Unsupported($"{name} : destination bit non prise en charge", i.Src);
+            // Opération réalisée selon les règles de conversion déjà documentées (promotion, REAL), dépassement du type promu = non établi.
+            string op = name == "ADD" ? "+" : name == "SUB" ? "-" : "*";
+            Value res = Arith(new IrBinary(i.Operands[0].Type, i.Src, op, i.Operands[0], i.Operands[1]), a, b2);
+            _truncated = false;
+            StoreTo(dst, res, i.Src);
+            if (_truncated) State.Set("S:V", new BoolValue(true));
+            // S:Z et S:N d'après la valeur STOCKÉE (RM018B p. 780-781) ; S:C, effacement de S:V et faute mineure non modélisés.
+            Value stored = State.Get(dst.Key)!;
+            (bool zero, bool neg) = stored switch
+            {
+                IntValue iv => (iv.V == 0, iv.V < 0),
+                RealValue rv => (rv.V == 0f, rv.V < 0f),
+                _ => (false, false)
+            };
+            State.Set("S:Z", new BoolValue(zero));
+            State.Set("S:N", new BoolValue(neg));
+            _assumptions.Add("INDICATEURS_S_C_EFFACEMENT_DE_S_V_ET_FAUTE_MINEURE_NON_MODELISES");
+            return rungIn;
+        }
         if (i.Kind == "INSTRUCTION" && name == "LES")
             throw Unsupported("LES : ancien mnémonyme ambigu (LT d'après RM014, LE d'après RM018B/RM003Z) ; non exécuté", i.Src);
         if (i.Kind == "INSTRUCTION" && CompareOps.TryGetValue(name, out string? cmpOp))
