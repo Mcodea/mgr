@@ -570,4 +570,58 @@ public class RllInterpreterTests
         Assert.Equal(RunStatus.Unsupported, it.Run(o).Status);
         Assert.Equal(RunStatus.Unsupported, it.Run(Routine(Tag("a") + Tag("b") + Tag("c"), "ADD(a,b,c);")).Status);
     }
+
+    // ----- DIV (RM018B p. 395-399 et notes) -----
+
+    [Theory]
+    [InlineData(7, 2, 3)]
+    [InlineData(-7, 2, -3)]
+    [InlineData(6, 3, 2)]
+    public void Div_entiere_tronquee(long a, long b, long expected)
+    {
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT") + TestData.Tag("d", "DINT"), "DIV(x,y,d);");
+        var it = new IrInterpreter();
+        SetL(it, "x", a); SetL(it, "y", b);
+        Assert.Equal(RunStatus.Completed, it.Run(r).Status);
+        Assert.Equal(expected, L(it, "d"));
+    }
+
+    [Fact]
+    public void Div_par_zero_entier_donne_source_a_et_reel_donne_plus_infini()
+    {
+        var it = new IrInterpreter();
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT") + TestData.Tag("d", "DINT"), "DIV(x,y,d);");
+        SetL(it, "x", 9); SetL(it, "y", 0);
+        var res = it.Run(r);
+        Assert.Equal(9, L(it, "d"));
+        Assert.Contains("DIV_ENTIERE_PAR_ZERO_RESULTAT_EGAL_A_SOURCE_A", res.Assumptions);
+        Assert.Contains("DIV_FAUTE_MINEURE_ET_S_V_PAR_ZERO_NON_MODELISES", res.Assumptions);
+
+        var f = Routine(TestData.Tag("a", "REAL") + TestData.Tag("b", "REAL") + TestData.Tag("d", "REAL"), "DIV(a,b,d);");
+        it.State.Set("a", new RealValue(-3f)); it.State.Set("b", new RealValue(0f));
+        var rf = it.Run(f);
+        Assert.Equal(float.PositiveInfinity, ((RealValue)it.State.Get("d")!).V);
+        Assert.Contains("DIV_REELLE_PAR_ZERO_PLUS_INFINI_QUEL_QUE_SOIT_A", rf.Assumptions);
+        Assert.False(B(it, "S:N"));
+        it.State.Set("a", new RealValue(0f)); it.Run(f); // 0/0 : le manuel donne +infini sans distinction
+        Assert.Equal(float.PositiveInfinity, ((RealValue)it.State.Get("d")!).V);
+    }
+
+    [Fact]
+    public void Div_reelle_melange_et_cas_non_etablis()
+    {
+        var it = new IrInterpreter();
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("f", "REAL") + TestData.Tag("d", "REAL"), "DIV(x,f,d);");
+        SetL(it, "x", 3); it.State.Set("f", new RealValue(2f)); it.Run(r);
+        Assert.Equal(1.5f, ((RealValue)it.State.Get("d")!).V);
+        var ir = Routine(TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT") + TestData.Tag("d", "REAL"), "DIV(x,y,d);");
+        SetL(it, "y", 2);
+        Assert.Equal(RunStatus.Unsupported, it.Run(ir).Status);
+        var rung = Routine(Tag("a") + TestData.Tag("x", "DINT") + TestData.Tag("d", "DINT"), "XIC(a)DIV(x,x,d);");
+        Set(it, "a", false); SetL(it, "d", 5); it.Run(rung);
+        Assert.Equal(5, L(it, "d"));
+        var big = Routine(TestData.Tag("x", "DINT") + TestData.Tag("d", "SINT"), "DIV(x,1,d);");
+        SetL(it, "x", 300); it.Run(big);
+        Assert.True(B(it, "S:V"));
+    }
 }

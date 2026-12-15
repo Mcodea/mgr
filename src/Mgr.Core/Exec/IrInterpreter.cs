@@ -116,6 +116,66 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
         return cond;
     }
 
+    /// <summary>
+    /// DIV (RM018B p. 395-399, notes de bas de tableau) : Dest = A / B ; si B = 0 : résultat = A pour les entiers et « 1.$ » (+infini)
+    /// pour les réels ; quotient entier tronqué. Faute mineure (type 4, code 4) et S:V éventuels non modélisés. Entiers en sources
+    /// avec destination REAL : la note ne couvre que « destination ET sources entières » ⇒ Unsupported.
+    /// </summary>
+    private bool DivInstr(IrRllInstr i, bool rungIn, ScanMode mode)
+    {
+        if (i.Operands.Count != 3)
+            throw Unsupported($"DIV : 3 opérandes attendus, {i.Operands.Count} fourni(s)", i.Src);
+        if (mode != ScanMode.Normal || !rungIn) return rungIn;
+        Value a = Eval(i.Operands[0]);
+        Value b = Eval(i.Operands[1]);
+        Place dst = Resolve(i.Operands[2]);
+        if (dst.Bit is not null) throw Unsupported("DIV : destination bit non prise en charge", i.Src);
+        if (a is BoolValue || b is BoolValue) throw Unsupported("DIV : opérande booléen", i.Src);
+        _assumptions.Add("DIV_FAUTE_MINEURE_ET_S_V_PAR_ZERO_NON_MODELISES");
+
+        Value res;
+        if (a is IntValue ia && b is IntValue ib)
+        {
+            if (dst.Type == "REAL")
+                throw Unsupported("DIV : sources entières et destination REAL, mode de division non établi", i.Src);
+            if (ib.V == 0) { _assumptions.Add("DIV_ENTIERE_PAR_ZERO_RESULTAT_EGAL_A_SOURCE_A"); res = ia; }
+            else if (ia.V == long.MinValue && ib.V == -1) throw Unsupported("DIV : dépassement du quotient entier", i.Src);
+            else
+            {
+                _assumptions.Add("DIVISION_ENTIERE_TRONQUEE_NON_VERIFIEE");
+                res = new IntValue(ia.Type == "LINT" || ib.Type == "LINT" ? "LINT" : "DINT", ia.V / ib.V);
+                _assumptions.Add("PROMOTION_ENTIERS_VERS_DINT");
+            }
+        }
+        else
+        {
+            float x = ToFloat(a, i.Src), y = ToFloat(b, i.Src);
+            if (y == 0f)
+            {
+                _assumptions.Add("DIV_REELLE_PAR_ZERO_PLUS_INFINI_QUEL_QUE_SOIT_A");
+                res = new RealValue(float.PositiveInfinity);
+            }
+            else
+            {
+                float q = x / y;
+                if (float.IsNaN(q) || float.IsInfinity(q)) throw Unsupported("DIV : résultat REAL non fini hors division par zéro", i.Src);
+                res = new RealValue(q);
+            }
+        }
+        _truncated = false;
+        StoreTo(dst, res, i.Src);
+        if (_truncated) State.Set("S:V", new BoolValue(true));
+        (bool zero, bool neg) = State.Get(dst.Key) switch
+        {
+            IntValue iv => (iv.V == 0, iv.V < 0),
+            RealValue rv => (rv.V == 0f, rv.V < 0f),
+            _ => (false, false)
+        };
+        State.Set("S:Z", new BoolValue(zero));
+        State.Set("S:N", new BoolValue(neg));
+        return rungIn;
+    }
+
     private static readonly Dictionary<string, string> CompareOps = new(StringComparer.Ordinal)
     {
         ["EQ"] = "=", ["EQU"] = "=", ["NE"] = "<>", ["NEQ"] = "<>", ["GT"] = ">", ["GRT"] = ">",
@@ -170,6 +230,8 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
             _assumptions.Add("INDICATEURS_S_C_EFFACEMENT_DE_S_V_ET_FAUTE_MINEURE_NON_MODELISES");
             return rungIn;
         }
+        if (i.Kind == "INSTRUCTION" && name == "DIV")
+            return DivInstr(i, rungIn, mode);
         if (i.Kind == "INSTRUCTION" && name == "LES")
             throw Unsupported("LES : ancien mnémonyme ambigu (LT d'après RM014, LE d'après RM018B/RM003Z) ; non exécuté", i.Src);
         if (i.Kind == "INSTRUCTION" && CompareOps.TryGetValue(name, out string? cmpOp))
