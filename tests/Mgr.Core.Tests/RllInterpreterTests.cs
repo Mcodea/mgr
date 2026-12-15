@@ -379,4 +379,61 @@ public class RllInterpreterTests
         post.Run(r, ScanMode.Postscan);
         Assert.True(B(post, "T.EN")); Assert.True(B(post, "T.TT"));
     }
+
+    // ----- comparaisons ladder (RM018B p. 309 et suivantes) -----
+
+    [Theory]
+    [InlineData("EQ", 3, 3, true)] [InlineData("EQ", 3, 4, false)]
+    [InlineData("NE", 3, 4, true)] [InlineData("NE", 3, 3, false)]
+    [InlineData("GT", 4, 3, true)] [InlineData("GT", 3, 3, false)]
+    [InlineData("GE", 3, 3, true)] [InlineData("GE", 2, 3, false)]
+    [InlineData("LT", 2, 3, true)] [InlineData("LT", 3, 3, false)]
+    [InlineData("LE", 3, 3, true)] [InlineData("LE", 4, 3, false)]
+    [InlineData("EQU", 3, 3, true)] [InlineData("GRT", 4, 3, true)] [InlineData("GEQ", 3, 3, true)] [InlineData("LEQ", 3, 3, true)] [InlineData("NEQ", 3, 4, true)]
+    public void Comparaisons_entieres_et_anciens_mnemoniques(string op, long a, long b, bool expected)
+    {
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT") + Tag("o"), $"{op}(x,y)OTE(o);");
+        var it = new IrInterpreter();
+        SetL(it, "x", a); SetL(it, "y", b);
+        Assert.Equal(RunStatus.Completed, it.Run(r).Status);
+        Assert.Equal(expected, B(it, "o"));
+    }
+
+    [Fact]
+    public void Comparaison_mixte_entier_reel_immediat_nan_et_rung_faux()
+    {
+        var it = new IrInterpreter();
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("f", "REAL") + Tag("o"), "EQ(x,f)OTE(o);");
+        SetL(it, "x", 2); it.State.Set("f", new RealValue(2.0f)); it.Run(r);
+        Assert.True(B(it, "o"));
+        var imm = Routine(TestData.Tag("f", "REAL") + Tag("o"), "GT(f,1.5)OTE(o);");
+        it.Run(imm);
+        Assert.True(B(it, "o"));
+
+        // NaN fourni par l'état : faux pour =, >, >=, <, <= et vrai pour <> (documenté).
+        foreach ((string op, bool exp) in new[] { ("EQ", false), ("GT", false), ("GE", false), ("LT", false), ("LE", false), ("NE", true) })
+        {
+            var n = Routine(TestData.Tag("f", "REAL") + Tag("o"), $"{op}(f,f)OTE(o);");
+            var itn = new IrInterpreter();
+            itn.State.Set("f", new RealValue(float.NaN));
+            Assert.Equal(RunStatus.Completed, itn.Run(n).Status);
+            Assert.Equal(exp, B(itn, "o"));
+        }
+
+        var off = Routine(Tag("a") + TestData.Tag("x", "DINT") + Tag("o"), "XIC(a)EQ(x,x)OTE(o);");
+        var it2 = new IrInterpreter(); Set(it2, "a", false); SetL(it2, "x", 1); it2.Run(off);
+        Assert.False(B(it2, "o"));
+    }
+
+    [Fact]
+    public void Comparaison_ambigue_LES_et_operande_booleen_non_executes()
+    {
+        var it = new IrInterpreter();
+        var les = Routine(TestData.Tag("x", "DINT") + Tag("o"), "LES(x,1)OTE(o);");
+        var res = it.Run(les);
+        Assert.Equal(RunStatus.Unsupported, res.Status);
+        Assert.Contains("ambigu", res.Message);
+        var b = Routine(Tag("a") + Tag("o"), "EQ(a,a)OTE(o);");
+        Assert.Equal(RunStatus.Unsupported, it.Run(b).Status);
+    }
 }

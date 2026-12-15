@@ -115,11 +115,28 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
         return cond;
     }
 
+    private static readonly Dictionary<string, string> CompareOps = new(StringComparer.Ordinal)
+    {
+        ["EQ"] = "=", ["EQU"] = "=", ["NE"] = "<>", ["NEQ"] = "<>", ["GT"] = ">", ["GRT"] = ">",
+        ["GE"] = ">=", ["GEQ"] = ">=", ["LT"] = "<", ["LE"] = "<=", ["LEQ"] = "<=",
+    };
+
     private bool RllInstr(IrRllInstr i, bool rungIn, ScanMode mode)
     {
         string name = i.Name.ToUpperInvariant();
         if (i.Kind == "INSTRUCTION" && name is "CTU" or "CTD" or "RES")
             return CounterInstr(i, name, rungIn, mode);
+        if (i.Kind == "INSTRUCTION" && name == "LES")
+            throw Unsupported("LES : ancien mnémonyme ambigu (LT d'après RM014, LE d'après RM018B/RM003Z) ; non exécuté", i.Src);
+        if (i.Kind == "INSTRUCTION" && CompareOps.TryGetValue(name, out string? cmpOp))
+        {
+            if (i.Operands.Count != 2)
+                throw Unsupported($"{name} : 2 opérandes attendus, {i.Operands.Count} fourni(s)", i.Src);
+            if (mode != ScanMode.Normal || !rungIn) return rungIn;
+            Value a = Eval(i.Operands[0]);
+            Value b2 = Eval(i.Operands[1]);
+            return CompareValues(cmpOp, i.Src, a, b2, nanDocumented: true);
+        }
         if (i.Kind == "INSTRUCTION" && name is "TON" or "TOF" or "RTO")
             return TimerInstr(i, name, rungIn, mode);
         if (i.Kind != "INSTRUCTION" || name is not ("XIC" or "XIO" or "OTE" or "OTL" or "OTU"))
@@ -838,10 +855,16 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
         }
     }
 
-    private Value Compare(IrBinary b, Value l, Value r)
+    private Value Compare(IrBinary b, Value l, Value r) => new BoolValue(CompareValues(b.Op, b.Src, l, r, nanDocumented: false));
+
+    /// <summary>
+    /// Comparaison numérique. <paramref name="nanDocumented"/> : comportement NaN du manuel (instructions ladder de comparaison : faux pour
+    /// =, &lt;, &gt;, &lt;=, &gt;= ; vrai pour &lt;&gt;) ; sinon NaN ⇒ Unsupported (opérateurs ST : non établi).
+    /// </summary>
+    private bool CompareValues(string op, SrcRef pos, Value l, Value r, bool nanDocumented)
     {
         if (l is BoolValue || r is BoolValue)
-            throw Unsupported("Comparaison faisant intervenir un booléen non établie", b.Src);
+            throw Unsupported("Comparaison faisant intervenir un booléen non établie", pos);
 
         int cmp;
         if (l is IntValue li && r is IntValue ri)
@@ -850,14 +873,17 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
         }
         else
         {
-            float x = ToFloat(l, b.Src);
-            float y = ToFloat(r, b.Src);
+            float x = ToFloat(l, pos);
+            float y = ToFloat(r, pos);
             if (float.IsNaN(x) || float.IsNaN(y))
-                throw Unsupported("Comparaison avec NaN non modélisée", b.Src);
+            {
+                if (!nanDocumented) throw Unsupported("Comparaison avec NaN non modélisée", pos);
+                return op == "<>";
+            }
             cmp = x.CompareTo(y);
         }
 
-        bool res = b.Op switch
+        return op switch
         {
             "<" => cmp < 0,
             ">" => cmp > 0,
@@ -865,9 +891,8 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
             ">=" => cmp >= 0,
             "=" => cmp == 0,
             "<>" => cmp != 0,
-            _ => throw Unsupported($"Opérateur de comparaison inconnu : {b.Op}", b.Src)
+            _ => throw Unsupported($"Opérateur de comparaison inconnu : {op}", pos)
         };
-        return new BoolValue(res);
     }
 
     private float ToFloat(Value v, SrcRef pos)
