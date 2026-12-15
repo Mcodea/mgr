@@ -27,4 +27,29 @@ jobs:
         run: dotnet test --configuration Release --no-build --logger "console;verbosity=normal"
       - name: Import du corpus synthétique (fumée)
         run: dotnet run --project src/Mgr.Cli --configuration Release --no-build -- import corpus/synthetique/j1a-st/Projet_ST_Fictif.L5X --sortie "${{ runner.temp }}/import"
-  # À ajouter : job Windows pour les adaptateurs (RequiresWindows / RequiresVendorTool), D-06.
+  dotnet-windows:
+    # Reprise du job Windows de l'autre branche (D-06) : le noyau et l'adaptateur Logix doivent se comporter à l'identique sous Windows.
+    # Les moyens constructeur (Control Expert, etc.) ne sont PAS disponibles sur ce runner : aucune qualification n'en découle.
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build (avertissements = erreurs)
+        run: dotnet build --configuration Release
+      - name: Tests
+        run: dotnet test --configuration Release --no-build --logger "trx;LogFileName=results.trx" --results-directory TestResults
+      - name: Garde-fou - au moins 250 tests réellement exécutés et aucun échec
+        run: |
+          count() { { grep -o "$1" "$2" || true; } | wc -l | tr -d ' '; }
+          passed=$(count 'outcome="Passed"' TestResults/results.trx)
+          failed=$(count 'outcome="Failed"' TestResults/results.trx)
+          echo "passés=$passed échoués=$failed"
+          [ "$passed" -ge 250 ] && [ "$failed" -eq 0 ]
