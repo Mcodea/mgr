@@ -113,10 +113,10 @@ public class RllInterpreterTests
         var it = new IrInterpreter();
         var ton = Routine(Tag("a") + TestData.Tag("T", "TIMER"), "XIC(a)TONR(T,?,?);");
         Assert.Equal(RunStatus.Unsupported, it.Run(ton).Status);
-        var mov = Routine(Tag("a") + TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT"), "XIC(a)MOV(x,y);");
+        var mov = Routine(Tag("a") + TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT"), "XIC(a)CPT(y,x);");
         var res = it.Run(mov);
         Assert.Equal(RunStatus.Unsupported, res.Status);
-        Assert.Contains("MOV", res.Message);
+        Assert.Contains("CPT", res.Message);
         Assert.Equal(RunStatus.Unsupported, it.Run(Routine(Tag("a"), "XIC(a"), ScanMode.Normal).Status);
     }
 
@@ -435,5 +435,62 @@ public class RllInterpreterTests
         Assert.Contains("ambigu", res.Message);
         var b = Routine(Tag("a") + Tag("o"), "EQ(a,a)OTE(o);");
         Assert.Equal(RunStatus.Unsupported, it.Run(b).Status);
+    }
+
+    // ----- MOV / MOVE (RM018B p. 468-469 et 780-781) -----
+
+    [Theory]
+    [InlineData("MOV")]
+    [InlineData("MOVE")]
+    public void Mov_copie_la_source_et_ne_touche_pas_la_destination_si_rung_faux(string op)
+    {
+        IrRoutine r;
+        r = Routine(Tag("a") + TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT"), $"XIC(a){op}(x,y);");
+        var it = new IrInterpreter();
+        SetL(it, "x", 42); SetL(it, "y", 7); Set(it, "a", false);
+        it.Run(r);
+        Assert.Equal(7, L(it, "y"));
+        Set(it, "a", true);
+        var res = it.Run(r);
+        Assert.Equal(42, L(it, "y")); Assert.Equal(42, L(it, "x"));
+        Assert.Equal(op == "MOVE" ? "MOVE" : "MOV", ((IrRllInstr)Assert.IsType<IrRllInstr>(r.Rungs![0].Elements![1])).Name);
+        Assert.Null(it.State.Get("S:V"));
+        Assert.Contains("INDICATEURS_S_N_S_Z_S_C_ET_FAUTE_MINEURE_DE_DEPASSEMENT_NON_MODELISES", res.Assumptions);
+    }
+
+    [Fact]
+    public void Mov_vers_destination_trop_petite_positionne_sv_et_tronque()
+    {
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("s", "SINT"), "MOV(x,s);");
+        var it = new IrInterpreter();
+        SetL(it, "x", 65665);
+        var res = it.Run(r);
+        Assert.Equal(RunStatus.Completed, res.Status);
+        Assert.Equal(-127, ((IntValue)it.State.Get("s")!).V);
+        Assert.True(B(it, "S:V"));
+        Assert.Contains("TRONCATURE_ENTIER_A_L_AFFECTATION", res.Assumptions);
+    }
+
+    [Fact]
+    public void Mov_dans_la_plage_ne_positionne_pas_sv()
+    {
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("s", "SINT"), "MOV(x,s);");
+        var it = new IrInterpreter();
+        SetL(it, "x", 65665); it.Run(r);
+        Set(it, "S:V", false);
+        SetL(it, "x", 100); it.Run(r);
+        Assert.Equal(100, ((IntValue)it.State.Get("s")!).V);
+        Assert.False(B(it, "S:V"));
+    }
+
+    [Fact]
+    public void Mov_reel_vers_entier_arrondi_pair_immediat_et_hors_plage()
+    {
+        var it = new IrInterpreter();
+        var r = Routine(TestData.Tag("d", "DINT"), "MOV(2.5,d);");
+        it.Run(r);
+        Assert.Equal(2, L(it, "d"));
+        var big = Routine(TestData.Tag("d", "DINT"), "MOV(3000000000.0,d);");
+        Assert.Equal(RunStatus.Unsupported, it.Run(big).Status);
     }
 }

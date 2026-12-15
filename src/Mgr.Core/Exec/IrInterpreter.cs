@@ -19,6 +19,7 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
 {
     private readonly SortedSet<string> _assumptions = new(StringComparer.Ordinal);
     private int _steps;
+    private bool _truncated;
 
     public MachineState State { get; } = new();
 
@@ -126,6 +127,21 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
         string name = i.Name.ToUpperInvariant();
         if (i.Kind == "INSTRUCTION" && name is "CTU" or "CTD" or "RES")
             return CounterInstr(i, name, rungIn, mode);
+        if (i.Kind == "INSTRUCTION" && name is "MOV" or "MOVE")
+        {
+            if (i.Operands.Count != 2)
+                throw Unsupported($"{name} : 2 opérandes attendus, {i.Operands.Count} fourni(s)", i.Src);
+            if (mode != ScanMode.Normal || !rungIn) return rungIn;
+            Value src = Eval(i.Operands[0]);
+            Place dst = Resolve(i.Operands[1]);
+            _truncated = false;
+            StoreTo(dst, src, i.Src);
+            // RM018B p. 469, 780-781 : valeur trop grande pour la destination ⇒ S:V positionné (et faute mineure si le contrôleur
+            // est configuré pour la signaler : configuration non lue). S:N, S:Z, S:C : non modélisés.
+            if (_truncated) State.Set("S:V", new BoolValue(true));
+            _assumptions.Add("INDICATEURS_S_N_S_Z_S_C_ET_FAUTE_MINEURE_DE_DEPASSEMENT_NON_MODELISES");
+            return rungIn;
+        }
         if (i.Kind == "INSTRUCTION" && name == "LES")
             throw Unsupported("LES : ancien mnémonyme ambigu (LT d'après RM014, LE d'après RM018B/RM003Z) ; non exécuté", i.Src);
         if (i.Kind == "INSTRUCTION" && CompareOps.TryGetValue(name, out string? cmpOp))
@@ -680,6 +696,7 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
                 {
                     // Le contrôleur tronque la partie haute et conserve les bits de poids faible (comportement revendiqué documenté).
                     _assumptions.Add("TRONCATURE_ENTIER_A_L_AFFECTATION");
+                    _truncated = true;
                     raw = Narrow(raw, bits);
                 }
                 return new IntValue(type, raw);
