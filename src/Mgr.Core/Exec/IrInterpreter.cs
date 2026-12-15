@@ -244,6 +244,45 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
         return rungIn;
     }
 
+    /// <summary>
+    /// AND/OR/XOR/NOT bit à bit (RM018B p. 438-454). Périmètre établi : opérandes et destination entiers signés de MÊME type
+    /// (le complément à deux à largeur égale est sans ambiguïté). Types mélangés (le manuel parle d'« extension par zéro »
+    /// pour la promotion, ce qui contredit l'extension de signe utilisée ailleurs), non signés, REAL ⇒ Unsupported.
+    /// S:Z/S:N d'après la valeur stockée (les indicateurs sont « conditionnels » dans le manuel : sens non précisé ⇒ hypothèse tracée).
+    /// </summary>
+    private bool BitwiseInstr(IrRllInstr i, string name, bool rungIn, ScanMode mode)
+    {
+        int expected = name == "NOT" ? 2 : 3;
+        if (i.Operands.Count != expected)
+            throw Unsupported($"{name} : {expected} opérandes attendus, {i.Operands.Count} fourni(s)", i.Src);
+        if (mode != ScanMode.Normal || !rungIn) return rungIn;
+        Place dst = Resolve(i.Operands[^1]);
+        if (dst.Bit is not null) throw Unsupported($"{name} : destination bit non prise en charge", i.Src);
+        var vals = new List<IntValue>();
+        for (int k = 0; k < expected - 1; k++)
+        {
+            Value v = Eval(i.Operands[k]);
+            if (v is not IntValue iv || iv.Type is not ("SINT" or "INT" or "DINT" or "LINT"))
+                throw Unsupported($"{name} : opérande entier signé attendu", i.Src);
+            vals.Add(iv);
+        }
+        string t = vals[0].Type;
+        if (vals.Any(x => x.Type != t) || dst.Type != t)
+            throw Unsupported($"{name} : types mélangés, extension par zéro du manuel non établie", i.Src);
+        long r = name switch
+        {
+            "AND" => vals[0].V & vals[1].V,
+            "OR" => vals[0].V | vals[1].V,
+            "XOR" => vals[0].V ^ vals[1].V,
+            _ => ~vals[0].V
+        };
+        StoreTo(dst, new IntValue(t, r), i.Src);
+        State.Set("S:Z", new BoolValue(r == 0));
+        State.Set("S:N", new BoolValue(r < 0));
+        _assumptions.Add("INDICATEURS_S_Z_S_N_CONDITIONNELS_SENS_NON_PRECISE_POUR_OPERATIONS_BINAIRES");
+        return rungIn;
+    }
+
     private static readonly Dictionary<string, string> CompareOps = new(StringComparer.Ordinal)
     {
         ["EQ"] = "=", ["EQU"] = "=", ["NE"] = "<>", ["NEQ"] = "<>", ["GT"] = ">", ["GRT"] = ">",
@@ -298,6 +337,8 @@ public sealed class IrInterpreter(int maxSteps = 100_000)
             _assumptions.Add("INDICATEURS_S_C_EFFACEMENT_DE_S_V_ET_FAUTE_MINEURE_NON_MODELISES");
             return rungIn;
         }
+        if (i.Kind == "INSTRUCTION" && name is "AND" or "OR" or "XOR" or "NOT")
+            return BitwiseInstr(i, name, rungIn, mode);
         if (i.Kind == "INSTRUCTION" && name is "NEG" or "ABS" or "CLR" or "MOD")
             return UnaryMathInstr(i, name, rungIn, mode);
         if (i.Kind == "INSTRUCTION" && name == "DIV")

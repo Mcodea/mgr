@@ -687,4 +687,56 @@ public class RllInterpreterTests
         it.State.Set("f", new RealValue(5f));
         Assert.Equal(RunStatus.Unsupported, it.Run(Routine(TestData.Tag("f", "REAL") + TestData.Tag("d", "REAL"), "MOD(f,f,d);")).Status);
     }
+
+    // ----- AND / OR / XOR / NOT -----
+
+    [Theory]
+    [InlineData("AND", 12, 10, 8)]
+    [InlineData("OR", 12, 10, 14)]
+    [InlineData("XOR", 12, 10, 6)]
+    [InlineData("AND", -1, 5, 5)]
+    [InlineData("XOR", 5, 5, 0)]
+    [InlineData("OR", -8, 3, -5)]
+    public void Operations_binaires_dint(string op, long a, long b, long expected)
+    {
+        var r = Routine(TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT") + TestData.Tag("d", "DINT"), $"{op}(x,y,d);");
+        var it = new IrInterpreter();
+        SetL(it, "x", a); SetL(it, "y", b);
+        Assert.Equal(RunStatus.Completed, it.Run(r).Status);
+        Assert.Equal(expected, L(it, "d"));
+        Assert.Equal(expected == 0, B(it, "S:Z")); Assert.Equal(expected < 0, B(it, "S:N"));
+    }
+
+    [Theory]
+    [InlineData(0, -1)]
+    [InlineData(-1, 0)]
+    [InlineData(5, -6)]
+    public void Not_binaire(long a, long expected)
+    {
+        var it = new IrInterpreter();
+        SetL(it, "x", a);
+        Assert.Equal(RunStatus.Completed, it.Run(Routine(TestData.Tag("x", "DINT") + TestData.Tag("d", "DINT"), "NOT(x,d);")).Status);
+        Assert.Equal(expected, L(it, "d"));
+    }
+
+    [Fact]
+    public void Operations_binaires_types_melanges_ou_reels_non_etablis()
+    {
+        var it = new IrInterpreter();
+        SetL(it, "x", 1); it.State.Set("y", new IntValue("INT", 1));
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine(TestData.Tag("x", "DINT") + TestData.Tag("y", "INT") + TestData.Tag("d", "DINT"), "AND(x,y,d);")).Status);
+        SetL(it, "y", 1);
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine(TestData.Tag("x", "DINT") + TestData.Tag("y", "DINT") + TestData.Tag("d", "INT"), "OR(x,y,d);")).Status);
+        it.State.Set("f", new RealValue(1f));
+        Assert.Equal(RunStatus.Unsupported, it.Run(Routine(TestData.Tag("f", "REAL") + TestData.Tag("d", "REAL"), "NOT(f,d);")).Status);
+    }
+
+    [Fact]
+    public void Operation_binaire_sur_sint_reste_dans_sa_plage()
+    {
+        var it = new IrInterpreter();
+        it.State.Set("a", new IntValue("SINT", -128)); it.State.Set("b", new IntValue("SINT", 127));
+        Assert.Equal(RunStatus.Completed, it.Run(Routine(TestData.Tag("a", "SINT") + TestData.Tag("b", "SINT") + TestData.Tag("d", "SINT"), "OR(a,b,d);")).Status);
+        Assert.Equal(-1, ((IntValue)it.State.Get("d")!).V);
+    }
 }
