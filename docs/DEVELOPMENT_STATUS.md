@@ -10,7 +10,7 @@ Comparaisons ladder (NaN documenté), LES refusé (ambigu) ; lacune du manuel po
 MOV/MOVE (S:V sur troncature, autres indicateurs non modélisés).
 ADD/SUB/MUL avec S:Z/S:N d'après la valeur stockée (S:C et effacement de S:V non modélisés).
 DIV (zéro documenté en note de bas de tableau).
-Tests : 368 réussis ; mutation sur le signalement de redondance détectée.
+Tests : 371 réussis ; mutation sur le signalement de redondance détectée.
 Non établi : modèle de synchronisation/basculement ; aucun export redondant réel ; FOR à pas négatif non référencé ; aucune génération Control Expert.
 Prochaine tâche concrète : ADR/données pour le modèle cible neutre et la table d'équivalence d'instructions ; LD/FBD/SFC (exécution sur IR) ; tests indépendants.
 
@@ -260,4 +260,8 @@ Prochaine tâche concrète : l'utilisateur crée/pousse le dépôt et répond à
 
 ### Session 25 — modèle neutre de redondance (EX-HA-01/02, amorce étendue)
 - `Mgr.Core.Ir.RedundancyModel` : `Architecture`, `RedundancyRole`, `SyncedItem`, `RedundancyProfile` (champs non établis = null/INCONNU, aucune valeur par défaut) et `RedundancyMigrationPaths` (std→std, redondant→redondant, std→redondant autorisés ; redondant→std bloqué sauf dérogation écrite ; source indéterminée ⇒ `Indetermine`, jamais supposée non redondante).
-- Le remplissage de `RedundancyProfile` depuis la source (éléments synchronisés, basculement, resynchronisation) reste à faire : dépend de la documentation Control Expert/M580 Hot Standby (D-03/D-05/D-06). 8 tests ajoutés (`ProfilRedondanceTests`), total 368. Travail EN ATTENTE DE RELECTURE INDÉPENDANTE.
+- Le remplissage de `RedundancyProfile` depuis la source (éléments synchronisés, basculement, resynchronisation) reste à faire : dépend de la documentation Control Expert/M580 Hot Standby (D-03/D-05/D-06). 8 tests ajoutés (`ProfilRedondanceTests`), total 371. Travail EN ATTENTE DE RELECTURE INDÉPENDANTE.
+
+### Session 25 (suite) — export PLCopen XML gardé par schéma (D-12)
+- `Mgr.Core.Gen.PlcopenXmlExporter` : périmètre ST + variables élémentaires ; **aucun fichier émis sans schéma « PLCopen XML 2.01 » attesté par l'utilisateur** ; le fichier émis est validé contre ce schéma local et **n'est pas livré s'il ne valide pas** ; entités hors périmètre listées (`Skipped`). L'espace de noms `http://www.plcopen.org/xml/tc6_0201` et la structure (fileHeader/contentHeader/types/pous) sont des **hypothèses de travail non vérifiées** (spécification non lue) : la validation contre le vrai XSD fourni par l'utilisateur est le seul arbitre, et ne prouve pas la conformité normative.
+- Tests avec XSD fictifs uniquement (3 tests, total 371). Travail EN ATTENTE DE RELECTURE INDÉPENDANTE.
