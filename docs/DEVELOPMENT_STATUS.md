@@ -10,7 +10,7 @@ Comparaisons ladder (NaN documenté), LES refusé (ambigu) ; lacune du manuel po
 MOV/MOVE (S:V sur troncature, autres indicateurs non modélisés).
 ADD/SUB/MUL avec S:Z/S:N d'après la valeur stockée (S:C et effacement de S:V non modélisés).
 DIV (zéro documenté en note de bas de tableau).
-Tests : 360 réussis ; mutation sur le signalement de redondance détectée.
+Tests : 368 réussis ; mutation sur le signalement de redondance détectée.
 Non établi : modèle de synchronisation/basculement ; aucun export redondant réel ; FOR à pas négatif non référencé ; aucune génération Control Expert.
 Prochaine tâche concrète : ADR/données pour le modèle cible neutre et la table d'équivalence d'instructions ; LD/FBD/SFC (exécution sur IR) ; tests indépendants.
 
@@ -257,3 +257,7 @@ Prochaine tâche concrète : l'utilisateur crée/pousse le dépôt et répond à
 | J1a | critère atteint sous Linux (journaux joints) ; en attente de relecture indépendante |
 | J1b | bloqué (D-03, D-06) |
 | J2 → J12 | non démarrés |
+
+### Session 25 — modèle neutre de redondance (EX-HA-01/02, amorce étendue)
+- `Mgr.Core.Ir.RedundancyModel` : `Architecture`, `RedundancyRole`, `SyncedItem`, `RedundancyProfile` (champs non établis = null/INCONNU, aucune valeur par défaut) et `RedundancyMigrationPaths` (std→std, redondant→redondant, std→redondant autorisés ; redondant→std bloqué sauf dérogation écrite ; source indéterminée ⇒ `Indetermine`, jamais supposée non redondante).
+- Le remplissage de `RedundancyProfile` depuis la source (éléments synchronisés, basculement, resynchronisation) reste à faire : dépend de la documentation Control Expert/M580 Hot Standby (D-03/D-05/D-06). 8 tests ajoutés (`ProfilRedondanceTests`), total 368. Travail EN ATTENTE DE RELECTURE INDÉPENDANTE.
